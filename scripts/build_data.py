@@ -95,7 +95,7 @@ if os.path.exists(uk):
 fr = '/home/claude/fr/final.json'
 if os.path.exists(fr):
     for c in json.load(open(fr)):
-        cases.append(dict(id='fr-' + hashlib.md5(c['slug'].encode()).hexdigest()[:12], src='FR', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country') or 'FR',
+        cases.append(dict(id='fr-' + hashlib.md5((c['path'] + c['cid']).encode()).hexdigest()[:12], src='FR', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country') or 'FR',
             lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=c.get('aircraft'),
             reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'), injury=c.get('injury'), fat=c.get('fatalities'),
             weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
