@@ -96,3 +96,22 @@ h1.big { margin: 0; font-family: var(--display); font-weight: 700; font-size: 33
 .loading { padding: 120px 24px; text-align: center; color: var(--muted); }
 svg text { font-family: Inter, system-ui, sans-serif; }
 @media (prefers-reduced-motion: no-preference) { .peek { animation: up .18s ease-out; } @keyframes up { from { transform: translateY(12px); opacity: 0 } } }
+
+/* fixes after mobile audit */
+.maplibregl-ctrl-top-right { top: calc(196px + var(--safe-t)) !important; }
+.peek .meta { align-items: center; gap: 8px; }
+.peek .meta .sub { margin-left: auto; }
+.peek .x { width: 36px; height: 36px; margin: -8px -8px -8px 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; color: inherit; }
+.peek .many { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; margin: 0 -4px; }
+.peek .many a { display: flex; gap: 12px; padding: 12px 4px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.dark .peek .many a { border-color: #2A303B; }
+.peek .many .mono { font-family: var(--mono); font-weight: 600; flex: none; }
+.seg button { height: 44px; min-width: 52px; }
+.chips .sep { flex: none; width: 1px; background: var(--line); margin: 8px 2px; }
+body.typing nav.tabs { display: none; }
+.bar { position: sticky; top: 0; z-index: 7; height: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: #fff; overflow: hidden; transition: height .15s; font-family: var(--mono); font-weight: 600; font-size: 14px; }
+.bar.on { height: calc(64px + var(--safe-t)); padding-top: var(--safe-t); border-bottom: 1px solid var(--line); }
+.hero { margin-top: 0; }
+.coord, .src { font-size: 13px !important; }
+.toll span, .legend, .note { font-size: 14px; }
+.search span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

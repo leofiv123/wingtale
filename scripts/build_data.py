@@ -8,10 +8,42 @@ os.makedirs(os.path.join(OUT, 'c'), exist_ok=True)
 
 CC = {'US': 'USA', 'CH': 'Switzerland', 'DE': 'Germany', 'AT': 'Austria', 'GB': 'United Kingdom', 'FR': 'France', 'IT': 'Italy',
       'LI': 'Liechtenstein', 'ES': 'Spain', 'NL': 'Netherlands', 'BE': 'Belgium', 'PL': 'Poland', 'CZ': 'Czechia', 'HR': 'Croatia',
-      'SI': 'Slovenia', 'DK': 'Denmark', 'NO': 'Norway', 'SE': 'Sweden', 'IE': 'Ireland', 'PT': 'Portugal', 'GR': 'Greece', 'HU': 'Hungary'}
+      'SI': 'Slovenia', 'DK': 'Denmark', 'NO': 'Norway', 'SE': 'Sweden', 'IE': 'Ireland', 'PT': 'Portugal', 'GR': 'Greece', 'HU': 'Hungary',
+      'TC': 'Turks and Caicos', 'IM': 'Isle of Man', 'GG': 'Guernsey', 'JE': 'Jersey', 'AE': 'United Arab Emirates', 'TH': 'Thailand',
+      'ET': 'Ethiopia', 'MH': 'Marshall Islands', 'CA': 'Canada', 'MX': 'Mexico', 'BS': 'Bahamas', 'PR': 'Puerto Rico', 'SK': 'Slovakia',
+      'LU': 'Luxembourg', 'MC': 'Monaco', 'MT': 'Malta', 'CY': 'Cyprus', 'IS': 'Iceland', 'FI': 'Finland', 'RO': 'Romania', 'BG': 'Bulgaria',
+      'RS': 'Serbia', 'BA': 'Bosnia and Herzegovina', 'ME': 'Montenegro', 'AL': 'Albania', 'MK': 'North Macedonia', 'TR': 'Turkey',
+      'MA': 'Morocco', 'TN': 'Tunisia', 'DZ': 'Algeria', 'EG': 'Egypt', 'KE': 'Kenya', 'ZA': 'South Africa', 'IN': 'India', 'CN': 'China',
+      'JP': 'Japan', 'AU': 'Australia', 'NZ': 'New Zealand', 'BR': 'Brazil', 'AR': 'Argentina', 'CL': 'Chile', 'NP': 'Nepal', 'GL': 'Greenland',
+      'FO': 'Faroe Islands', 'GI': 'Gibraltar', 'RE': 'Réunion', 'GP': 'Guadeloupe', 'MQ': 'Martinique', 'GF': 'French Guiana', 'PF': 'French Polynesia',
+      'NC': 'New Caledonia', 'YT': 'Mayotte', 'PM': 'Saint Pierre and Miquelon', 'BL': 'Saint Barthélemy', 'MF': 'Saint Martin', 'SN': 'Senegal',
+      'ML': 'Mali', 'CI': "Côte d'Ivoire", 'MG': 'Madagascar', 'MU': 'Mauritius', 'DO': 'Dominican Republic', 'VG': 'British Virgin Islands',
+      'KY': 'Cayman Islands', 'BM': 'Bermuda', 'AG': 'Antigua and Barbuda', 'LC': 'Saint Lucia', 'GD': 'Grenada', 'BB': 'Barbados', 'TT': 'Trinidad and Tobago'}
+# rough boxes [lat_min, lat_max, lng_min, lng_max] to catch broken coordinates
+BOX = {'CH': (45.7, 47.9, 5.8, 10.6), 'DE': (47.2, 55.1, 5.8, 15.1), 'AT': (46.3, 49.1, 9.4, 17.2), 'FR': (41.2, 51.2, -5.3, 9.7),
+       'GB': (49.8, 61.0, -8.7, 2.0), 'US': (17.0, 72.0, -180.0, -64.0)}
+def fixpos(c):
+    lat, lng, cc = c.get('lat'), c.get('lng'), c.get('cc')
+    if lat is None or lng is None: return
+    if abs(lat) > 90 or abs(lng) > 180:
+        c['lat'] = c['lng'] = None; return
+    b = BOX.get(cc)
+    if not b: return
+    inside = lambda a, o: b[0] <= a <= b[1] and b[2] <= o <= b[3]
+    if inside(lat, lng): return
+    if inside(lat, -lng): c['lng'] = -lng; return
+    c['lat'] = c['lng'] = None
+LOCAL = r'\b(Deutschland|Schweiz|Österreich|Suisse|Svizzera|Allemagne|Autriche|France)\b'
+def clean_place(p, cc):
+    if not p: return p
+    p = re.sub(r',\s*,', ',', p).strip(' ,')
+    p = re.sub(r'\bMc([a-z])', lambda m: 'Mc' + m.group(1).upper(), p)
+    p = re.sub(r'\b(nahe|bei|in der Nähe von|près de|à proximité de|vicino a)\b', 'near', p)
+    p = re.sub(r',?\s*' + LOCAL + r'\s*$', '', p).strip(' ,/')
+    return p
 AUTH = {'US': ('NTSB', 'National Transportation Safety Board, USA'), 'CH': ('SUST', 'Swiss Transportation Safety Investigation Board'),
         'DE': ('BFU', 'German Federal Bureau of Aircraft Accident Investigation'), 'AT': ('SUB', 'Austrian Safety Investigation Authority'),
-        'UK': ('AAIB', 'UK Air Accidents Investigation Branch')}
+        'UK': ('AAIB', 'UK Air Accidents Investigation Branch'), 'FR': ('BEA', 'French Bureau of Enquiry and Analysis for Civil Aviation Safety')}
 
 def num(v):
     try:
@@ -53,14 +85,34 @@ for c in json.load(open('/home/claude/dach/final.json')):
 uk = '/home/claude/uk/final.json'
 if os.path.exists(uk):
     for c in json.load(open(uk)):
-        cases.append(dict(id='uk-' + c['slug'][-40:], src='UK', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country') or 'GB',
+        cases.append(dict(id='uk-' + hashlib.md5(c['slug'].encode()).hexdigest()[:12], src='UK', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country') or 'GB',
             lat=c.get('lat'), lng=c.get('lng'), exact=c.get('coord_source') == 'report', aircraft=c.get('aircraft'),
             reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'), injury=c.get('injury'), fat=c.get('fatalities'),
             weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
             pc=c.get('probable_cause_en'), pc_note=None, phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'),
             url='https://www.gov.uk' + c['link'], op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
 
+fr = '/home/claude/fr/final.json'
+if os.path.exists(fr):
+    for c in json.load(open(fr)):
+        cases.append(dict(id='fr-' + hashlib.md5(c['slug'].encode()).hexdigest()[:12], src='FR', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country') or 'FR',
+            lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=c.get('aircraft'),
+            reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'), injury=c.get('injury'), fat=c.get('fatalities'),
+            weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
+            pc=c.get('probable_cause_en'), pc_note='Translated from the French report', phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'),
+            url='https://bea.aero' + c['path'], op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
 cases = [c for c in cases if c.get('headline')]
+seen = set(); ded = []
+for c in cases:
+    k = (c['src'], c.get('date'), (c.get('reg') or '').replace('-', '').upper())
+    if c.get('reg') and k in seen: continue
+    seen.add(k); ded.append(c)
+cases = ded
+for c in cases:
+    if c['cc'] == 'US' and c.get('place') and re.search(r',\s*,', c['place']): c['place'] = re.sub(r',\s*,', ',', c['place'])
+    c['place'] = clean_place(c.get('place'), c.get('cc'))
+    fixpos(c)
+ids = [c['id'] for c in cases]; assert len(ids) == len(set(ids)), 'duplicate ids'
 cases.sort(key=lambda c: c.get('date') or '', reverse=True)
 INJ = {'fatal': 3, 'serious': 2, 'minor': 1, 'none': 0}
 index = []
