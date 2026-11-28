@@ -114,6 +114,17 @@ if os.path.exists(fr):
             weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
             pc=c.get('probable_cause_en'), pc_note='Translated from the French report', phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'),
             url='https://bea.aero' + c['path'], op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
+wf = '/home/claude/world/final.json'
+if os.path.exists(wf):
+    have = {(c.get('date'), c.get('fat') or 0) for c in cases if (c.get('fat') or 0) >= 5}
+    for c in json.load(open(wf)):
+        f = c.get('fatalities') or 0
+        if any((c.get('date'), f + d) in have for d in range(-3, 4)): continue
+        cases.append(dict(id='w-' + hashlib.md5(c['wd'].encode()).hexdigest()[:12], src='W', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country'),
+            lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=c.get('aircraft'), reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'),
+            injury=c.get('injury'), fat=f, weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
+            pc=c.get('probable_cause_en'), pc_note=None, phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('url'),
+            op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours'), auth_name=c.get('authority')))
 PLACE_EN = json.load(open(os.path.join(os.path.dirname(__file__), 'place_en.json')))
 def sector(c):
     op = c.get('op') or ''
@@ -152,7 +163,7 @@ for c in cases:
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
                   c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector']])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
-    d['auth'] = AUTH.get(c['src'], ('', ''))
+    d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))
     chunks.setdefault(h, {})[c['id']] = d
 
