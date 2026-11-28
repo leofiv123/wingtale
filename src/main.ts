@@ -71,6 +71,7 @@ function decorate() {
   if (selected) select(selected, false)
 }
 map.on('style.load', decorate)
+map.on('idle', () => { if (rows.length && !map.getLayer('pins')) decorate() })
 map.on('click', 'pins', e => { const f = e.features?.[0]; if (f) select(rows[f.properties!.i as number][I.id]) })
 map.on('mouseenter', 'pins', () => (map.getCanvas().style.cursor = 'pointer'))
 map.on('mouseleave', 'pins', () => (map.getCanvas().style.cursor = ''))
