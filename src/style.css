@@ -142,3 +142,19 @@ body.typing nav.tabs { display: none; }
 @media (prefers-reduced-motion: no-preference) { .sheet .sheet-in { animation: up .2s ease-out; } }
 .osm { position: fixed; left: 12px; bottom: calc(84px + var(--safe-b)); z-index: 4; font-size: 11px; color: #5F5F5F; padding: 6px 2px; }
 .dark .osm { color: #6B7485; }
+
+/* audit 2 */
+.hero.nomap { height: calc(76px + var(--safe-t)); }
+.hero.nomap .coord { display: none; }
+.btns-static { padding: calc(16px + var(--safe-t)) 20px 0; }
+.cta { width: 100%; }
+.peek .x, .peek .zin { height: 44px; min-width: 44px; }
+.peek .many .sub { font-weight: 500; font-size: 13px; }
+.peek:not(.hidden) ~ .osm { display: none; }
+.osm { font-size: 12px; }
+.dark .osm { color: #8C95A6; }
+.topbar .count { font-weight: 500; }
+.hint { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--safe-b)); z-index: 8; padding: 12px 18px; border-radius: 999px; background: #111; color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); white-space: nowrap; }
+.dark .hint { background: #fff; color: #111; }
+.fbtn.busy { opacity: .5; }
+.topbar .count b { font-family: var(--display); color: inherit; font-weight: 700; }

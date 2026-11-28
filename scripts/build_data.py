@@ -68,11 +68,23 @@ for c in json.load(open('/home/claude/tierA/full/final.json')):
         headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'), pc=c.get('probable_cause'), pc_note=None,
         phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('source_url'), op=None, onboard=None, hours=None))
 
+# USA commercial (Part 121, 125, 129, 135)
+for c in json.load(open('/home/claude/uscom/final.json')):
+    if not c.get('headline'): continue
+    cc = 'US' if c.get('ev_country') in ('USA', None, '') else c['ev_country']
+    cases.append(dict(id='us-' + c['ntsb_no'], src='US', date=c.get('date'), place=c.get('place'), cc=cc,
+        lat=c.get('lat'), lng=c.get('lng'), exact=c.get('lat') is not None, aircraft=c.get('aircraft'), reg=c.get('registration'), cat=c.get('category'),
+        injury=c.get('injury'), fat=c.get('fatalities'), weather=c.get('weather'), age=None,
+        headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'), pc=c.get('probable_cause'), pc_note=None,
+        phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('source_url'), op={'121': 'airline', '129': 'airline', '125': 'commercial', '135': 'commercial'}[c['far_part']],
+        onboard=None, hours=None, operator=c.get('operator') or None))
+
 # DACH
 for c in json.load(open('/home/claude/dach/final.json')):
     if not c.get('is_report'):
         continue
-    src = {'CH': 'CH', 'DE': 'DE', 'AT': 'AT'}.get(c.get('old_country') or c.get('accident_country'), 'CH')
+    oc = c.get('old_country'); ac_ = c.get('accident_country')
+    src = 'CH' if oc == 'CH' else (ac_ if ac_ in ('DE', 'AT') else 'DE')
     lang = {'de': 'German', 'fr': 'French', 'it': 'Italian', 'en': 'English'}.get(c.get('language'), None)
     cases.append(dict(id='dach-' + c['id'][:12], src=src, date=c.get('date'), place=c.get('place'), cc=c.get('accident_country') or src,
         lat=c.get('lat'), lng=c.get('lng'), exact=c.get('coord_source') == 'report', aircraft=c.get('aircraft'),
@@ -103,15 +115,19 @@ if os.path.exists(fr):
             url='https://bea.aero' + c['path'], op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
 PLACE_EN = json.load(open(os.path.join(os.path.dirname(__file__), 'place_en.json')))
 def sector(c):
-    if c['src'] == 'US': return 'g'
     op = c.get('op') or ''
+    if c['src'] == 'US' and not op: return 'g'
+    if c.get('cat') in ('ultralight', 'gyrocopter', 'glider', 'motorglider', 'light sport / weight shift'): return 'g' if op != 'aerial_work' else 'o'
     if op in ('private', 'training'): return 'g'
     if op in ('airline', 'commercial'): return 'c'
     return 'o'
 for c in cases:
     if c['src'] in ('CH', 'DE', 'AT', 'FR') and c.get('place') in PLACE_EN: c['place'] = PLACE_EN[c['place']]
     c['sector'] = sector(c)
-cases = [c for c in cases if c.get('headline')]
+for c in cases:
+    if c.get('age') is not None and not (14 <= c['age'] <= 95): c['age'] = None
+    if c.get('hours') is not None and not (0 < c['hours'] < 40000): c['hours'] = None
+cases = [c for c in cases if c.get('headline') and (c.get('date') or '') >= '2000']
 seen = set(); ded = []
 for c in cases:
     k = (c['src'], c.get('date'), (c.get('reg') or '').replace('-', '').upper())

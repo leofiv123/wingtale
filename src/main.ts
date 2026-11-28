@@ -15,6 +15,7 @@ const ICON = {
   back: '<path d="M15 6l-6 6 6 6"/>', save: '<path d="M6 4h12v17l-6-4-6 4z"/>', chev: '<path d="M9 6l6 6-6 6"/>',
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  locate: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 }
 const ic = (n: keyof typeof ICON, size = 20, fill = 'none') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${ICON[n]}</svg>`
 
@@ -33,8 +34,9 @@ app.innerHTML = `
     <div class="row nowrap"><button class="search" id="openSearch">${ic('search')}<span>Search cases</span></button><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
     <span class="count" id="lgCount"></span>
   </div>
-  <div class="side"><button class="fbtn" id="bproj" aria-label="Switch map view">2D</button><a class="fbtn" href="#list" aria-label="Show as list">${ic('list')}</a></div>
+  <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="bproj" aria-label="Switch map view">2D</button><a class="fbtn" href="#list" aria-label="Show as list">${ic('list')}</a></div>
   <a class="peek hidden" id="peek"></a>
+  <div class="hint hidden" id="hint" role="status"></div>
   <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap, OpenFreeMap</a>
 </div>
 <div class="screen hidden" id="listview"></div>
@@ -46,12 +48,12 @@ app.innerHTML = `
 
 /* ---------- map ---------- */
 const STYLE = (d: boolean) => `https://tiles.openfreemap.org/styles/${d ? 'dark' : 'positron'}`
-const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [-42, 44] : [8.2, 46.8], zoom: dark ? 1.15 : 4.5, attributionControl: false })
+const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [-40, 40] : [8.2, 46.8], zoom: dark ? (innerWidth < 500 ? 0.9 : 1.4) : 4.5, attributionControl: false })
 
 let selected: string | null = null
 
 function geo() {
-  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null && pass(r)).map(([r, i]) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
+  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null && pass(r)).map(([r, i]) => ({ type: 'Feature', properties: { i, c: r[I.sec] === 'c' ? 1 : 0 }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
 }
 function refreshMap() { (map.getSource('cases') as maplibregl.GeoJSONSource | undefined)?.setData(geo() as any) }
 function decorate() {
@@ -62,10 +64,11 @@ function decorate() {
   }
   if (!rows.length || map.getLayer('pins')) return
   if (!map.getSource('cases')) map.addSource('cases', { type: 'geojson', data: geo() as any })
+  const firstSym = map.getStyle().layers.find(l => l.type === 'symbol')?.id
   map.addLayer({ id: 'pins', type: 'circle', source: 'cases', paint: {
-    'circle-color': '#FF4F00', 'circle-opacity': dark ? 0.8 : 0.75,
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 1.6, 3, 2.4, 6, 4, 9, 6, 13, 9],
-    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0, 8, 1], 'circle-stroke-color': dark ? '#0A0D12' : '#FFFFFF' } })
+    'circle-color': '#FF4F00', 'circle-opacity': ['case', ['==', ['get', 'c'], 1], 0.95, dark ? 0.55 : 0.6],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['==', ['get', 'c'], 1], 2.6, 1.2], 3, ['case', ['==', ['get', 'c'], 1], 3.6, 1.8], 6, ['case', ['==', ['get', 'c'], 1], 6, 3.5], 9, ['case', ['==', ['get', 'c'], 1], 8, 5.5], 13, 9],
+    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0, 8, 1], 'circle-stroke-color': dark ? '#0A0D12' : '#FFFFFF' } }, firstSym)
   map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': dark ? '#FFFFFF' : '#111111' } })
   map.addLayer({ id: 'sel-dot', type: 'circle', source: 'sel', paint: { 'circle-radius': 6, 'circle-color': '#FF4F00', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' } })
@@ -90,7 +93,16 @@ function setMode(d: boolean, restyle = true) {
   document.getElementById('bproj')!.textContent = d ? '2D' : '3D'
   if (restyle) map.setStyle(STYLE(d))
 }
-document.getElementById('bproj')!.onclick = () => { if (dark) { setMode(false); if (map.getZoom() < 3) map.easeTo({ zoom: 4 }) } else { setMode(true); map.easeTo({ zoom: Math.min(map.getZoom(), 2.5) }) } }
+document.getElementById('bproj')!.onclick = () => { if (dark) { setMode(false); if (map.getZoom() < 3) map.jumpTo({ center: [8.2, 46.8], zoom: 4.5 }) } else { setMode(true); map.easeTo({ zoom: Math.min(map.getZoom(), 2.5) }) } }
+document.getElementById('bloc')!.onclick = () => {
+  const b = document.getElementById('bloc')!; b.classList.add('busy')
+  navigator.geolocation?.getCurrentPosition(p => {
+    b.classList.remove('busy')
+    if (dark) setMode(false)
+    map.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 8 })
+  }, () => { b.classList.remove('busy'); hint('Location is off. Allow it in your browser or phone settings.') }, { timeout: 10000 })
+}
+function hint(t: string) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), 4000) }
 document.getElementById('openSearch')!.onclick = () => { location.hash = 'list'; renderList(); (document.getElementById('q') as HTMLInputElement)?.focus() }
 
 const byId = new Map<string, Row>()
@@ -108,7 +120,7 @@ function pickMany(list: Row[], at?: maplibregl.LngLat) {
   const p = document.getElementById('peek') as HTMLAnchorElement
   const n = list.length; list = list.slice(0, 40)
   p.removeAttribute('href')
-  p.innerHTML = `<span class="meta"><b>${n} cases here</b>${at && map.getZoom() < 11 ? '<button class="zin" id="zin">Zoom in</button>' : ''}<button class="x" aria-label="Close">${ic('close', 18)}</button></span><div class="many">${list.map(r => `<a href="#case/${encodeURIComponent(r[I.id])}"><span class="mono">${esc((r[I.date] || '').slice(0, 4))}</span><span>${esc(r[I.title])}</span></a>`).join('')}</div>`
+  p.innerHTML = `<span class="meta"><b>${n > 40 ? `40 of ${n} cases` : `${n} cases here`}</b>${at && map.getZoom() < 11 ? '<button class="zin" id="zin">Zoom in</button>' : ''}<button class="x" aria-label="Close">${ic('close', 18)}</button></span><div class="many">${list.map(r => `<a href="#case/${encodeURIComponent(r[I.id])}"><span class="mono">${esc((r[I.date] || '').slice(0, 4))}</span><span><b>${esc(r[I.title])}</b><br><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · ${r[I.fat]} killed` : ''}</span></span></a>`).join('')}</div>`
   p.classList.remove('hidden'); wirePeek()
   const z = document.getElementById('zin'); if (z && at) z.onclick = e => { e.stopPropagation(); peek(null); map.easeTo({ center: at, zoom: Math.min(map.getZoom() + 3, 12) }) }
 }
@@ -126,16 +138,17 @@ function placeLine(r: Row) {
   const c = countries[r[I.cc] || ''] || ''; const pl = (r[I.place] || '').trim()
   if (!c) return pl
   if (!pl) return c
+  if (/atlantic|pacific|ocean|\bsea\b|channel|\boff\b|waypoint/i.test(pl)) return pl
   return pl.toLowerCase().includes(c.toLowerCase()) ? pl : `${pl}, ${c}`
 }
 
 /* ---------- list ---------- */
 type Opt = [string, string, (r: Row) => boolean]
 const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
-  { key: 'sec', label: 'Flying', opts: [['g', 'General aviation', r => r[I.sec] === 'g'], ['c', 'Commercial', r => r[I.sec] === 'c'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
-  { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] !== 3]] },
+  { key: 'sec', label: 'Flying', opts: [['c', 'Airlines and commercial', r => r[I.sec] === 'c'], ['g', 'General aviation', r => r[I.sec] === 'g'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
+  { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] >= 0 && r[I.inj] !== 3]] },
   { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
-    ['g', 'Glider', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['u', 'Ultralight', r => r[I.cat] === 'ultralight' || r[I.cat] === 'gyrocopter'], ['b', 'Balloon', r => r[I.cat] === 'balloon']] },
+    ['g', 'Glider', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['u', 'Ultralight', r => ['ultralight', 'gyrocopter', 'light sport / weight shift'].includes(r[I.cat])], ['b', 'Balloon', r => r[I.cat] === 'balloon'], ['x', 'Other', r => !/^(airplane|helicopter|glider|motorglider|ultralight|gyrocopter|light sport|balloon)/.test(r[I.cat] || '')]] },
   { key: 'cc', label: 'Country', opts: [['CH', 'Switzerland', r => r[I.cc] === 'CH'], ['DE', 'Germany', r => r[I.cc] === 'DE'], ['AT', 'Austria', r => r[I.cc] === 'AT'],
     ['FR', 'France', r => r[I.cc] === 'FR'], ['GB', 'United Kingdom', r => r[I.cc] === 'GB'], ['US', 'USA', r => r[I.cc] === 'US']] },
 ]
@@ -148,7 +161,7 @@ const nActive = () => GROUPS.reduce((n, g) => n + filt[g.key].size, 0)
 function syncBadges() {
   const n = nActive()
   document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
-  document.getElementById('lgCount')!.textContent = `${rows.filter(pass).length.toLocaleString('en')} cases${n ? ' · filtered' : ''}`
+  document.getElementById('lgCount')!.innerHTML = `<b>Wingtale</b> · ${rows.filter(pass).length.toLocaleString('en')} accidents from official reports${n ? ' · filtered' : ''}`
 }
 function openSheet() {
   const sh = document.getElementById('sheet')!
@@ -174,14 +187,14 @@ function closeSheet() {
 }
 document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-filter]')) openSheet() })
 
-const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-‐]/g, '').toLowerCase()
+const fold = (t: string) => t.replace(/ue/gi, 'u').replace(/oe/gi, 'o').replace(/ae/gi, 'a').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-‐]/g, '').toLowerCase()
 const listState = { q: '', shown: 50 }
 let hay: string[] = []
 function renderList() {
   const v = document.getElementById('listview')!
   if (!v.dataset.built) {
     v.dataset.built = '1'
-    v.innerHTML = `<div class="page"><div class="head"><h1 class="big">Cases</h1><a class="pill" href="#">${ic('map', 16)}Map</a></div>
+    v.innerHTML = `<div class="page"><div class="head"><h1 class="big">Cases</h1></div>
       <div class="row nowrap" style="margin-top:16px"><label class="field" style="margin:0;flex:1">${ic('search')}<input id="q" type="search" placeholder="Aircraft, place or reg." aria-label="Search cases" autocomplete="off" enterkeyhint="search"><button class="circ hidden" id="qx" aria-label="Clear search" style="box-shadow:none">${ic('close', 18)}</button></label><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
       <div class="count"><span id="cnt"></span><span>Newest first</span></div><div id="items"></div></div>`
     const q = document.getElementById('q') as HTMLInputElement
@@ -196,7 +209,7 @@ function fill() {
   const terms = fold(listState.q).split(/\s+/).filter(Boolean)
   const res: Row[] = []
   for (let k = 0; k < rows.length; k++) { const r = rows[k]; if (terms.every(t => hay[k].includes(t)) && pass(r)) res.push(r) }
-  document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> cases${nActive() ? ' · filtered' : ''}`
+  document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> ${res.length === 1 ? 'case' : 'cases'}${nActive() ? ' · filtered' : ''}`
   const items = document.getElementById('items')!
   if (!res.length) { items.innerHTML = '<div class="empty">No cases match. Try fewer words or change the filter.</div>'; return }
   items.innerHTML = res.slice(0, listState.shown).map(r => `<a class="item" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}</span></span></a>`).join('')
@@ -212,7 +225,7 @@ function profileY(x: number) { // rough height of the drawn profile at x
 function profile(phase?: string) {
   if (!phase || !PH[phase]) return ''
   const [x, label] = PH[phase]; const y = profileY(x)
-  const ticks = ['takeoff', 'climb', 'cruise', 'approach', 'landing'].filter(p => p !== phase).map(p => `<text x="${PH[p][0]}" y="138" text-anchor="middle" font-size="11" fill="#5F5F5F">${PH[p][1]}</text>`).join('')
+  const ticks = ['takeoff', 'climb', 'cruise', 'approach', 'landing'].filter(p => p !== phase).map(p => `<text x="${PH[p][0]}" y="138" text-anchor="middle" font-size="13" fill="#5F5F5F">${PH[p][1]}</text>`).join('')
   const fall = phase === 'cruise' || phase === 'maneuvering' || phase === 'climb' ? `<path d="M${x} ${y}L${x + 6} 112" stroke="#FF4F00" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x + 6}" cy="112" r="5" fill="#FF4F00"/>` : `<circle cx="${x}" cy="${y}" r="6" fill="#FF4F00" stroke="#fff" stroke-width="2"/>`
   const anchor = x > 250 ? 'end' : x < 60 ? 'start' : 'middle'
   if (phase === 'maneuvering') { /* drawn in cruise area */ }
@@ -220,7 +233,7 @@ function profile(phase?: string) {
     <path d="M6 112H336" stroke="#111" stroke-width="1.5"/>
     <path d="M14 112C40 112 55 60 90 46S130 40 200 40C240 40 290 90 330 112" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3 5" opacity=".35"/>
     <path d="M14 112C40 112 55 60 90 46S130 40 200 40C240 40 290 90 330 112" fill="none" stroke="#111" stroke-width="2.5" pathLength="100" stroke-dasharray="${Math.round(x / 330 * 100)} 200"/>
-    ${fall}<text x="${x}" y="22" text-anchor="${anchor}" font-size="12" font-weight="700" fill="#B83A00">${label}</text>${ticks}</svg></section>`
+    ${fall}<text x="${x}" y="22" text-anchor="${anchor}" font-size="13" font-weight="700" fill="#B83A00">${label}</text>${ticks}</svg></section>`
 }
 async function chunk(n: number) {
   if (!chunkCache.has(n)) chunkCache.set(n, await (await fetch(`${BASE}data/c/${String(n).padStart(2, '0')}.json`)).json())
@@ -232,8 +245,9 @@ async function renderCase(id: string) {
   const tok = ++caseToken
   const v = document.getElementById('caseview')!
   const r = byId.get(id)
-  if (!r) { v.innerHTML = '<div class="loading">This case was not found.</div>'; return }
-  v.innerHTML = '<div class="loading">Loading the case</div>'
+  const backRow = `<div class="btns-static"><button class="circ" onclick="location.hash='list'" aria-label="Back to cases">${ic('back')}</button></div>`
+  if (!r) { v.innerHTML = backRow + '<div class="loading">This case was not found.<br><br><a class="more" style="display:flex;align-items:center;justify-content:center" href="#list">Back to cases</a></div>'; return }
+  v.innerHTML = backRow + '<div class="loading">Loading the case</div>'
   let c: any
   try { c = (await chunk(r[I.chunk]))[id] } catch { if (tok === caseToken) v.innerHTML = `<div class="loading">This case could not be loaded. Check your connection.<br><br><button class="more" id="retry">Try again</button></div>`; const b = document.getElementById('retry'); if (b) b.onclick = () => renderCase(id); return }
   if (tok !== caseToken) return
@@ -243,14 +257,14 @@ async function renderCase(id: string) {
   const W: Record<string, string> = { VMC: 'Good visibility (VMC)', IMC: 'Instrument conditions (IMC)' }
   const facts: [string, string | number | null, boolean?][] = [['Aircraft', c.aircraft], ['Category', cat ? cat.replace('Airplane single engine', 'Single engine airplane').replace('Airplane multi engine', 'Multi engine airplane') : null], ['Registration', c.reg, true], ['Operation', c.op ? c.op.replace('_', ' ').replace(/^./, (s: string) => s.toUpperCase()) : null],
     ['Weather', W[c.weather] || null], ['Pilot age', c.age], ['Pilot flying hours', c.hours ? c.hours.toLocaleString('en') : null], ['Investigated by', c.auth?.[1]]]
-  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-label="Save">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero"><div id="mini" aria-label="Map of the accident site"></div>
+  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-label="Save">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero${c.lat == null ? ' nomap' : ''}"><div id="mini" aria-label="Map of the accident site"></div>
     <div class="btns"><button class="circ" id="cb" aria-label="Back">${ic('back')}</button><button class="pill" id="sv" aria-pressed="${isSaved}">${ic('save', 18, isSaved ? 'currentColor' : 'none')}${isSaved ? 'Saved' : 'Save'}</button></div>
     ${c.lat != null ? `<span class="coord">${c.lat.toFixed(4)} ${c.lat >= 0 ? 'N' : 'S'}  ${Math.abs(c.lng).toFixed(4)} ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span>` : ''}</div>
   <article class="case"><div>
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     <h1>${esc(c.headline)}</h1>
     <span class="src">${esc(c.auth?.[0] || '')} final report${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">read original</a>` : ''}</span></div>
-    <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b style="font-size:24px;line-height:1.67">${esc(inj[c.injury] || 'Unknown')}</b><span>highest injury</span></div></div>
+    <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b style="font-size:24px;line-height:1.67">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
     ${profile(c.phase)}
     <section><h2>Facts</h2>${facts.filter(f => f[1] != null && f[1] !== '').map(f => `<div class="fact"><span>${f[0]}</span><span${f[2] ? ' class="mono"' : ''}>${esc(f[1])}</span></div>`).join('')}</section>
@@ -324,8 +338,8 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   rows.forEach(r => byId.set(r[I.id], r))
   hay = rows.map(r => fold([r[I.title], r[I.place], r[I.ac], r[I.reg], countries[r[I.cc] || ''], r[I.date]?.slice(0, 4)].join(' ')))
   syncBadges()
+  if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Tap a dot to read what happened'), 1200) }
   if (map.isStyleLoaded()) decorate()
-  if (dark && !location.hash) map.jumpTo({ center: [-45, 38], zoom: innerWidth < 500 ? 0.45 : 1.2 })
   route()
 }).catch(() => {
   document.getElementById('lgCount')!.textContent = 'Could not load cases'
