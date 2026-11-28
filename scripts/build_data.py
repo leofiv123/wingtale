@@ -117,9 +117,11 @@ if os.path.exists(fr):
 wf = '/home/claude/world/final.json'
 if os.path.exists(wf):
     have = {(c.get('date'), c.get('fat') or 0) for c in cases if (c.get('fat') or 0) >= 5}
+    us_days = {c.get('date') for c in cases if c['src'] == 'US' and c.get('op') in ('airline', 'commercial')}
     for c in json.load(open(wf)):
         f = c.get('fatalities') or 0
         if any((c.get('date'), f + d) in have for d in range(-3, 4)): continue
+        if c.get('accident_country') == 'US' and c.get('date') in us_days: continue
         cases.append(dict(id='w-' + hashlib.md5(c['wd'].encode()).hexdigest()[:12], src='W', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country'),
             lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=c.get('aircraft'), reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'),
             injury=c.get('injury'), fat=f, weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
