@@ -145,12 +145,13 @@ function placeLine(r: Row) {
 /* ---------- list ---------- */
 type Opt = [string, string, (r: Row) => boolean]
 const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
+  { key: 'mine', label: 'Yours', opts: [['s', 'Saved cases', r => saved.has(r[I.id])]] },
   { key: 'sec', label: 'Flying', opts: [['c', 'Airlines and commercial', r => r[I.sec] === 'c'], ['g', 'General aviation', r => r[I.sec] === 'g'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
   { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] >= 0 && r[I.inj] !== 3]] },
   { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
     ['g', 'Glider', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['u', 'Ultralight', r => ['ultralight', 'gyrocopter', 'light sport / weight shift'].includes(r[I.cat])], ['b', 'Balloon', r => r[I.cat] === 'balloon'], ['x', 'Other', r => !/^(airplane|helicopter|glider|motorglider|ultralight|gyrocopter|light sport|balloon)/.test(r[I.cat] || '')]] },
   { key: 'cc', label: 'Country', opts: [['CH', 'Switzerland', r => r[I.cc] === 'CH'], ['DE', 'Germany', r => r[I.cc] === 'DE'], ['AT', 'Austria', r => r[I.cc] === 'AT'],
-    ['FR', 'France', r => r[I.cc] === 'FR'], ['GB', 'United Kingdom', r => r[I.cc] === 'GB'], ['US', 'USA', r => r[I.cc] === 'US']] },
+    ['FR', 'France', r => r[I.cc] === 'FR'], ['GB', 'United Kingdom', r => r[I.cc] === 'GB'], ['US', 'USA', r => r[I.cc] === 'US'], ['AU', 'Australia', r => r[I.cc] === 'AU'], ['WW', 'Rest of world', r => !['CH', 'DE', 'AT', 'FR', 'GB', 'US', 'AU'].includes(r[I.cc])]] },
 ]
 const filt: Record<string, Set<string>> = Object.fromEntries(GROUPS.map(g => [g.key, new Set<string>(load<string[]>('wt-f-' + g.key, []))]))
 function pass(r: Row) {
@@ -301,7 +302,7 @@ function renderYou() {
     ${ids.length ? ids.map(i => { const r = byId.get(i)!; return `<a class="item" href="#case/${encodeURIComponent(i)}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1"><span class="t">${esc(r[I.title])}</span><br><span class="sub">${esc(placeLine(r))}</span></span></a>` }).join('')
       : '<div class="empty">Nothing saved yet. Open a case and tap Save to keep it here.</div>'}
     <h2 style="font-family:var(--display);font-size:20px;margin:32px 0 8px">Sources</h2>
-    <p class="sub">Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom) and BEA (France), reused under each country's rules for public information. Summaries and takeaways are written by Wingtale. Map data © OpenStreetMap contributors, OpenFreeMap.</p></div>`
+    <p class="sub">Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale. Map data © OpenStreetMap contributors, OpenFreeMap.</p></div>`
 }
 function renderStories() {
   document.getElementById('storiesview')!.innerHTML = `<div class="page"><h1 class="big">Stories</h1><p class="sub" style="margin-top:8px">The accidents that changed flying, chapter by chapter. The first stories are being written.</p></div>`

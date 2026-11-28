@@ -21,7 +21,7 @@ CC = {'US': 'USA', 'CH': 'Switzerland', 'DE': 'Germany', 'AT': 'Austria', 'GB': 
       'KY': 'Cayman Islands', 'BM': 'Bermuda', 'AG': 'Antigua and Barbuda', 'LC': 'Saint Lucia', 'GD': 'Grenada', 'BB': 'Barbados', 'TT': 'Trinidad and Tobago'}
 # rough boxes [lat_min, lat_max, lng_min, lng_max] to catch broken coordinates
 BOX = {'CH': (45.7, 47.9, 5.8, 10.6), 'DE': (47.2, 55.1, 5.8, 15.1), 'AT': (46.3, 49.1, 9.4, 17.2), 'FR': (41.2, 51.2, -5.3, 9.7),
-       'GB': (49.8, 61.0, -8.7, 2.0), 'US': (17.0, 72.0, -180.0, -64.0)}
+       'GB': (49.8, 61.0, -8.7, 2.0), 'AU': (-44.0, -9.0, 112.0, 154.5), 'US': (17.0, 72.0, -180.0, -64.0)}
 def fixpos(c):
     lat, lng, cc = c.get('lat'), c.get('lng'), c.get('cc')
     if lat is None or lng is None: return
@@ -43,7 +43,7 @@ def clean_place(p, cc):
     return p
 AUTH = {'US': ('NTSB', 'National Transportation Safety Board, USA'), 'CH': ('SUST', 'Swiss Transportation Safety Investigation Board'),
         'DE': ('BFU', 'German Federal Bureau of Aircraft Accident Investigation'), 'AT': ('SUB', 'Austrian Safety Investigation Authority'),
-        'UK': ('AAIB', 'UK Air Accidents Investigation Branch'), 'FR': ('BEA', 'French Bureau of Enquiry and Analysis for Civil Aviation Safety')}
+        'UK': ('AAIB', 'UK Air Accidents Investigation Branch'), 'FR': ('BEA', 'French Bureau of Enquiry and Analysis for Civil Aviation Safety'), 'AU': ('ATSB', 'Australian Transport Safety Bureau')}
 
 def num(v):
     try:
@@ -114,6 +114,14 @@ if os.path.exists(fr):
             weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
             pc=c.get('probable_cause_en'), pc_note='Translated from the French report', phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'),
             url='https://bea.aero' + c['path'], op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
+af = '/home/claude/au/final.json'
+if os.path.exists(af):
+    for c in json.load(open(af)):
+        cases.append(dict(id='au-' + c['cid'], src='AU', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country') or 'AU',
+            lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=c.get('aircraft'), reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'),
+            injury=c.get('injury'), fat=c.get('fatalities'), weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
+            pc=c.get('probable_cause_en'), pc_note=None, phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('url'),
+            op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
 wf = '/home/claude/world/final.json'
 if os.path.exists(wf):
     have = {(c.get('date'), c.get('fat') or 0) for c in cases if (c.get('fat') or 0) >= 5}
