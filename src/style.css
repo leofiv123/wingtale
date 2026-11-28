@@ -162,3 +162,6 @@ body.typing nav.tabs { display: none; }
 .topbar .seg { margin-left: 0; }
 .topbar .seg button { height: 40px; }
 .side { top: calc(212px + var(--safe-t)); }
+.nrbox { margin-top: 14px; padding: 14px 16px; border-radius: 16px; border: 1.5px dashed #FF8A4D; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+.nrbox b { font-size: 15px; }
+.nrbox a { font-size: 14px; text-decoration: underline; color: var(--muted); }

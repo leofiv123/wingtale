@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 
 type Row = any[]
-const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13 }
+const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14 }
 const BASE = import.meta.env.BASE_URL
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const ICON = {
@@ -54,7 +54,7 @@ const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: d
 let selected: string | null = null
 
 function geo() {
-  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null && pass(r)).map(([r, i]) => ({ type: 'Feature', properties: { i, c: r[I.sec] === 'c' ? 1 : 0 }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
+  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null && pass(r)).map(([r, i]) => ({ type: 'Feature', properties: { i, c: r[I.sec] === 'c' ? 1 : 0, nr: r[I.nr] || 0 }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
 }
 function refreshMap() { (map.getSource('cases') as maplibregl.GeoJSONSource | undefined)?.setData(geo() as any) }
 function decorate() {
@@ -67,9 +67,9 @@ function decorate() {
   if (!map.getSource('cases')) map.addSource('cases', { type: 'geojson', data: geo() as any })
   const firstSym = map.getStyle().layers.find(l => l.type === 'symbol')?.id
   map.addLayer({ id: 'pins', type: 'circle', source: 'cases', paint: {
-    'circle-color': '#FF4F00', 'circle-opacity': ['case', ['==', ['get', 'c'], 1], 0.95, dark ? 0.55 : 0.6],
+    'circle-color': ['case', ['==', ['get', 'nr'], 1], 'rgba(0,0,0,0)', '#FF4F00'], 'circle-opacity': ['case', ['==', ['get', 'c'], 1], 0.95, dark ? 0.55 : 0.6],
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['==', ['get', 'c'], 1], 2.6, 1.2], 3, ['case', ['==', ['get', 'c'], 1], 3.6, 1.8], 6, ['case', ['==', ['get', 'c'], 1], 6, 3.5], 9, ['case', ['==', ['get', 'c'], 1], 8, 5.5], 13, 9],
-    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0, 8, 1], 'circle-stroke-color': dark ? '#0A0D12' : '#FFFFFF' } }, firstSym)
+    'circle-stroke-width': ['case', ['==', ['get', 'nr'], 1], 1.6, ['interpolate', ['linear'], ['zoom'], 5, 0, 8, 1]], 'circle-stroke-color': ['case', ['==', ['get', 'nr'], 1], '#FF8A4D', dark ? '#0A0D12' : '#FFFFFF'] } }, firstSym)
   map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': dark ? '#FFFFFF' : '#111111' } })
   map.addLayer({ id: 'sel-dot', type: 'circle', source: 'sel', paint: { 'circle-radius': 6, 'circle-color': '#FF4F00', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' } })
@@ -149,6 +149,7 @@ function placeLine(r: Row) {
 type Opt = [string, string, (r: Row) => boolean]
 const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
   { key: 'mine', label: 'Yours', opts: [['s', 'Saved cases', r => saved.has(r[I.id])]] },
+  { key: 'rep', label: 'Report', opts: [['y', 'With official report', r => !r[I.nr]], ['n', 'No public report', r => !!r[I.nr]]] },
   { key: 'sec', label: 'Flying', opts: [['c', 'Airlines and commercial', r => r[I.sec] === 'c'], ['g', 'General aviation', r => r[I.sec] === 'g'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
   { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] >= 0 && r[I.inj] !== 3]] },
   { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
@@ -225,7 +226,7 @@ function fill() {
   document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> ${res.length === 1 ? 'case' : 'cases'}${nActive() ? ' · filtered' : ''}`
   const items = document.getElementById('items')!
   if (!res.length) { items.innerHTML = '<div class="empty">No cases match. Try fewer words or change the filter.</div>'; return }
-  items.innerHTML = res.slice(0, listState.shown).map(r => `<a class="item" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}</span></span></a>`).join('')
+  items.innerHTML = res.slice(0, listState.shown).map(r => `<a class="item" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' · no public report' : ''}</span></span></a>`).join('')
     + (res.length > listState.shown ? `<button class="more" id="more">Show more</button>` : '')
   const m = document.getElementById('more'); if (m) m.onclick = () => { listState.shown += 100; fill() }
 }
@@ -276,16 +277,18 @@ async function renderCase(id: string) {
   <article class="case"><div>
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     <h1>${esc(c.headline)}</h1>
-    <span class="src">${esc(c.auth?.[0] || '')} final report${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
+    ${c.nr ? `<div class="nrbox"><b>No public final report</b><span>We list this accident so the database is complete, but no official investigation report is published online. Below are only the basic facts. There is no Wingtale analysis, cause or takeaway for this case.</span>${c.report_url ? `<a href="${esc(c.report_url)}" target="_blank" rel="noopener">Official report page, not reachable for us</a>` : ''}</div>` : ''}
+    <span class="src">${c.nr ? 'Facts from public records · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' final report'}${!c.nr && c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
     <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b style="font-size:24px;line-height:1.67">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
+    ${c.wiki_sum ? `<section><h2>Public summary</h2><p>${esc(c.wiki_sum)}</p><span class="note">From Wikipedia, not from an official report</span></section>` : ''}
     ${profile(c.phase)}
     <section><h2>Facts</h2>${facts.filter(f => f[1] != null && f[1] !== '').map(f => `<div class="fact"><span>${f[0]}</span><span${f[2] ? ' class="mono"' : ''}>${esc(f[1])}</span></div>`).join('')}</section>
     ${c.pc ? `<section><h2>Official cause</h2><p class="serif">${esc(c.pc)}</p>${c.pc_note ? `<span class="note">${esc(c.pc_note)}</span>` : ''}</section>` : ''}
     ${c.lesson ? `<section class="lesson"><span class="k">What to take from it</span><p>${esc(c.lesson)}</p><span class="note">Our takeaway, based on the ${esc(c.auth?.[0] || '')} findings</span></section>` : ''}
     <span class="note">Map data © OpenStreetMap contributors, OpenFreeMap</span>
   </article>
-  ${c.url ? `<div class="case" style="padding-top:0"><a class="cta" href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'Find the report on the BFU site' : 'Read the original report'}</a></div>` : ''}`
+  ${c.url && !c.nr ? `<div class="case" style="padding-top:0"><a class="cta" href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'Find the report on the BFU site' : 'Read the original report'}</a></div>` : ''}`
   v.scrollTop = 0
   const back = () => (inApp > 0 ? history.back() : (location.hash = 'list'))
   document.getElementById('cb')!.onclick = back; document.getElementById('cb2')!.onclick = back

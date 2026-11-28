@@ -43,7 +43,7 @@ def clean_place(p, cc):
     return p
 AUTH = {'US': ('NTSB', 'National Transportation Safety Board, USA'), 'CH': ('SUST', 'Swiss Transportation Safety Investigation Board'),
         'DE': ('BFU', 'German Federal Bureau of Aircraft Accident Investigation'), 'AT': ('SUB', 'Austrian Safety Investigation Authority'),
-        'UK': ('AAIB', 'UK Air Accidents Investigation Branch'), 'FR': ('BEA', 'French Bureau of Enquiry and Analysis for Civil Aviation Safety'), 'AU': ('ATSB', 'Australian Transport Safety Bureau')}
+        'NR': ('No report', 'No public final report available'), 'UK': ('AAIB', 'UK Air Accidents Investigation Branch'), 'FR': ('BEA', 'French Bureau of Enquiry and Analysis for Civil Aviation Safety'), 'AU': ('ATSB', 'Australian Transport Safety Bureau')}
 
 def num(v):
     try:
@@ -136,6 +136,26 @@ if os.path.exists(wf):
             injury=c.get('injury'), fat=f, weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
             pc=c.get('probable_cause_en'), pc_note=None, phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('url'),
             op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours'), auth_name=c.get('authority')))
+nrf = '/home/claude/world/norep_final.json'
+if os.path.exists(nrf):
+    have = {(c.get('date'), c.get('fat') or 0) for c in cases if (c.get('fat') or 0) >= 1}
+    seen_nr = set()
+    for c in json.load(open(nrf)):
+        f = c.get('deaths') or 0
+        key = (c['name'], c['date'])
+        if key in seen_nr or any((c['date'], f + d) in have for d in range(-3, 4)): continue
+        seen_nr.add(key)
+        parts = []
+        op, ty = c.get('operator'), c.get('type')
+        if op or ty: parts.append('A ' + (ty or 'aircraft') + (' operated by ' + op if op else '') + (' was flying from ' + c['origin'] + ' to ' + c['destination'] if c.get('origin') and c.get('destination') else '') + '.')
+        if c.get('site'): parts.append('The accident happened at ' + c['site'] + '.')
+        if f: parts.append(str(f) + (' person' if f == 1 else ' people') + ' died.')
+        parts.append('No public final investigation report is available, so Wingtale has not analysed this case.')
+        cases.append(dict(id='nr-' + hashlib.md5((c['name'] + c['date']).encode()).hexdigest()[:12], src='NR', date=c['date'], place=c.get('site'), cc=c.get('cc'),
+            lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=ty, reg=', '.join(c['reg']) if isinstance(c.get('reg'), list) else c.get('reg'), cat='airplane multi engine',
+            injury='fatal' if f else 'unknown', fat=f, weather=None, age=None, headline=c['name'] + (', ' + ty if ty else ''), summary=' '.join(parts), lesson=None,
+            pc=None, pc_note=None, phase=None, cause=None, theme=None, url='https://en.wikipedia.org/wiki/' + (c.get('wiki') or c['name']).replace(' ', '_'),
+            op='airline', onboard=None, hours=None, wiki_sum=c.get('summary_wiki'), nr=True, report_url=c.get('url'), auth_name=c.get('authority')))
 PLACE_EN = json.load(open(os.path.join(os.path.dirname(__file__), 'place_en.json')))
 def sector(c):
     op = c.get('op') or ''
@@ -175,7 +195,7 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector']])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
     d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))
