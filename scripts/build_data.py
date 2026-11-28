@@ -131,7 +131,7 @@ if os.path.exists(wf):
         f = c.get('fatalities') or 0
         if any((c.get('date'), f + d) in have for d in range(-3, 4)): continue
         if c.get('accident_country') == 'US' and c.get('date') in us_days: continue
-        cases.append(dict(id='w-' + hashlib.md5(c['wd'].encode()).hexdigest()[:12], src='W', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country'),
+        cases.append(dict(id='w-' + hashlib.md5((c['wd'] + c.get('cid', '')).encode()).hexdigest()[:12], src='W', date=c.get('date'), place=c.get('place'), cc=c.get('accident_country'),
             lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=c.get('aircraft'), reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'),
             injury=c.get('injury'), fat=f, weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
             pc=c.get('probable_cause_en'), pc_note=None, phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('url'),
