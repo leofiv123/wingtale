@@ -32,6 +32,7 @@ app.innerHTML = `
 <div id="mapview"><div id="map" role="application" aria-label="Map of aviation accidents"></div>
   <div class="topbar">
     <div class="row nowrap"><button class="search" id="openSearch">${ic('search')}<span>Search cases</span></button><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
+    <div class="row nowrap"><div class="seg" role="group" aria-label="Which flights"><button id="tAir">Airlines</button><button id="tAll">All flights</button></div></div>
     <span class="count" id="lgCount"></span>
   </div>
   <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="bproj" aria-label="Switch map view">2D</button><a class="fbtn" href="#list" aria-label="Show as list">${ic('list')}</a></div>
@@ -103,6 +104,8 @@ document.getElementById('bloc')!.onclick = () => {
   }, () => { b.classList.remove('busy'); hint('Location is off. Allow it in your browser or phone settings.') }, { timeout: 10000 })
 }
 function hint(t: string) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), 4000) }
+document.getElementById('tAir')!.onclick = () => setSec(['c'])
+document.getElementById('tAll')!.onclick = () => setSec([])
 document.getElementById('openSearch')!.onclick = () => { location.hash = 'list'; renderList(); (document.getElementById('q') as HTMLInputElement)?.focus() }
 
 const byId = new Map<string, Row>()
@@ -150,19 +153,28 @@ const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
   { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] >= 0 && r[I.inj] !== 3]] },
   { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
     ['g', 'Glider', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['u', 'Ultralight', r => ['ultralight', 'gyrocopter', 'light sport / weight shift'].includes(r[I.cat])], ['b', 'Balloon', r => r[I.cat] === 'balloon'], ['x', 'Other', r => !/^(airplane|helicopter|glider|motorglider|ultralight|gyrocopter|light sport|balloon)/.test(r[I.cat] || '')]] },
+  { key: 'yr', label: 'Years', opts: [['90', '1990s', r => (r[I.date] || '') < '2000'], ['00', '2000s', r => (r[I.date] || '') >= '2000' && r[I.date] < '2010'], ['10', '2010s', r => (r[I.date] || '') >= '2010' && r[I.date] < '2020'], ['20', '2020s', r => (r[I.date] || '') >= '2020']] },
+  { key: 'dead', label: 'People killed', opts: [['1', '1 to 9', r => r[I.fat] >= 1 && r[I.fat] < 10], ['10', '10 to 99', r => r[I.fat] >= 10 && r[I.fat] < 100], ['100', '100 or more', r => r[I.fat] >= 100]] },
   { key: 'cc', label: 'Country', opts: [['CH', 'Switzerland', r => r[I.cc] === 'CH'], ['DE', 'Germany', r => r[I.cc] === 'DE'], ['AT', 'Austria', r => r[I.cc] === 'AT'],
     ['FR', 'France', r => r[I.cc] === 'FR'], ['GB', 'United Kingdom', r => r[I.cc] === 'GB'], ['US', 'USA', r => r[I.cc] === 'US'], ['AU', 'Australia', r => r[I.cc] === 'AU'], ['WW', 'Rest of world', r => !['CH', 'DE', 'AT', 'FR', 'GB', 'US', 'AU'].includes(r[I.cc])]] },
 ]
-const filt: Record<string, Set<string>> = Object.fromEntries(GROUPS.map(g => [g.key, new Set<string>(load<string[]>('wt-f-' + g.key, []))]))
+const filt: Record<string, Set<string>> = Object.fromEntries(GROUPS.map(g => [g.key, new Set<string>(load<string[]>('wt-f-' + g.key, g.key === 'sec' ? ['c'] : []))]))
 function pass(r: Row) {
   for (const g of GROUPS) { const on = filt[g.key]; if (on.size && !g.opts.some(([k, , f]) => on.has(k) && f(r))) return false }
   return true
 }
-const nActive = () => GROUPS.reduce((n, g) => n + filt[g.key].size, 0)
+const nActive = () => GROUPS.reduce((n, g) => n + (g.key === 'sec' ? 0 : filt[g.key].size), 0)
+function syncSeg() {
+  const air = filt.sec.size === 1 && filt.sec.has('c')
+  document.getElementById('tAir')?.classList.toggle('on', air); document.getElementById('tAll')?.classList.toggle('on', !filt.sec.size)
+}
+function setSec(v: string[]) { filt.sec = new Set(v); store('wt-f-sec', v); refreshMap(); syncBadges(); if (document.getElementById('items')) fill() }
 function syncBadges() {
+  syncSeg()
   const n = nActive()
   document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
-  document.getElementById('lgCount')!.innerHTML = `<b>Wingtale</b> · ${rows.filter(pass).length.toLocaleString('en')} accidents from official reports${n ? ' · filtered' : ''}`
+  const air = filt.sec.size === 1 && filt.sec.has('c')
+  document.getElementById('lgCount')!.innerHTML = `<b>Wingtale</b> · ${rows.filter(pass).length.toLocaleString('en')} ${air ? 'airline accidents' : 'accidents'}${n ? ' · filtered' : ''}`
 }
 function openSheet() {
   const sh = document.getElementById('sheet')!

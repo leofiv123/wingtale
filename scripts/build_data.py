@@ -57,6 +57,7 @@ def intn(v):
     except (TypeError, ValueError):
         return None
 
+GEO = json.load(open(os.path.join(os.path.dirname(__file__), 'geo_est.json'))) if os.path.exists(os.path.join(os.path.dirname(__file__), 'geo_est.json')) else {}
 cases = []
 
 # USA
@@ -149,7 +150,7 @@ for c in cases:
 for c in cases:
     if c.get('age') is not None and not (14 <= c['age'] <= 95): c['age'] = None
     if c.get('hours') is not None and not (0 < c['hours'] < 40000): c['hours'] = None
-cases = [c for c in cases if c.get('headline') and (c.get('date') or '') >= '2000']
+cases = [c for c in cases if c.get('headline') and (c.get('date') or '') >= ('1990' if c.get('sector') == 'c' else '2000')]
 seen = set(); ded = []
 for c in cases:
     k = (c['src'], c.get('date'), (c.get('reg') or '').replace('-', '').upper())
@@ -159,6 +160,9 @@ cases = ded
 for c in cases:
     if c['cc'] == 'US' and c.get('place') and re.search(r',\s*,', c['place']): c['place'] = re.sub(r',\s*,', ',', c['place'])
     c['place'] = clean_place(c.get('place'), c.get('cc'))
+    if c.get('lat') is None and c.get('place'):
+        g = GEO.get(c['place'] + ' | ' + (CC.get(c.get('cc')) or c.get('cc') or ''))
+        if g: c['lat'], c['lng'] = g
     fixpos(c)
 ids = [c['id'] for c in cases]; assert len(ids) == len(set(ids)), 'duplicate ids'
 cases.sort(key=lambda c: c.get('date') or '', reverse=True)

@@ -158,3 +158,7 @@ body.typing nav.tabs { display: none; }
 .dark .hint { background: #fff; color: #111; }
 .fbtn.busy { opacity: .5; }
 .topbar .count b { font-family: var(--display); color: inherit; font-weight: 700; }
+
+.topbar .seg { margin-left: 0; }
+.topbar .seg button { height: 40px; }
+.side { top: calc(212px + var(--safe-t)); }
