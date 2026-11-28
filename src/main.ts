@@ -263,7 +263,7 @@ async function renderCase(id: string) {
   <article class="case"><div>
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     <h1>${esc(c.headline)}</h1>
-    <span class="src">${esc(c.auth?.[0] || '')} final report${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">read original</a>` : ''}</span></div>
+    <span class="src">${esc(c.auth?.[0] || '')} final report${c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
     <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b style="font-size:24px;line-height:1.67">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
     ${profile(c.phase)}
@@ -272,7 +272,7 @@ async function renderCase(id: string) {
     ${c.lesson ? `<section class="lesson"><span class="k">What to take from it</span><p>${esc(c.lesson)}</p><span class="note">Our takeaway, based on the ${esc(c.auth?.[0] || '')} findings</span></section>` : ''}
     <span class="note">Map data © OpenStreetMap contributors, OpenFreeMap</span>
   </article>
-  ${c.url ? `<div class="case" style="padding-top:0"><a class="cta" href="${esc(c.url)}" target="_blank" rel="noopener">Read the original report</a></div>` : ''}`
+  ${c.url ? `<div class="case" style="padding-top:0"><a class="cta" href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'Find the report on the BFU site' : 'Read the original report'}</a></div>` : ''}`
   v.scrollTop = 0
   const back = () => (inApp > 0 ? history.back() : (location.hash = 'list'))
   document.getElementById('cb')!.onclick = back; document.getElementById('cb2')!.onclick = back

@@ -79,6 +79,7 @@ for c in json.load(open('/home/claude/uscom/final.json')):
         phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('source_url'), op={'121': 'airline', '129': 'airline', '125': 'commercial', '135': 'commercial'}[c['far_part']],
         onboard=None, hours=None, operator=c.get('operator') or None))
 
+SUST_URLS = json.load(open('/home/claude/dach/sust_urls.json'))
 # DACH
 for c in json.load(open('/home/claude/dach/final.json')):
     if not c.get('is_report'):
@@ -91,7 +92,7 @@ for c in json.load(open('/home/claude/dach/final.json')):
         reg=', '.join(c.get('registrations') or []) or None, cat=c.get('category'), injury=c.get('injury'), fat=c.get('fatalities'),
         weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
         pc=c.get('probable_cause_en'), pc_note=('Translated from the %s report' % lang) if lang and lang != 'English' else None,
-        phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=None, op=c.get('operation'), onboard=None, hours=None))
+        phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=SUST_URLS.get(c['id']) or ('https://www.bfu-web.de/SiteGlobals/Forms/Suche/Untersuchungsberichtesuche_Formular.html' if src == 'DE' else None), url_search=src == 'DE' and not SUST_URLS.get(c['id']), op=c.get('operation'), onboard=None, hours=None))
 
 # UK (when ready)
 uk = '/home/claude/uk/final.json'
