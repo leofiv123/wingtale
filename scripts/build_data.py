@@ -101,6 +101,16 @@ if os.path.exists(fr):
             weather=c.get('weather'), age=c.get('pilot_age'), headline=c.get('headline'), summary=c.get('summary'), lesson=c.get('lesson'),
             pc=c.get('probable_cause_en'), pc_note='Translated from the French report', phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'),
             url='https://bea.aero' + c['path'], op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
+PLACE_EN = json.load(open(os.path.join(os.path.dirname(__file__), 'place_en.json')))
+def sector(c):
+    if c['src'] == 'US': return 'g'
+    op = c.get('op') or ''
+    if op in ('private', 'training'): return 'g'
+    if op in ('airline', 'commercial'): return 'c'
+    return 'o'
+for c in cases:
+    if c['src'] in ('CH', 'DE', 'AT', 'FR') and c.get('place') in PLACE_EN: c['place'] = PLACE_EN[c['place']]
+    c['sector'] = sector(c)
 cases = [c for c in cases if c.get('headline')]
 seen = set(); ded = []
 for c in cases:
@@ -123,7 +133,7 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector']])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
     d['auth'] = AUTH.get(c['src'], ('', ''))
     d['country'] = CC.get(c.get('cc'), c.get('cc'))

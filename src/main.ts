@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 
 type Row = any[]
-const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12 }
+const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13 }
 const BASE = import.meta.env.BASE_URL
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const ICON = {
@@ -14,6 +14,7 @@ const ICON = {
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   back: '<path d="M15 6l-6 6 6 6"/>', save: '<path d="M6 4h12v17l-6-4-6 4z"/>', chev: '<path d="M9 6l6 6-6 6"/>',
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
 }
 const ic = (n: keyof typeof ICON, size = 20, fill = 'none') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${ICON[n]}</svg>`
 
@@ -29,14 +30,15 @@ const app = document.getElementById('app')!
 app.innerHTML = `
 <div id="mapview"><div id="map" role="application" aria-label="Map of aviation accidents"></div>
   <div class="topbar">
-    <button class="search" id="openSearch">${ic('search')}<span>Aircraft, place or registration</span></button>
-    <div class="row"><a class="pill" href="#list">${ic('list', 16)}List</a>
-      <div class="seg" role="group" aria-label="Map view"><button id="b3d">3D</button><button id="b2d">2D</button></div></div>
-    <div class="row"><span class="legend"><span><span class="dot" style="background:#FF4F00"></span>Fatal</span><span><span class="dot" id="lgOther" style="background:#1E3A5F;opacity:.6"></span>Non-fatal</span><span class="sub" id="lgCount"></span></span></div>
+    <div class="row nowrap"><button class="search" id="openSearch">${ic('search')}<span>Search cases</span></button><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
+    <span class="count" id="lgCount"></span>
   </div>
+  <div class="side"><button class="fbtn" id="bproj" aria-label="Switch map view">2D</button><a class="fbtn" href="#list" aria-label="Show as list">${ic('list')}</a></div>
   <a class="peek hidden" id="peek"></a>
+  <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap, OpenFreeMap</a>
 </div>
 <div class="screen hidden" id="listview"></div>
+<div class="sheet hidden" id="sheet" role="dialog" aria-label="Filter cases"></div>
 <div class="screen hidden" id="caseview"></div>
 <div class="screen hidden" id="youview"></div>
 <div class="screen hidden" id="storiesview"></div>
@@ -45,13 +47,13 @@ app.innerHTML = `
 /* ---------- map ---------- */
 const STYLE = (d: boolean) => `https://tiles.openfreemap.org/styles/${d ? 'dark' : 'positron'}`
 const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [-42, 44] : [8.2, 46.8], zoom: dark ? 1.15 : 4.5, attributionControl: false })
-map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-right')
-map.on('load', () => document.querySelectorAll('.maplibregl-compact-show').forEach(e => e.classList.remove('maplibregl-compact-show')))
+
 let selected: string | null = null
 
 function geo() {
-  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null).map(([r, i]) => ({ type: 'Feature', properties: { i, f: r[I.inj] === 3 ? 1 : 0 }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
+  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null && pass(r)).map(([r, i]) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
 }
+function refreshMap() { (map.getSource('cases') as maplibregl.GeoJSONSource | undefined)?.setData(geo() as any) }
 function decorate() {
   if (dark) map.setProjection({ type: 'globe' }); else map.setProjection({ type: 'mercator' })
   for (const l of map.getStyle().layers) {
@@ -59,54 +61,36 @@ function decorate() {
     if (!dark && /water/.test(l.id) && l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', '#E3E1D8')
   }
   if (!rows.length || map.getLayer('pins')) return
-  if (!map.getSource('cases')) map.addSource('cases', { type: 'geojson', data: geo() as any, cluster: true, clusterMaxZoom: 6, clusterRadius: 44, clusterProperties: { fat: ['+', ['get', 'f']] } })
-  const other = dark ? '#7FB2FF' : '#1E3A5F'
-  map.addLayer({ id: 'clusters', type: 'circle', source: 'cases', filter: ['has', 'point_count'], paint: {
-    'circle-color': dark ? '#1B1F27' : '#FFFFFF', 'circle-stroke-color': dark ? '#9AA3B2' : '#111111', 'circle-stroke-width': 1.5,
-    'circle-radius': ['step', ['get', 'point_count'], 16, 50, 20, 300, 26, 1000, 32] } })
-  map.addLayer({ id: 'cluster-count', type: 'symbol', source: 'cases', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true }, paint: { 'text-color': dark ? '#FFFFFF' : '#111111' } })
-  map.addLayer({ id: 'pins', type: 'circle', source: 'cases', filter: ['!', ['has', 'point_count']], paint: {
-    'circle-color': ['case', ['==', ['get', 'f'], 1], '#FF4F00', other],
-    'circle-opacity': ['case', ['==', ['get', 'f'], 1], 0.85, dark ? 0.55 : 0.45],
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, ['case', ['==', ['get', 'f'], 1], 2.2, 1.6], 6, ['case', ['==', ['get', 'f'], 1], 4.5, 3.5], 12, 8],
-    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0, 9, 1], 'circle-stroke-color': dark ? '#0A0D12' : '#FFFFFF' } })
+  if (!map.getSource('cases')) map.addSource('cases', { type: 'geojson', data: geo() as any })
+  map.addLayer({ id: 'pins', type: 'circle', source: 'cases', paint: {
+    'circle-color': '#FF4F00', 'circle-opacity': dark ? 0.8 : 0.75,
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 1.6, 3, 2.4, 6, 4, 9, 6, 13, 9],
+    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0, 8, 1], 'circle-stroke-color': dark ? '#0A0D12' : '#FFFFFF' } })
   map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': dark ? '#FFFFFF' : '#111111' } })
   map.addLayer({ id: 'sel-dot', type: 'circle', source: 'sel', paint: { 'circle-radius': 6, 'circle-color': '#FF4F00', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' } })
-  document.getElementById('lgOther')!.style.background = other
   if (selected) select(selected, false)
 }
 map.on('style.load', decorate)
 map.on('idle', () => { if (rows.length && !map.getLayer('pins')) decorate() })
 map.on('click', e => {
   if (!map.getLayer('pins')) return
-  const p = e.point, R = 22
+  const p = e.point, R = 20
   const box: [maplibregl.PointLike, maplibregl.PointLike] = [[p.x - R, p.y - R], [p.x + R, p.y + R]]
-  const near = (fs: maplibregl.MapGeoJSONFeature[]) => fs.map(f => { const q = map.project((f.geometry as any).coordinates); return { f, d: (q.x - p.x) ** 2 + (q.y - p.y) ** 2 } }).sort((a, b) => a.d - b.d)[0]?.f
-  const cl = near(map.queryRenderedFeatures(box, { layers: ['clusters'] }))
-  if (cl) {
-    (map.getSource('cases') as maplibregl.GeoJSONSource).getClusterExpansionZoom(cl.properties!.cluster_id).then(z => map.easeTo({ center: (cl.geometry as any).coordinates, zoom: z + 0.5 }))
-    return
-  }
-  const hits = map.queryRenderedFeatures(box, { layers: ['pins'] })
-  const f = near(hits)
-  if (f) {
-    const q = map.project((f.geometry as any).coordinates)
-    const same = [...new Set(hits.filter(h => { const o = map.project((h.geometry as any).coordinates); return Math.abs(o.x - q.x) < 4 && Math.abs(o.y - q.y) < 4 }).map(h => h.properties!.i as number))]
-    if (same.length > 1) pickMany(same.map(i => rows[i]))
-    else select(rows[f.properties!.i as number][I.id], false)
-  }
-  else { selected = null; peek(null) }
+  const hits = map.queryRenderedFeatures(box, { layers: ['pins'] }).map(f => { const q = map.project((f.geometry as any).coordinates); return { i: f.properties!.i as number, d: (q.x - p.x) ** 2 + (q.y - p.y) ** 2 } })
+  const uniq = [...new Map(hits.sort((x, y) => x.d - y.d).map(h => [h.i, h])).values()]
+  if (!uniq.length) { selected = null; peek(null); return }
+  if (uniq.length === 1) { select(rows[uniq[0].i][I.id], false); return }
+  pickMany(uniq.map(h => rows[h.i]), e.lngLat)
 })
 
 function setMode(d: boolean, restyle = true) {
   dark = d; store('wt-dark', d)
   document.body.classList.toggle('dark', d)
-  document.getElementById('b3d')!.classList.toggle('on', d); document.getElementById('b2d')!.classList.toggle('on', !d)
+  document.getElementById('bproj')!.textContent = d ? '2D' : '3D'
   if (restyle) map.setStyle(STYLE(d))
 }
-document.getElementById('b3d')!.onclick = () => { if (!dark) { setMode(true); map.easeTo({ zoom: Math.min(map.getZoom(), 2.5) }) } }
-document.getElementById('b2d')!.onclick = () => { if (dark) { setMode(false); if (map.getZoom() < 3) map.easeTo({ zoom: 4 }) } }
+document.getElementById('bproj')!.onclick = () => { if (dark) { setMode(false); if (map.getZoom() < 3) map.easeTo({ zoom: 4 }) } else { setMode(true); map.easeTo({ zoom: Math.min(map.getZoom(), 2.5) }) } }
 document.getElementById('openSearch')!.onclick = () => { location.hash = 'list'; renderList(); (document.getElementById('q') as HTMLInputElement)?.focus() }
 
 const byId = new Map<string, Row>()
@@ -120,12 +104,13 @@ function select(id: string, fly = true) {
   }
   peek(r)
 }
-function pickMany(list: Row[]) {
+function pickMany(list: Row[], at?: maplibregl.LngLat) {
   const p = document.getElementById('peek') as HTMLAnchorElement
-  list.sort((a, b) => (b[I.date] || '').localeCompare(a[I.date] || ''))
+  const n = list.length; list = list.slice(0, 40)
   p.removeAttribute('href')
-  p.innerHTML = `<span class="meta"><b>${list.length} cases at this spot</b><button class="x" aria-label="Close">${ic('close', 18)}</button></span><div class="many">${list.map(r => `<a href="#case/${encodeURIComponent(r[I.id])}"><span class="mono">${esc((r[I.date] || '').slice(0, 4))}</span><span>${esc(r[I.title])}</span></a>`).join('')}</div>`
+  p.innerHTML = `<span class="meta"><b>${n} cases here</b>${at && map.getZoom() < 11 ? '<button class="zin" id="zin">Zoom in</button>' : ''}<button class="x" aria-label="Close">${ic('close', 18)}</button></span><div class="many">${list.map(r => `<a href="#case/${encodeURIComponent(r[I.id])}"><span class="mono">${esc((r[I.date] || '').slice(0, 4))}</span><span>${esc(r[I.title])}</span></a>`).join('')}</div>`
   p.classList.remove('hidden'); wirePeek()
+  const z = document.getElementById('zin'); if (z && at) z.onclick = e => { e.stopPropagation(); peek(null); map.easeTo({ center: at, zoom: Math.min(map.getZoom() + 3, 12) }) }
 }
 function wirePeek() { const x = document.querySelector('#peek .x') as HTMLElement | null; if (x) x.onclick = e => { e.preventDefault(); e.stopPropagation(); selected = null; peek(null) } }
 function peek(r: Row | null) {
@@ -145,46 +130,76 @@ function placeLine(r: Row) {
 }
 
 /* ---------- list ---------- */
-const CHIPS: [string, string, (r: Row) => boolean][] = [
-  ['Fatal', 'inj', r => r[I.inj] === 3],
-  ['Airplane', 'cat', r => (r[I.cat] || '').startsWith('airplane')], ['Helicopter', 'cat', r => r[I.cat] === 'helicopter'],
-  ['Glider', 'cat', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['Balloon', 'cat', r => r[I.cat] === 'balloon'],
-  ['Switzerland', 'cc', r => r[I.cc] === 'CH'], ['Germany', 'cc', r => r[I.cc] === 'DE'], ['Austria', 'cc', r => r[I.cc] === 'AT'],
-  ['France', 'cc', r => r[I.cc] === 'FR'], ['UK', 'cc', r => r[I.cc] === 'GB'], ['USA', 'cc', r => r[I.cc] === 'US'],
+type Opt = [string, string, (r: Row) => boolean]
+const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
+  { key: 'sec', label: 'Flying', opts: [['g', 'General aviation', r => r[I.sec] === 'g'], ['c', 'Commercial', r => r[I.sec] === 'c'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
+  { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] !== 3]] },
+  { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
+    ['g', 'Glider', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['u', 'Ultralight', r => r[I.cat] === 'ultralight' || r[I.cat] === 'gyrocopter'], ['b', 'Balloon', r => r[I.cat] === 'balloon']] },
+  { key: 'cc', label: 'Country', opts: [['CH', 'Switzerland', r => r[I.cc] === 'CH'], ['DE', 'Germany', r => r[I.cc] === 'DE'], ['AT', 'Austria', r => r[I.cc] === 'AT'],
+    ['FR', 'France', r => r[I.cc] === 'FR'], ['GB', 'United Kingdom', r => r[I.cc] === 'GB'], ['US', 'USA', r => r[I.cc] === 'US']] },
 ]
-const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-‐]/g, '').toLowerCase()
-const listState = { q: '', on: new Set<string>(), shown: 50 }
+const filt: Record<string, Set<string>> = Object.fromEntries(GROUPS.map(g => [g.key, new Set<string>(load<string[]>('wt-f-' + g.key, []))]))
+function pass(r: Row) {
+  for (const g of GROUPS) { const on = filt[g.key]; if (on.size && !g.opts.some(([k, , f]) => on.has(k) && f(r))) return false }
+  return true
+}
+const nActive = () => GROUPS.reduce((n, g) => n + filt[g.key].size, 0)
+function syncBadges() {
+  const n = nActive()
+  document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
+  document.getElementById('lgCount')!.textContent = `${rows.filter(pass).length.toLocaleString('en')} cases${n ? ' · filtered' : ''}`
+}
+function openSheet() {
+  const sh = document.getElementById('sheet')!
+  const draw = () => {
+    const n = rows.filter(pass).length
+    sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>Filter</h2><button class="x" id="shx" aria-label="Close">${ic('close')}</button></div>
+      ${GROUPS.map(g => `<section><h3>${g.label}</h3><div class="wrap">${g.opts.map(([k, l]) => `<button class="chip${filt[g.key].has(k) ? ' on' : ''}" data-g="${g.key}" data-k="${k}" aria-pressed="${filt[g.key].has(k)}">${l}</button>`).join('')}</div></section>`).join('')}
+      <div class="sheet-foot"><button class="more" id="shr">Reset</button><button class="cta" id="sho">Show ${n.toLocaleString('en')} cases</button></div></div>`
+    sh.querySelectorAll<HTMLButtonElement>('[data-g]').forEach(b => b.onclick = () => {
+      const set = filt[b.dataset.g!]; set.has(b.dataset.k!) ? set.delete(b.dataset.k!) : set.add(b.dataset.k!); store('wt-f-' + b.dataset.g, [...set]); draw()
+    })
+    document.getElementById('shr')!.onclick = () => { GROUPS.forEach(g => { filt[g.key].clear(); store('wt-f-' + g.key, []) }); draw() }
+    document.getElementById('sho')!.onclick = closeSheet
+    document.getElementById('shx')!.onclick = closeSheet
+  }
+  draw(); sh.classList.remove('hidden')
+  sh.onclick = e => { if (e.target === sh) closeSheet() }
+}
+function closeSheet() {
+  document.getElementById('sheet')!.classList.add('hidden')
+  refreshMap(); syncBadges(); listState.shown = 50; if (document.getElementById('items')) fill()
+  if (selected && !pass(byId.get(selected)!)) { selected = null; peek(null) }
+}
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('[data-filter]')) openSheet() })
+
+const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-‐]/g, '').toLowerCase()
+const listState = { q: '', shown: 50 }
 let hay: string[] = []
 function renderList() {
   const v = document.getElementById('listview')!
   if (!v.dataset.built) {
     v.dataset.built = '1'
     v.innerHTML = `<div class="page"><div class="head"><h1 class="big">Cases</h1><a class="pill" href="#">${ic('map', 16)}Map</a></div>
-      <label class="field">${ic('search')}<input id="q" type="search" placeholder="Aircraft, place or registration" aria-label="Search cases" autocomplete="off" enterkeyhint="search"><button class="circ hidden" id="qx" aria-label="Clear search" style="box-shadow:none">${ic('close', 18)}</button></label>
-      <div class="chips" id="chips">${CHIPS.map(([n, g], k) => `${k && CHIPS[k - 1][1] !== g ? '<span class="sep"></span>' : ''}<button class="chip" data-c="${n}">${n}</button>`).join('')}</div>
+      <div class="row nowrap" style="margin-top:16px"><label class="field" style="margin:0;flex:1">${ic('search')}<input id="q" type="search" placeholder="Aircraft, place or reg." aria-label="Search cases" autocomplete="off" enterkeyhint="search"><button class="circ hidden" id="qx" aria-label="Clear search" style="box-shadow:none">${ic('close', 18)}</button></label><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
       <div class="count"><span id="cnt"></span><span>Newest first</span></div><div id="items"></div></div>`
     const q = document.getElementById('q') as HTMLInputElement
     q.onkeydown = e => { if (e.key === 'Enter') q.blur() }
-    q.oninput = () => { listState.q = q.value.trim().toLowerCase(); listState.shown = 50; document.getElementById('qx')!.classList.toggle('hidden', !q.value); fill() }
+    q.oninput = () => { listState.q = q.value.trim(); listState.shown = 50; document.getElementById('qx')!.classList.toggle('hidden', !q.value); fill() }
     document.getElementById('qx')!.onclick = () => { q.value = ''; q.dispatchEvent(new Event('input')); q.focus() }
-    document.getElementById('chips')!.onclick = e => {
-      const b = (e.target as HTMLElement).closest('button'); if (!b) return
-      const c = b.dataset.c!; listState.on.has(c) ? listState.on.delete(c) : listState.on.add(c); b.classList.toggle('on'); listState.shown = 50; fill()
-    }
+    syncBadges()
   }
   fill()
 }
 function fill() {
   const terms = fold(listState.q).split(/\s+/).filter(Boolean)
-  const groups: Record<string, ((r: Row) => boolean)[]> = {}
-  for (const [n, g, f] of CHIPS) if (listState.on.has(n)) (groups[g] ||= []).push(f)
-  const fs = Object.values(groups).map(gs => (r: Row) => gs.some(f => f(r)))
   const res: Row[] = []
-  for (let k = 0; k < rows.length; k++) { const r = rows[k]; if (terms.every(t => hay[k].includes(t)) && fs.every(f => f(r))) res.push(r) }
-  document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> cases`
+  for (let k = 0; k < rows.length; k++) { const r = rows[k]; if (terms.every(t => hay[k].includes(t)) && pass(r)) res.push(r) }
+  document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> cases${nActive() ? ' · filtered' : ''}`
   const items = document.getElementById('items')!
-  if (!res.length) { items.innerHTML = '<div class="empty">No cases match. Try fewer words or remove a filter.</div>'; return }
-  items.innerHTML = res.slice(0, listState.shown).map(r => `<a class="item" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}<span class="dot" style="background:${r[I.inj] === 3 ? '#FF4F00' : '#1E3A5F'};opacity:${r[I.inj] === 3 ? 1 : .6}"></span></span><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}</span></span></a>`).join('')
+  if (!res.length) { items.innerHTML = '<div class="empty">No cases match. Try fewer words or change the filter.</div>'; return }
+  items.innerHTML = res.slice(0, listState.shown).map(r => `<a class="item" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}</span></span></a>`).join('')
     + (res.length > listState.shown ? `<button class="more" id="more">Show more</button>` : '')
   const m = document.getElementById('more'); if (m) m.onclick = () => { listState.shown += 100; fill() }
 }
@@ -303,17 +318,17 @@ document.addEventListener('focusout', () => document.body.classList.remove('typi
 
 setMode(dark, false)
 function loadIndex() {
-document.getElementById('lgCount')!.textContent = '· loading cases'
+document.getElementById('lgCount')!.textContent = 'Loading cases'
 fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => {
   rows = d.rows; countries = d.countries
   rows.forEach(r => byId.set(r[I.id], r))
   hay = rows.map(r => fold([r[I.title], r[I.place], r[I.ac], r[I.reg], countries[r[I.cc] || ''], r[I.date]?.slice(0, 4)].join(' ')))
-  document.getElementById('lgCount')!.textContent = `· ${rows.length.toLocaleString('en')} cases`
+  syncBadges()
   if (map.isStyleLoaded()) decorate()
   if (dark && !location.hash) map.jumpTo({ center: [-45, 38], zoom: innerWidth < 500 ? 0.45 : 1.2 })
   route()
 }).catch(() => {
-  document.getElementById('lgCount')!.textContent = '· could not load cases'
+  document.getElementById('lgCount')!.textContent = 'Could not load cases'
   for (const id of ['listview', 'caseview']) document.getElementById(id)!.innerHTML = '<div class="loading">The cases could not be loaded. Check your connection.<br><br><button class="more" onclick="location.reload()">Try again</button></div>'
 })
 }
