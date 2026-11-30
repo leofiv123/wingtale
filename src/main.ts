@@ -29,7 +29,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 
 type Row = any[]
-const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17 }
+const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17, lens: 18, ph: 19 }
 const BASE = import.meta.env.BASE_URL
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const ICON = {
@@ -61,7 +61,8 @@ app.innerHTML = `
     <div class="row nowrap"><div class="seg" role="group" aria-label="Which flights"><button id="tAir">Airlines</button><button id="tAll">All flights</button></div></div>
     <span class="count" id="lgCount"></span>
   </div>
-  <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="bproj" aria-label="Switch map view">2D</button><a class="fbtn" href="#list" aria-label="Show as list">${ic('list')}</a></div>
+  <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="bproj" aria-label="Switch map view">2D</button><a class="fbtn" href="#list" aria-label="Show as list">${ic('list')}</a><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
+  <div class="timebar hidden" id="timebar"><button class="circ" id="tplay" aria-label="Play">▶</button><input type="range" id="trange" min="1990" max="2026" step="1" value="2026" aria-label="Year"><span id="tyear">2026</span><button class="circ" id="tclose" aria-label="Close timeline">${ic('close', 18)}</button></div>
   <a class="peek hidden" id="peek"></a>
   <div class="hint hidden" id="hint" role="status"></div>
   <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap, OpenFreeMap</a>
@@ -71,7 +72,7 @@ app.innerHTML = `
 <div class="screen hidden" id="caseview"></div>
 <div class="screen hidden" id="youview"></div>
 <div class="screen hidden" id="storiesview"></div>
-<nav class="tabs" aria-label="Main"><a href="#" data-t="map">${ic('map')}Map</a><a href="#you" data-t="you">${ic('you')}You</a></nav>`
+<nav class="tabs" aria-label="Main"><a href="#" data-t="map">${ic('map')}Map</a><a href="#learn" data-t="learn">${ic('stories')}Learn</a><a href="#you" data-t="you">${ic('you')}You</a></nav>`
 
 /* ---------- map ---------- */
 const STYLE = (d: boolean) => `https://tiles.openfreemap.org/styles/${d ? 'dark' : 'positron'}`
@@ -80,7 +81,7 @@ const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: d
 let selected: string | null = null
 
 function geo() {
-  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null && pass(r)).map(([r, i]) => ({ type: 'Feature', properties: { i, c: r[I.sec] === 'c' ? 1 : 0, nr: r[I.nr] || 0 }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
+  return { type: 'FeatureCollection', features: rows.map((r, i) => [r, i] as const).filter(([r]) => r[I.lat] != null && pass(r)).map(([r, i]) => ({ type: 'Feature', properties: { i, c: r[I.sec] === 'c' ? 1 : 0, nr: r[I.nr] || 0, y: +(r[I.date] || '0').slice(0, 4) }, geometry: { type: 'Point', coordinates: [r[I.lng], r[I.lat]] } })) }
 }
 function refreshMap() { (map.getSource('cases') as maplibregl.GeoJSONSource | undefined)?.setData(geo() as any) }
 function decorate() {
@@ -100,6 +101,7 @@ function decorate() {
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': dark ? '#FFFFFF' : '#111111' } })
   map.addLayer({ id: 'sel-dot', type: 'circle', source: 'sel', paint: { 'circle-radius': 6, 'circle-color': '#FF4F00', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' } })
   if (selected) select(selected, false)
+  if (tYear) applyTime()
 }
 let styleOk = false
 const FALLBACK = (d: boolean) => ({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': d ? '#141820' : '#F7F3EA' } }] }) as any
@@ -178,10 +180,16 @@ function placeLine(r: Row) {
 
 /* ---------- list ---------- */
 type Opt = [string, string, (r: Row) => boolean]
+const LENSES: [number, string, string][] = [
+  [1, 'Weather', 'Cloud, wind, ice and poor visibility'], [2, 'Terrain', 'A working aircraft flown into the ground, called CFIT'],
+  [3, 'Loss of control', 'Stalls, spins and spatial disorientation'], [4, 'Technical failure', 'Engines, systems, structure and maintenance'],
+  [5, 'Fuel', 'Tanks run dry, the wrong tank selected or bad fuel'], [6, 'Collisions', 'Mid-air collisions and hitting obstacles'],
+  [7, 'Takeoff and landing', 'Runway excursions, hard landings and rejected takeoffs'], [8, 'Decisions', 'Judgement, impairment and navigation']]
 const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
   { key: 'mine', label: 'Yours', opts: [['s', 'Saved cases', r => saved.has(r[I.id])]] },
   { key: 'rep', label: 'Report', opts: [['y', 'With official report', r => !r[I.nr]], ['n', 'No public report', r => !!r[I.nr]]] },
   { key: 'sec', label: 'Flying', opts: [['c', 'Airlines and commercial', r => r[I.sec] === 'c'], ['g', 'General aviation', r => r[I.sec] === 'g'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
+  { key: 'lens', label: 'What went wrong', opts: LENSES.map(([id, l]) => [String(id), l, (r: Row) => r[I.lens] === id] as Opt) },
   { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] >= 0 && r[I.inj] !== 3]] },
   { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
     ['g', 'Glider', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['u', 'Ultralight', r => ['ultralight', 'gyrocopter', 'light sport / weight shift'].includes(r[I.cat])], ['b', 'Balloon', r => r[I.cat] === 'balloon'], ['x', 'Other', r => !/^(airplane|helicopter|glider|motorglider|ultralight|gyrocopter|light sport|balloon)/.test(r[I.cat] || '')]] },
@@ -453,6 +461,109 @@ async function renderCase(id: string) {
   }
 }
 
+
+/* ---------- time on the map ---------- */
+let tYear = 0, tTimer = 0
+function applyTime() {
+  if (!map.getLayer('pins')) return
+  if (!tYear) { map.setFilter('pins', null); map.setPaintProperty('pins', 'circle-opacity', ['case', ['==', ['get', 'c'], 1], 0.95, dark ? 0.55 : 0.6]); map.setPaintProperty('pins', 'circle-stroke-opacity', 1); syncBadges(); return }
+  map.setFilter('pins', ['<=', ['get', 'y'], tYear])
+  map.setPaintProperty('pins', 'circle-opacity', ['case', ['==', ['get', 'y'], tYear], 1, ['>=', ['get', 'y'], tYear - 2], 0.55, 0.22])
+  map.setPaintProperty('pins', 'circle-stroke-opacity', ['case', ['==', ['get', 'y'], tYear], 1, ['>=', ['get', 'y'], tYear - 2], 0.55, 0.22])
+  document.getElementById('lgCount')!.textContent = `${rows.filter(r => pass(r) && +(r[I.date] || '0').slice(0, 4) === tYear).length} in ${tYear} · ${rows.filter(r => pass(r) && +(r[I.date] || '0').slice(0, 4) <= tYear).length.toLocaleString('en')} since 1990`
+  document.getElementById('tyear')!.textContent = String(tYear)
+}
+function setupTime() {
+  const bar = document.getElementById('timebar')!, rg = document.getElementById('trange') as HTMLInputElement, play = document.getElementById('tplay')!
+  const max = Math.max(...rows.map(r => +(r[I.date] || '0').slice(0, 4))); rg.max = String(max)
+  const stop = () => { clearInterval(tTimer); tTimer = 0; play.textContent = '▶'; play.setAttribute('aria-label', 'Play') }
+  document.getElementById('btime')!.onclick = () => { bar.classList.toggle('hidden'); if (bar.classList.contains('hidden')) { stop(); tYear = 0; applyTime() } else { tYear = +rg.value; applyTime() } }
+  document.getElementById('tclose')!.onclick = () => { bar.classList.add('hidden'); stop(); tYear = 0; applyTime() }
+  rg.oninput = () => { stop(); tYear = +rg.value; applyTime() }
+  play.onclick = () => {
+    if (tTimer) { stop(); return }
+    if (+rg.value >= max) rg.value = rg.min
+    play.textContent = '❚❚'; play.setAttribute('aria-label', 'Pause')
+    tTimer = window.setInterval(() => { const v = +rg.value + 1; if (v > max) { stop(); return } rg.value = String(v); tYear = v; applyTime() }, 650)
+  }
+}
+
+/* ---------- learn ---------- */
+const famOf = (ac?: string) => {
+  const a = (ac || '').toLowerCase()
+  const T: [RegExp, string][] = [[/cessna (1)?72|\bc172\b|skyhawk|reims.*172|f172/, 'Cessna 172'], [/cessna (1)?50\b|cessna 152|cessna 15[02]|c152|aerobat/, 'Cessna 150 and 152'], [/cessna 182|skylane/, 'Cessna 182'], [/pa-?28|cherokee|warrior|archer|arrow/, 'Piper PA-28'],
+    [/pa-?18|super cub|j-?3 cub/, 'Piper Cub'], [/pa-?32|saratoga|lance/, 'Piper PA-32'], [/pa-?46|malibu|meridian/, 'Piper PA-46'], [/sr ?2[02]\b|cirrus/, 'Cirrus SR20 and SR22'], [/da ?40|diamond.*40/, 'Diamond DA40'], [/da ?42/, 'Diamond DA42'], [/dr ?400|robin dr|dr\.? ?4/, 'Robin DR400'],
+    [/bonanza|beech.*(35|36)\b|\ba36\b/, 'Beechcraft Bonanza'], [/baron|beech.*(55|58)\b/, 'Beechcraft Baron'], [/king air|beech.*(200|90|350)\b/, 'Beechcraft King Air'], [/mooney|m20/, 'Mooney M20'], [/rv-?\d|van'?s/, "Van's RV"], [/pc-?12/, 'Pilatus PC-12'], [/pc-?6|porter/, 'Pilatus Porter'], [/caravan|208/, 'Cessna 208 Caravan'],
+    [/r ?22\b|robinson r22/, 'Robinson R22'], [/r ?44\b|robinson r44/, 'Robinson R44'], [/as ?350|h125|ecureuil|astar/, 'Airbus AS350 and H125'], [/bell 206|jetranger/, 'Bell 206'], [/ec ?135|h135/, 'Airbus EC135'], [/king ?air|tbm/, 'Socata TBM'],
+    [/a32[01]|a319|a318|a32\dneo/, 'Airbus A320 family'], [/a330|a340/, 'Airbus A330 and A340'], [/737/, 'Boeing 737'], [/747/, 'Boeing 747'], [/757|767/, 'Boeing 757 and 767'], [/777/, 'Boeing 777'], [/atr ?(42|72)|atr-/, 'ATR 42 and 72'], [/dhc-?8|dash ?8|q400/, 'Dash 8'], [/crj|cl-?600|challenger/, 'Bombardier CRJ and Challenger'], [/md-?8\d|dc-?9/, 'DC-9 and MD-80'], [/embraer|erj|e1[79]0/, 'Embraer']]
+  for (const [re, n] of T) if (re.test(a)) return n
+  return ''
+}
+let famCache: Map<string, Row[]> | null = null
+function families() {
+  if (famCache) return famCache
+  famCache = new Map()
+  for (const r of rows) { const f = famOf(r[I.ac]); if (!f) continue; if (!famCache.has(f)) famCache.set(f, []); famCache.get(f)!.push(r) }
+  return famCache
+}
+const pct = (a: number, b: number) => b ? Math.round(a * 100 / b) + '%' : ''
+function lensBars(list: Row[]) {
+  const cs = LENSES.map(([id]) => list.filter(r => r[I.lens] === id).length), n = Math.max(1, ...cs)
+  return LENSES.map(([, l], k) => cs[k] ? `<div class="lbar"><span>${l}</span><i style="width:${Math.max(3, cs[k] * 100 / n)}%"></i><b>${cs[k]}</b></div>` : '').join('')
+}
+let airports: [string, string, number, number, string][] | null = null
+const km = (a: number, b: number, c: number, d: number) => { const R = 6371, t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) }
+function renderLearn() {
+  const v = document.getElementById('storiesview')!
+  const base = rows.filter(r => !r[I.nr])
+  const cards = LENSES.map(([id, l, d]) => { const L = base.filter(r => r[I.lens] === id), f = L.filter(r => r[I.inj] === 3).length
+    return `<button class="lcard" data-lens="${id}"><span class="t">${l}</span><span class="d">${d}</span><span class="n"><b>${L.length.toLocaleString('en')}</b> cases · <b>${pct(f, L.length)}</b> fatal</span></button>` }).join('')
+  const PH = ['', 'On the ground', 'Takeoff', 'Climb', 'En route', 'Maneuvering', 'Approach', 'Landing']
+  const phRows = [2, 3, 4, 5, 6, 7, 1].map(p => { const L = base.filter(r => r[I.ph] === p), f = L.filter(r => r[I.inj] === 3).length; return { p, n: L.length, f } })
+  const maxN = Math.max(...phRows.map(x => x.n))
+  const phase = phRows.map(x => `<div class="phrow"><span>${PH[x.p]}</span><div class="phb"><i style="width:${x.n * 100 / maxN}%"></i><i class="f" style="width:${x.f * 100 / maxN}%"></i></div><b>${pct(x.f, x.n)}</b></div>`).join('')
+  const fams = [...families().entries()].filter(([, L]) => L.length >= 15).sort((a, b) => b[1].length - a[1].length)
+  const myFam = load<string>('wt-fam', '')
+  v.innerHTML = `<div class="page learn"><h1 class="big">Learn</h1><p class="sub" style="margin-top:8px">Patterns from ${base.length.toLocaleString('en')} investigated accidents. Pick a topic to read the cases behind it.</p>
+    <h2 class="lh">What went wrong</h2><div class="lgrid">${cards}</div>
+    <h2 class="lh">When it happens</h2><p class="sub">How many accidents happen in each phase of flight, and the share of them that killed someone.</p>
+    <div class="phlegend"><i></i>All accidents <i class="f"></i>Fatal</div>${phase}
+    <h2 class="lh">Your aircraft</h2><p class="sub">Choose the type you fly to see what has gone wrong with it.</p>
+    <select id="famsel" class="sel"><option value="">Choose an aircraft type</option>${fams.map(([f, L]) => `<option value="${esc(f)}"${f === myFam ? ' selected' : ''}>${esc(f)} (${L.length})</option>`).join('')}</select><div id="famout"></div>
+    <h2 class="lh">Around your airfield</h2><p class="sub">Enter the ICAO code of an airfield, for example LSZB or KSFO, to see accidents within 40 km.</p>
+    <div class="row nowrap"><label class="field" style="margin:0;flex:1"><input id="icao" maxlength="4" placeholder="ICAO code" aria-label="ICAO code" autocapitalize="characters" value="${esc(load<string>('wt-icao', ''))}"></label><button class="fbtn" id="icaogo" aria-label="Show accidents">${ic('search')}</button></div><div id="apout"></div></div>`
+  v.querySelectorAll<HTMLButtonElement>('[data-lens]').forEach(b => b.onclick = () => {
+    GROUPS.forEach(g => { if (g.key !== 'sec') { filt[g.key].clear(); store('wt-f-' + g.key, []) } })
+    filt.lens.add(b.dataset.lens!); store('wt-f-lens', [...filt.lens]); setSec([]); refreshMap(); syncBadges()
+    listState.q = ''; const q = document.getElementById('q') as HTMLInputElement | null; if (q) q.value = ''
+    location.hash = 'list'
+  })
+  const famOut = () => {
+    const f = (document.getElementById('famsel') as HTMLSelectElement).value; store('wt-fam', f)
+    const o = document.getElementById('famout')!
+    if (!f) { o.innerHTML = ''; return }
+    const L = families().get(f)!.filter(r => !r[I.nr]), fat = L.filter(r => r[I.inj] === 3).length
+    const pick = L.filter(r => r[I.lens]).sort((a, b) => (b[I.img] - a[I.img]) || (b[I.inj] - a[I.inj]) || (b[I.date] > a[I.date] ? 1 : -1)).slice(0, 5)
+    o.innerHTML = `<p class="kpi"><b>${L.length}</b> cases · <b>${pct(fat, L.length)}</b> fatal</p>${lensBars(L)}<h3 class="lh3">Cases to read</h3>${pick.map(r => itemHtml(r)).join('')}`
+  }
+  ;(document.getElementById('famsel') as HTMLSelectElement).onchange = famOut; if (myFam) famOut()
+  const apGo = async () => {
+    const code = (document.getElementById('icao') as HTMLInputElement).value.trim().toUpperCase(); const o = document.getElementById('apout')!
+    if (code.length !== 4) { o.innerHTML = '<p class="sub">Please enter a four letter ICAO code.</p>'; return }
+    store('wt-icao', code)
+    if (!airports) { o.innerHTML = '<p class="sub">Loading airfields</p>'; try { airports = await (await fetch(`${BASE}data/airports.json`)).json() } catch { o.innerHTML = '<p class="sub">The airfield list could not be loaded. Check your connection.</p>'; return } }
+    const ap = airports!.find(a => a[0] === code)
+    if (!ap) { o.innerHTML = `<p class="sub">No airfield with the code ${esc(code)} was found.</p>`; return }
+    const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
+    const L = near.map(x => x[0])
+    o.innerHTML = `<p class="kpi"><b>${esc(ap[1])}</b><br><b>${L.length}</b> accidents within 40 km</p>${L.length ? lensBars(L.filter(r => !r[I.nr])) : ''}${near.slice(0, 8).map(([r, d]) => itemHtml(r).replace('<span class="sub">', `<span class="sub">${d.toFixed(0)} km away · `)).join('')}${L.length > 8 ? `<button class="more" id="apmap">Show all on the map</button>` : ''}`
+    const b = document.getElementById('apmap'); if (b) b.onclick = () => { setSec([]); location.hash = ''; if (dark) setMode(false); setTimeout(() => map.jumpTo({ center: [ap[3], ap[2]], zoom: 9 }), 300) }
+  }
+  document.getElementById('icaogo')!.onclick = apGo
+  ;(document.getElementById('icao') as HTMLInputElement).onkeydown = e => { if (e.key === 'Enter') apGo() }
+  if (load<string>('wt-icao', '')) apGo()
+}
+
 /* ---------- you, stories ---------- */
 function renderYou() {
   const ids = [...saved].filter(i => byId.has(i)).reverse()
@@ -473,19 +584,19 @@ function renderStories() {
 function route() {
   let h = location.hash.slice(1); try { h = decodeURIComponent(h) } catch { /* keep raw */ }
   if (!h.startsWith('case/')) { caseToken++; mini?.remove(); mini = null }
-  const view = h.startsWith('case/') ? 'case' : h === 'list' ? 'list' : h === 'you' ? 'you' : h === 'stories' ? 'stories' : 'map'
+  const view = h.startsWith('case/') ? 'case' : h === 'list' ? 'list' : h === 'you' ? 'you' : h === 'learn' || h === 'stories' ? 'stories' : 'map'
   for (const s of ['listview', 'caseview', 'youview', 'storiesview']) document.getElementById(s)!.classList.toggle('hidden', !s.startsWith(view))
   document.getElementById('mapview')!.classList.toggle('hidden', view !== 'map')
   document.body.classList.toggle('dark', dark && view === 'map')
   if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: dark && view === 'map' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
   if (meta) meta.content = dark && view === 'map' ? '#0A0D12' : '#FFFFFF'
   document.querySelector('nav.tabs')!.classList.toggle('hidden', view === 'case')
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.t === (view === 'list' ? 'map' : view)))
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.t === (view === 'list' ? 'map' : view === 'stories' ? 'learn' : view)))
   if (!rows.length) { if (view === 'list' || view === 'case') { const el = document.getElementById(view + 'view')!; delete el.dataset.built; el.innerHTML = '<div class="loading">Loading cases</div>' } return }
   if (view === 'list') renderList()
   if (view === 'case') renderCase(h.slice(5))
   if (view === 'you') renderYou()
-  if (view === 'stories') renderStories()
+  if (view === 'stories') renderLearn()
   if (view === 'map') map.resize()
 }
 let inApp = 0
@@ -515,6 +626,7 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   syncBadges()
   if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Tap a dot to read what happened'), 1200) }
   if (map.isStyleLoaded()) decorate()
+  setupTime()
   setTimeout(route)
 }).catch(() => {
   document.getElementById('lgCount')!.textContent = 'Could not load cases'

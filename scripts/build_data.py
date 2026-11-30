@@ -295,6 +295,12 @@ for c in cases:
     im = IMGS.get(c['id'])
     if im and os.path.exists(os.path.join(OUT, '..', 'img', c['id'] + '.jpg')):
         c['img'] = {k: im.get(k) for k in ('artist', 'license', 'license_url', 'page', 'exact', 'w', 'h')}
+LENS = {'weather': 1, 'cfit': 2, 'loss_of_control': 3, 'stall': 3, 'spatial_disorientation': 3, 'engine_failure': 4, 'systems_failure': 4, 'propeller_failure': 4, 'structural_failure': 4, 'landing_gear': 4, 'maintenance': 4,
+        'fuel_starvation': 5, 'fuel_exhaustion': 5, 'fuel_contamination': 5, 'midair': 6, 'collision_with_object': 6, 'landing_error': 7, 'takeoff_error': 7, 'pilot_decision': 8, 'impairment': 8, 'navigation_error': 8}
+PHASE = {'ground': 1, 'takeoff': 2, 'climb': 3, 'cruise': 4, 'maneuvering': 5, 'approach': 6, 'landing': 7}
+def lens(c):
+    if c.get('theme') == 'weather' and c.get('cause') not in ('cfit', 'midair'): return 1
+    return LENS.get(c.get('cause'), 0)
 INJ = {'fatal': 3, 'serious': 2, 'minor': 1, 'none': 0}
 index = []
 chunks = {}
@@ -304,7 +310,7 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0, 0 if c.get('nr') else lens(c), PHASE.get(c.get('phase'), 0)])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
     d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))
