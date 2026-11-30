@@ -152,10 +152,10 @@ if os.path.exists(nrf):
         if f: parts.append(str(f) + (' person' if f == 1 else ' people') + ' died.')
         parts.append('No public final investigation report is available, so Wingtale has not analysed this case.')
         cases.append(dict(id='nr-' + hashlib.md5((c['name'] + c['date']).encode()).hexdigest()[:12], src='NR', date=c['date'], place=c.get('site'), cc=c.get('cc'),
-            lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=ty, reg=', '.join(c['reg']) if isinstance(c.get('reg'), list) else c.get('reg'), cat='airplane multi engine',
-            injury='fatal' if f else 'unknown', fat=f, weather=None, age=None, headline=c['name'] + (', ' + ty if ty else ''), summary=' '.join(parts), lesson=None,
+            lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=ty, reg=', '.join(c['reg']) if isinstance(c.get('reg'), list) else c.get('reg'), cat='helicopter' if re.search(r'helicop|\bH1[2-7]\d|\bAS ?3[35]|\bEC ?1[2-7]|\bBell \d|\bMi-\d|Sikorsky|Robinson R|\bAW ?1\d\d|\bS-\d\d|Eurocopter|Dhruv|Ka-\d', (ty or '') + ' ' + c['name'], re.I) else 'airplane',
+            injury='fatal' if f else 'unknown', fat=f, weather=None, age=None, headline=(lambda nm: nm + (', ' + ty if ty and ty.split()[0].lower() not in nm.lower() else ''))(re.sub(r'^\d{4} ', '', c['name'])), summary=' '.join(parts), lesson=None,
             pc=None, pc_note=None, phase=None, cause=None, theme=None, url='https://en.wikipedia.org/wiki/' + (c.get('wiki') or c['name']).replace(' ', '_'),
-            op='airline', onboard=None, hours=None, wiki_sum=c.get('summary_wiki'), nr=True, report_url=c.get('url'), auth_name=c.get('authority')))
+            op='airline', onboard=None, hours=None, wiki_sum=None if not c.get('summary_wiki') or len(c['summary_wiki']) < 30 or re.search(r'under investigation|^unknown', c['summary_wiki'], re.I) else c['summary_wiki'], nr=True, report_url=c.get('url'), auth_name=c.get('authority')))
 PLACE_EN = json.load(open(os.path.join(os.path.dirname(__file__), 'place_en.json')))
 def sector(c):
     op = c.get('op') or ''
@@ -184,6 +184,18 @@ for c in cases:
         g = GEO.get(c['place'] + ' | ' + (CC.get(c.get('cc')) or c.get('cc') or ''))
         if g: c['lat'], c['lng'] = g
     fixpos(c)
+EU = {'CH','DE','AT','FR','GB','IT','ES','NL','BE','PL','CZ','HR','SI','DK','NO','SE','IE','PT','GR','HU','LI','LU','MC','MT','CY','IS','FI','RO','BG','RS','SK','IM','GG','JE','LT','LV','EE','GI','FO'}
+for c in cases:
+    # privacy: no person-related details for private flying in Europe
+    if c['sector'] != 'c' and c.get('cc') in EU:
+        c['age'] = None; c['hours'] = None; c['reg'] = None
+        for k in ('summary', 'headline', 'lesson', 'pc'):
+            if c.get(k):
+                c[k] = re.sub(r'\b(an? )?\d{2}[- ]year[- ]old ', lambda m: ('an ' if m.group(1) and m.group(1).startswith('an') else 'a ') if m.group(1) else '', c[k])
+                c[k] = re.sub(r'\b(registered|registration) [A-Z]{1,2}-[A-Z0-9]{3,5}\b,? ?', '', c[k])
+                c[k] = re.sub(r',? ?\b(HB|D|OE|F|G|I|EC|PH|OO|SP|OK|9A|S5|OY|LN|SE|EI|CS|SX|HA)-[A-Z0-9]{3,5}\b', '', c[k])
+    # no pilot age or hours anywhere in the app
+    c['age'] = None; c['hours'] = None
 ids = [c['id'] for c in cases]; assert len(ids) == len(set(ids)), 'duplicate ids'
 cases.sort(key=lambda c: c.get('date') or '', reverse=True)
 INJ = {'fatal': 3, 'serious': 2, 'minor': 1, 'none': 0}

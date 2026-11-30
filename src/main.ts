@@ -1,4 +1,17 @@
-import maplibregl from 'maplibre-gl'
+import '@fontsource/inter-tight/600.css'
+import '@fontsource/inter-tight/700.css'
+import '@fontsource/inter-tight/800.css'
+import '@fontsource/inter/400.css'
+import '@fontsource/inter/500.css'
+import '@fontsource/inter/600.css'
+import '@fontsource/inter/700.css'
+import '@fontsource/jetbrains-mono/500.css'
+import '@fontsource/jetbrains-mono/600.css'
+import '@fontsource/source-serif-4/400.css'
+import '@fontsource/source-serif-4/600.css'
+import * as maplibregl from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+maplibregl.setWorkerUrl(workerUrl)
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 
@@ -69,7 +82,7 @@ function decorate() {
   map.addLayer({ id: 'pins', type: 'circle', source: 'cases', paint: {
     'circle-color': ['case', ['==', ['get', 'nr'], 1], 'rgba(0,0,0,0)', '#FF4F00'], 'circle-opacity': ['case', ['==', ['get', 'c'], 1], 0.95, dark ? 0.55 : 0.6],
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['==', ['get', 'c'], 1], 2.6, 1.2], 3, ['case', ['==', ['get', 'c'], 1], 3.6, 1.8], 6, ['case', ['==', ['get', 'c'], 1], 6, 3.5], 9, ['case', ['==', ['get', 'c'], 1], 8, 5.5], 13, 9],
-    'circle-stroke-width': ['case', ['==', ['get', 'nr'], 1], 1.6, ['interpolate', ['linear'], ['zoom'], 5, 0, 8, 1]], 'circle-stroke-color': ['case', ['==', ['get', 'nr'], 1], '#FF8A4D', dark ? '#0A0D12' : '#FFFFFF'] } }, firstSym)
+    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, ['case', ['==', ['get', 'nr'], 1], 1.6, 0], 8, ['case', ['==', ['get', 'nr'], 1], 1.6, 1]], 'circle-stroke-color': ['case', ['==', ['get', 'nr'], 1], '#FF8A4D', dark ? '#0A0D12' : '#FFFFFF'] } }, firstSym)
   map.addSource('sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
   map.addLayer({ id: 'sel-ring', type: 'circle', source: 'sel', paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': dark ? '#FFFFFF' : '#111111' } })
   map.addLayer({ id: 'sel-dot', type: 'circle', source: 'sel', paint: { 'circle-radius': 6, 'circle-color': '#FF4F00', 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' } })
@@ -175,7 +188,7 @@ function syncBadges() {
   const n = nActive()
   document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
   const air = filt.sec.size === 1 && filt.sec.has('c')
-  document.getElementById('lgCount')!.innerHTML = `<b>Wingtale</b> · ${rows.filter(pass).length.toLocaleString('en')} ${air ? 'airline accidents' : 'accidents'}${n ? ' · filtered' : ''}`
+  document.getElementById('lgCount')!.innerHTML = `<b>Wingtale</b>&nbsp;· ${rows.filter(pass).length.toLocaleString('en')} ${air ? 'airline accidents' : 'accidents'}${n ? ' · filtered' : ''}`
 }
 function openSheet() {
   const sh = document.getElementById('sheet')!
@@ -232,26 +245,79 @@ function fill() {
 }
 
 /* ---------- case ---------- */
-const PH: Record<string, [number, string]> = { ground: [14, 'On the ground'], takeoff: [40, 'Takeoff'], climb: [88, 'Climb'], cruise: [155, 'Cruise'], maneuvering: [170, 'Maneuvering'], approach: [266, 'Approach'], landing: [318, 'Landing'] }
-function profileY(x: number) { // rough height of the drawn profile at x
-  if (x <= 14) return 112; if (x < 90) return 112 - (x - 14) / 76 * 66; if (x < 200) return 40; if (x < 330) return 40 + (x - 200) / 130 * 72; return 112
-}
+/* flight profile: five equal phase columns, a stylised path, the accident point marked */
+const COLS = ['takeoff', 'climb', 'cruise', 'approach', 'landing'] as const
+const COL_LABEL: Record<string, string> = { takeoff: 'Takeoff', climb: 'Climb', cruise: 'En route', approach: 'Approach', landing: 'Landing' }
+const PHASE_TEXT: Record<string, string> = { ground: 'On the ground', takeoff: 'During takeoff', climb: 'During the climb', cruise: 'En route', maneuvering: 'While maneuvering', approach: 'On approach', landing: 'During landing' }
 function profile(phase?: string) {
-  if (!phase || !PH[phase]) return ''
-  const [x, label] = PH[phase]; const y = profileY(x)
-  const ticks = ['takeoff', 'climb', 'cruise', 'approach', 'landing'].filter(p => p !== phase).map(p => `<text x="${PH[p][0]}" y="138" text-anchor="middle" font-size="13" fill="#5F5F5F">${PH[p][1]}</text>`).join('')
-  const fall = phase === 'cruise' || phase === 'maneuvering' || phase === 'climb' ? `<path d="M${x} ${y}L${x + 6} 112" stroke="#FF4F00" stroke-width="2.5" stroke-linecap="round"/><circle cx="${x + 6}" cy="112" r="5" fill="#FF4F00"/>` : `<circle cx="${x}" cy="${y}" r="6" fill="#FF4F00" stroke="#fff" stroke-width="2"/>`
-  const anchor = x > 250 ? 'end' : x < 60 ? 'start' : 'middle'
-  if (phase === 'maneuvering') { /* drawn in cruise area */ }
-  return `<section><h2>Where in the flight</h2><svg viewBox="0 0 342 150" width="100%" role="img" aria-label="Flight profile, it happened during ${label.toLowerCase()}">
-    <path d="M6 112H336" stroke="#111" stroke-width="1.5"/>
-    <path d="M14 112C40 112 55 60 90 46S130 40 200 40C240 40 290 90 330 112" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="3 5" opacity=".35"/>
-    <path d="M14 112C40 112 55 60 90 46S130 40 200 40C240 40 290 90 330 112" fill="none" stroke="#111" stroke-width="2.5" pathLength="100" stroke-dasharray="${Math.round(x / 330 * 100)} 200"/>
-    ${fall}<text x="${x}" y="22" text-anchor="${anchor}" font-size="13" font-weight="700" fill="#B83A00">${label}</text>${ticks}</svg></section>`
+  if (!phase || !PHASE_TEXT[phase]) return ''
+  const W = 340, G = 120, TOP = 44, cw = W / 5
+  // path vertices at column borders
+  const pts: [number, number][] = [[0, G], [cw, G - 8], [cw * 2, TOP], [cw * 3, TOP], [cw * 4, G - 10], [W, G]]
+  const yAt = (x: number) => { for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0) } return G }
+  const col = phase === 'maneuvering' ? 2 : phase === 'ground' ? 0 : COLS.indexOf(phase as any)
+  const x = phase === 'ground' ? 6 : col * cw + cw * (phase === 'climb' ? 0.55 : 0.5)
+  const y = phase === 'ground' ? G : yAt(x)
+  const line = (p: [number, number][]) => p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('')
+  const before = [...pts.filter(p => p[0] < x), [x, y] as [number, number]]
+  const after = [[x, y] as [number, number], ...pts.filter(p => p[0] > x)]
+  const inAir = y < G - 4
+  const grid = [1, 2, 3, 4].map(i => `<line x1="${i * cw}" y1="${TOP - 18}" x2="${i * cw}" y2="${G}" stroke="currentColor" stroke-opacity=".08"/>`).join('')
+  const labels = COLS.map((p, i) => `<text x="${i * cw + cw / 2}" y="${G + 24}" text-anchor="middle" font-size="12" font-weight="${i === col ? 700 : 500}" fill="${i === col ? '#B83A00' : '#6B6B6B'}">${COL_LABEL[p]}</text>`).join('')
+  const band = `<rect x="${col * cw + 2}" y="${TOP - 18}" width="${cw - 4}" height="${G - TOP + 18}" rx="8" fill="#FF4F00" fill-opacity=".07"/>`
+  const drop = inAir ? `<line x1="${x}" y1="${y + 7}" x2="${x}" y2="${G}" stroke="#FF4F00" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M${x - 4} ${G - 4}l8 8M${x + 4} ${G - 4}l-8 8" stroke="#FF4F00" stroke-width="2" stroke-linecap="round"/>` : ''
+  return `<section><h2>Phase of flight</h2><p class="phase-line">${PHASE_TEXT[phase]}</p><svg class="fprof" viewBox="-2 0 ${W + 4} ${G + 36}" width="100%" role="img" aria-label="Flight profile. The accident happened ${PHASE_TEXT[phase].toLowerCase()}.">
+    ${band}${grid}
+    <line x1="0" y1="${G}" x2="${W}" y2="${G}" stroke="currentColor" stroke-opacity=".35" stroke-width="1"/>
+    <path d="${line(after)}" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="2" stroke-dasharray="4 5" stroke-linejoin="round"/>
+    <path d="${line(before)}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${drop}
+    <circle cx="${x}" cy="${y}" r="11" fill="#FF4F00" fill-opacity=".18"/><circle cx="${x}" cy="${y}" r="5.5" fill="#FF4F00" stroke="#fff" stroke-width="2"/>
+    ${labels}</svg><span class="note">Solid line is the flight as flown, dashed line the rest of the planned flight. Simplified, not to scale.</span></section>`
 }
 async function chunk(n: number) {
   if (!chunkCache.has(n)) chunkCache.set(n, await (await fetch(`${BASE}data/c/${String(n).padStart(2, '0')}.json`)).json())
   return chunkCache.get(n)!
+}
+const LICENCE: Record<string, string> = {
+  US: 'NTSB reports are works of the U.S. government and in the public domain.',
+  UK: 'Contains public sector information licensed under the Open Government Licence v3.0.',
+  AU: 'Based on ATSB material, licensed under Creative Commons Attribution 4.0.',
+  FR: 'Based on BEA material, reused under French public information law with the source named.',
+  CH: 'Based on the final report of the Swiss Transportation Safety Investigation Board (SUST).',
+  DE: 'Based on the final report of the German BFU.',
+  AT: 'Based on the final report of the Austrian Safety Investigation Authority (SUB).',
+  W: 'Based on the final report of the national investigation authority.',
+  NR: 'Basic facts from public records. No official report was available to us.',
+}
+const SB_URL = 'https://vufiiiryvgwlujgjlbns.supabase.co/rest/v1/feedback', SB_KEY = 'sb_publishable_flaB0G2dx7jtQI14Pj5D3g_KDprMSXT'
+function openFeedback(caseId: string, title: string) {
+  const sh = document.getElementById('sheet')!
+  let kind = 'error'
+  const draw = (state = '') => {
+    sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>Report a problem</h2><button class="x" id="fbx" aria-label="Close">${ic('close')}</button></div>
+      <p class="sub" style="margin:8px 0 0">${esc(title)}</p>
+      ${state === 'sent' ? '<p style="margin:20px 0 8px;font-size:17px">Thank you. We read every message and correct the case if needed.</p><div class="sheet-foot"><button class="cta" id="fbd">Close</button></div>' : `
+      <section><h3>What is it about</h3><div class="wrap">${[['error', 'Something is wrong'], ['missing', 'Something is missing'], ['idea', 'Idea'], ['other', 'Other']].map(([k, l]) => `<button class="chip${k === kind ? ' on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></section>
+      <section><h3><label for="fbm">Your message</label></h3><textarea id="fbm" rows="5" maxlength="2000" placeholder="For example the date or place is wrong" class="fbtext"></textarea></section>
+      ${state === 'err' ? '<p class="killed" style="margin:8px 0 0">Sending failed. Check your connection and try again.</p>' : ''}
+      <div class="sheet-foot"><button class="cta" id="fbs">Send</button></div>`}</div>`
+    sh.querySelectorAll<HTMLButtonElement>('[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k!; const m = (document.getElementById('fbm') as HTMLTextAreaElement).value; draw(); (document.getElementById('fbm') as HTMLTextAreaElement).value = m })
+    const close = () => sh.classList.add('hidden')
+    document.getElementById('fbx')!.onclick = close
+    const d = document.getElementById('fbd'); if (d) d.onclick = close
+    const send = document.getElementById('fbs')
+    if (send) send.onclick = async () => {
+      const msg = (document.getElementById('fbm') as HTMLTextAreaElement).value.trim()
+      if (msg.length < 3) { (document.getElementById('fbm') as HTMLTextAreaElement).focus(); return }
+      send.textContent = 'Sending'; (send as HTMLButtonElement).disabled = true
+      try {
+        const r = await fetch(SB_URL, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ case_id: caseId, kind, message: msg }) })
+        draw(r.ok ? 'sent' : 'err')
+      } catch { draw('err') }
+    }
+  }
+  draw(); sh.classList.remove('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') }
 }
 let mini: maplibregl.Map | null = null
 let caseToken = 0
@@ -278,7 +344,7 @@ async function renderCase(id: string) {
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     <h1>${esc(c.headline)}</h1>
     ${c.nr ? `<div class="nrbox"><b>No public final report</b><span>We list this accident so the database is complete, but no official investigation report is published online. Below are only the basic facts. There is no Wingtale analysis, cause or takeaway for this case.</span>${c.report_url ? `<a href="${esc(c.report_url)}" target="_blank" rel="noopener">Official report page, not reachable for us</a>` : ''}</div>` : ''}
-    <span class="src">${c.nr ? 'Facts from public records · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' final report'}${!c.nr && c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
+    <span class="src">${c.nr ? 'Facts from public records · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + (/\bpreliminary\b|investigation is (still )?ongoing/i.test(c.summary || '') ? ' preliminary report' : ' final report')}${!c.nr && c.url ? ` · <a href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
     <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b style="font-size:24px;line-height:1.67">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
     ${c.wiki_sum ? `<section><h2>Public summary</h2><p>${esc(c.wiki_sum)}</p><span class="note">From Wikipedia, not from an official report</span></section>` : ''}
@@ -286,7 +352,11 @@ async function renderCase(id: string) {
     <section><h2>Facts</h2>${facts.filter(f => f[1] != null && f[1] !== '').map(f => `<div class="fact"><span>${f[0]}</span><span${f[2] ? ' class="mono"' : ''}>${esc(f[1])}</span></div>`).join('')}</section>
     ${c.pc ? `<section><h2>Official cause</h2><p class="serif">${esc(c.pc)}</p>${c.pc_note ? `<span class="note">${esc(c.pc_note)}</span>` : ''}</section>` : ''}
     ${c.lesson ? `<section class="lesson"><span class="k">What to take from it</span><p>${esc(c.lesson)}</p><span class="note">Our takeaway, based on the ${esc(c.auth?.[0] || '')} findings</span></section>` : ''}
-    <span class="note">Map data © OpenStreetMap contributors, OpenFreeMap</span>
+    <section class="about"><h2>About this case</h2>
+      <p>${c.nr ? 'Wingtale lists this accident with the basic facts only.' : `The summary, phase, takeaway and wording on this page were written by AI from the official report of the ${esc(c.auth?.[1] || 'investigation authority')} and checked against it a second time. The official report is the authoritative source.`}</p>
+      <p class="note">${esc(LICENCE[c.src] || LICENCE.W)} Map data © OpenStreetMap contributors, OpenFreeMap.</p>
+      <button class="more" id="fbopen">Report a problem with this case</button>
+    </section>
   </article>
   ${c.url && !c.nr ? `<div class="case" style="padding-top:0"><a class="cta" href="${esc(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'Find the report on the BFU site' : 'Read the original report'}</a></div>` : ''}`
   v.scrollTop = 0
@@ -298,6 +368,7 @@ async function renderCase(id: string) {
     document.getElementById('sv2')!.innerHTML = ic('save', 18, on ? 'currentColor' : 'none')
   }
   document.getElementById('sv')!.onclick = toggleSave; document.getElementById('sv2')!.onclick = toggleSave
+  document.getElementById('fbopen')!.onclick = () => openFeedback(id, c.headline)
   v.onscroll = () => document.getElementById('bar')?.classList.toggle('on', v.scrollTop > 240)
   mini?.remove(); mini = null
   if (c.lat != null) {
@@ -317,7 +388,10 @@ function renderYou() {
     ${ids.length ? ids.map(i => { const r = byId.get(i)!; return `<a class="item" href="#case/${encodeURIComponent(i)}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1"><span class="t">${esc(r[I.title])}</span><br><span class="sub">${esc(placeLine(r))}</span></span></a>` }).join('')
       : '<div class="empty">Nothing saved yet. Open a case and tap Save to keep it here.</div>'}
     <h2 style="font-family:var(--display);font-size:20px;margin:32px 0 8px">Sources</h2>
-    <p class="sub">Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale. Map data © OpenStreetMap contributors, OpenFreeMap.</p></div>`
+    <p class="sub">Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale. Map data © OpenStreetMap contributors, OpenFreeMap.</p>
+    <h2 style="font-family:var(--display);font-size:20px;margin:32px 0 8px">How Wingtale is made</h2>
+    <p class="sub">Each case is summarised by AI from the official report and checked against that report in a second pass. Mistakes can still happen, so the official report always has the final word. Cases without a public report are marked and carry only the basic facts. Wingtale is a learning tool and does not replace official training material.</p>
+    <div class="links"><a class="more" href="./privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>`
 }
 function renderStories() {
   document.getElementById('storiesview')!.innerHTML = `<div class="page"><h1 class="big">Stories</h1><p class="sub" style="margin-top:8px">The accidents that changed flying, chapter by chapter. The first stories are being written.</p></div>`

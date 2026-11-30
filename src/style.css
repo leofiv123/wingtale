@@ -165,3 +165,10 @@ body.typing nav.tabs { display: none; }
 .nrbox { margin-top: 14px; padding: 14px 16px; border-radius: 16px; border: 1.5px dashed #FF8A4D; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
 .nrbox b { font-size: 15px; }
 .nrbox a { font-size: 14px; text-decoration: underline; color: var(--muted); }
+
+.fprof { display: block; color: var(--ink); margin: 6px 0 4px; overflow: visible; }
+.phase-line { margin: 0 0 4px !important; font-size: 17px; font-weight: 600; color: var(--accent-text); }
+
+.about { border-top: 1px solid var(--line); padding-top: 20px; }
+.about p { font-size: 15px !important; line-height: 1.55 !important; color: #3A3A3A; }
+.fbtext { width: 100%; border: 1px solid var(--ink); border-radius: 14px; padding: 12px 14px; font: 16px/1.5 Inter, system-ui, sans-serif; resize: vertical; }
