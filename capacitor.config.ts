@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.fiviandigital.wingtale',
+  appId: 'com.pilotcasebook.app',
   appName: 'Wingtale',
   webDir: 'dist'
 };

@@ -1,4 +1,4 @@
-package com.fiviandigital.wingtale;
+package com.pilotcasebook.app;
 
 import com.getcapacitor.BridgeActivity;
 
