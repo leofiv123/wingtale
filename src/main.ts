@@ -29,7 +29,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 
 type Row = any[]
-const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16 }
+const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17 }
 const BASE = import.meta.env.BASE_URL
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const ICON = {
@@ -238,7 +238,7 @@ document.addEventListener('click', e => { if ((e.target as HTMLElement).closest(
 
 const fold = (t: string) => t.replace(/ß/g, 'ss').replace(/ue/gi, 'u').replace(/oe/gi, 'o').replace(/ae/gi, 'a').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-‐]/g, '').toLowerCase()
 const listState = { q: '', shown: 50 }
-let hay: string[] = [], top: string[] = []
+let hay: string[] = [], top: string[] = [], kwh: string[] = []
 function renderList() {
   const v = document.getElementById('listview')!
   if (!v.dataset.built) {
@@ -257,14 +257,14 @@ function renderList() {
 function fill() {
   const terms = fold(listState.q).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean).map(t => ' ' + t)
   let res: Row[] = [], hidden = 0
-  const best: Row[] = []
+  const best: Row[] = [], first: Row[] = []
   for (let k = 0; k < rows.length; k++) {
     const r = rows[k]
     if (!terms.every(t => hay[k].includes(t))) continue
     if (!pass(r)) { if (terms.length && passExcept(r, 'sec')) hidden++; continue }
-    if (terms.length && terms.every(t => top[k].includes(t))) best.push(r); else res.push(r)
+    if (terms.length && terms.every(t => kwh[k].includes(t))) first.push(r); else if (terms.length && terms.every(t => top[k].includes(t))) best.push(r); else res.push(r)
   }
-  res = best.concat(res)
+  res = first.concat(best, res)
   document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> ${res.length === 1 ? 'case' : 'cases'}${nActive() ? ' · filtered' : ''}`
   const items = document.getElementById('items')!
   const od = document.getElementById('otd'); if (od) od.innerHTML = terms.length || nActive() ? '' : onThisDay()
@@ -294,15 +294,15 @@ function related(r: Row) {
   return `<section class="rel"><h2>Read next</h2><span class="note">${why}</span>${out.map(x => itemHtml(x)).join('')}</section>`
 }
 function itemHtml(r: Row) {
-  return `<a class="item" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px">${r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''}<span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' <span class="nrtag">No report</span>' : ''}</span></span></a>`
+  return `<a class="item${r[I.img] ? ' has-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px">${r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''}<span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' <span class="nrtag">No report</span>' : ''}</span></span>${r[I.img] ? `<img class="thumb" src="${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg" alt="" loading="lazy" decoding="async">` : ''}</a>`
 }
 function onThisDay() {
   const now = new Date()
   for (let off = 0; off <= 3; off++) {
     const d = new Date(now.getTime() - off * 864e5), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     const c = rows.filter(r => !r[I.nr] && r[I.sec] === 'c' && (r[I.date] || '').slice(5) === md && (r[I.date] || '').slice(0, 4) < String(now.getFullYear()))
-    if (c.length) { const r = c.sort((a, b) => (b[I.fat] || 0) - (a[I.fat] || 0))[0]; const y = now.getFullYear() - +r[I.date].slice(0, 4)
-      return `<a class="otd" href="#case/${encodeURIComponent(r[I.id])}"><span class="k">${off ? 'This week' : 'On this day'} · ${y} ${y === 1 ? 'year' : 'years'} ago</span><span class="t">${esc(r[I.fn] || r[I.title])}</span>${r[I.fn] ? `<span class="sub">${esc(r[I.title])}</span>` : ''}</a>` }
+    if (c.length) { const r = c.sort((a, b) => (b[I.img] || 0) - (a[I.img] || 0) || (b[I.fat] || 0) - (a[I.fat] || 0))[0]; const y = now.getFullYear() - +r[I.date].slice(0, 4)
+      return `<a class="otd${r[I.img] ? ' with-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}">${r[I.img] ? `<img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy">` : ''}<span class="k">${off ? 'This week' : 'On this day'} · ${y} ${y === 1 ? 'year' : 'years'} ago</span><span class="t">${esc(r[I.fn] || r[I.title])}</span>${r[I.fn] ? `<span class="sub">${esc(r[I.title])}</span>` : ''}</a>` }
   }
   return ''
 }
@@ -404,9 +404,9 @@ async function renderCase(id: string) {
   const W: Record<string, string> = { VMC: 'Good visibility (VMC)', IMC: 'Instrument conditions (IMC)' }
   const facts: [string, string | number | null, boolean?][] = [['Aircraft', c.aircraft], ['Category', cat ? cat.replace('Airplane single engine', 'Single engine airplane').replace('Airplane multi engine', 'Multi engine airplane') : null], ['Registration', c.reg, true], ['Operation', c.op ? c.op.replace('_', ' ').replace(/^./, (s: string) => s.toUpperCase()) : null],
     ['Weather', W[c.weather] || null], ['Pilot age', c.age], ['Pilot flying hours', c.hours ? c.hours.toLocaleString('en') : null], ['Investigated by', c.nr ? null : c.auth?.[1]]]
-  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-label="Save">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero${c.lat == null ? ' nomap' : ''}"><div id="mini" aria-label="Map of the accident site"></div>
+  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-label="Save">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero${c.img ? ' photo' : c.lat == null ? ' nomap' : ''}">${c.img ? `<img class="hphoto" src="${BASE}img/${encodeURIComponent(id)}.jpg" alt="${esc((c.img.exact ? 'The aircraft involved, ' : 'The same aircraft type, ') + (c.aircraft || ''))}"><a class="credit" href="${safeUrl(c.img.page)}" target="_blank" rel="noopener">${c.img.exact ? 'This aircraft' : 'Same type'} · Photo ${esc(c.img.artist)} · ${esc(c.img.license)}</a>` : '<div id="mini" aria-label="Map of the accident site"></div>'}
     <div class="btns"><button class="circ" id="cb" aria-label="Back">${ic('back')}</button><button class="pill" id="sv" aria-pressed="${isSaved}">${ic('save', 18, isSaved ? 'currentColor' : 'none')}${isSaved ? 'Saved' : 'Save'}</button></div>
-    ${c.lat != null ? `<span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span>` : ''}</div>
+    ${c.lat != null && !c.img ? `<span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span>` : ''}</div>
   <article class="case"><div>
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}${prelim ? '<span class="tag tag-outline">Preliminary</span>' : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     ${c.flight_name && !fold(c.headline).includes(fold(c.flight_name)) ? `<span class="fn">${esc(c.flight_name)}</span>` : ''}<h1>${esc(c.headline)}</h1>
@@ -416,6 +416,7 @@ async function renderCase(id: string) {
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<!\b(?:St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S))(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
     ${c.wiki_sum ? `<section><h2>Public summary</h2><p>${esc(c.wiki_sum)}</p><span class="note">From <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">Wikipedia</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, not from an official report</span></section>` : ''}
     ${profile(c.phase)}
+    ${c.img && c.lat != null ? `<section><h2>Where it happened</h2><div class="minibox"><div id="mini" aria-label="Map of the accident site"></div><span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span></div></section>` : ''}
     <section><h2>Facts</h2>${facts.filter(f => f[1] != null && f[1] !== '').map(f => `<div class="fact"><span>${f[0]}</span><span${f[2] ? ' class="mono"' : ''}>${esc(f[1])}</span></div>`).join('')}</section>
     ${c.pc ? `<section><h2>Official cause</h2><p class="serif">${esc(c.pc)}</p>${c.pc_note ? `<span class="note">${esc(c.pc_note)}</span>` : ''}</section>` : ''}
     ${c.lesson ? `<section class="lesson"><span class="k">What to take from it</span><p>${esc(c.lesson)}</p><span class="note">Our takeaway, based on the ${esc(c.auth?.[0] || '')} findings</span></section>` : ''}
@@ -443,7 +444,7 @@ async function renderCase(id: string) {
   mini?.remove(); mini = null
   if (c.lat != null) {
     mini = new maplibregl.Map({ container: 'mini', style: STYLE(false), center: [c.lng, c.lat], zoom: c.exact ? 11 : 9, interactive: false, attributionControl: false })
-    mini.on('error', () => { if (!mini?.isStyleLoaded()) document.querySelector('.hero')?.classList.add('nomap') })
+    mini.on('error', () => { if (!mini?.isStyleLoaded() && !c.img) document.querySelector('.hero')?.classList.add('nomap') })
     mini.on('style.load', () => {
       mini!.addSource('p', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } } })
       mini!.addLayer({ id: 'r', type: 'circle', source: 'p', paint: { 'circle-radius': c.exact ? 16 : 40, 'circle-color': 'rgba(255,79,0,.12)', 'circle-stroke-width': 1.5, 'circle-stroke-color': '#111' } })
@@ -459,7 +460,7 @@ function renderYou() {
     ${ids.length ? ids.map(i => { const r = byId.get(i)!; return `<a class="item" href="#case/${encodeURIComponent(i)}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1"><span class="t">${esc(r[I.title])}</span><br><span class="sub">${esc(placeLine(r))}</span></span></a>` }).join('')
       : '<div class="empty">Nothing saved yet. Open a case and tap Save to keep it here.</div>'}
     <h2 style="font-family:var(--display);font-size:20px;margin:32px 0 8px">Sources</h2>
-    <p class="sub">Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale. Map data © OpenStreetMap contributors, OpenFreeMap.</p>
+    <p class="sub">Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale. Aircraft photos come from Wikimedia Commons under free licences, with the photographer and licence named on each case. Map data © OpenStreetMap contributors, OpenFreeMap.</p>
     <h2 style="font-family:var(--display);font-size:20px;margin:32px 0 8px">How Wingtale is made</h2>
     <p class="sub">Each case is summarised by AI from the official report and checked against that report in a second pass. Mistakes can still happen, so the official report always has the final word. Cases without a public report are marked and carry only the basic facts. Wingtale is a learning tool and does not replace official training material.</p>
     <div class="links"><a class="more" href="./privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>`
@@ -509,7 +510,8 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   rows = d.rows; countries = d.countries
   rows.forEach(r => byId.set(r[I.id], r))
   hay = rows.map(r => ' ' + fold([r[I.kw], r[I.title], r[I.place], r[I.ac], r[I.reg], cname(r[I.cc]), r[I.date]?.slice(0, 4)].join(' ')).replace(/[^a-z0-9]+/g, ' '))
-  top = rows.map(r => ' ' + fold([r[I.kw], r[I.title]].join(' ')).replace(/[^a-z0-9]+/g, ' '))
+  top = rows.map(r => ' ' + fold(r[I.title]).replace(/[^a-z0-9]+/g, ' '))
+  kwh = rows.map(r => ' ' + fold(r[I.kw] || '').replace(/[^a-z0-9]+/g, ' '))
   syncBadges()
   if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Tap a dot to read what happened'), 1200) }
   if (map.isStyleLoaded()) decorate()

@@ -139,7 +139,8 @@ if os.path.exists(af):
             op=c.get('operation'), onboard=c.get('on_board'), hours=c.get('pilot_hours')))
 wf = '/home/claude/world/final.json'
 if os.path.exists(wf):
-    have = {(c.get('date'), c.get('fat') or 0) for c in cases if (c.get('fat') or 0) >= 5}
+    LEAD = {'US': 'US', 'UK': 'GB', 'FR': 'FR', 'AU': 'AU', 'CH': 'CH', 'DE': 'DE', 'AT': 'AT'}
+    have = {(c.get('date'), c.get('fat') or 0) for c in cases if (c.get('fat') or 0) >= 5 and LEAD.get(c['src']) == c.get('cc')}
     us_days = {c.get('date') for c in cases if c['src'] == 'US' and c.get('op') in ('airline', 'commercial')}
     for c in json.load(open(wf)):
         f = c.get('fatalities') or 0
@@ -272,13 +273,14 @@ for n in nots:
     if not n.get('name') or not n.get('date'): continue
     dn = int(n.get('deaths') or 0)
     regs = set(n.get('reg') or []) if isinstance(n.get('reg'), list) else set()
-    cand = [c for c in by_date.get(n['date'][:7], []) if _dd(c.get('date'), n['date']) <= 1 and (abs((c.get('fat') or 0) - dn) <= max(2, dn * .1) or (regs and c.get('reg') and any(r in c['reg'] for r in regs)))]
+    cand = [c for c in by_date.get(n['date'][:7], []) if _dd(c.get('date'), n['date']) <= 1 and (not n.get('country') or not c.get('cc') or n['country'] == c['cc'] or c['sector'] == 'c') and (abs((c.get('fat') or 0) - dn) <= max(2, dn * .1) or (regs and c.get('reg') and any(r in c['reg'] for r in regs)))]
     if len(cand) != 1: continue
     c = cand[0]
     if c.get('flight_name'): continue
     name = re.sub(r'\s+(shootdown|crash|disappearance|hijacking|accident)$', '', n['name'])
     if not re.search(r'\bFlight\b|\bcollision\b', name, re.I): continue
     c['flight_name'] = name
+    c['wiki_title'] = n.get('wikipedia') or n['name']
     kw = [name, n.get('operator') or '']
     m = re.match(r'(.+?) Flight (\d+[A-Z]?)', name)
     if m:
@@ -287,6 +289,12 @@ for n in nots:
     c['kw'] = ' '.join(k for k in kw if k)
     nm_hit += 1
 print('flight names matched', nm_hit)
+json.dump({c['id']: [c['wiki_title'], c.get('reg') or '', c.get('aircraft') or '', c.get('flight_name')] for c in cases if c.get('wiki_title')}, open('/tmp/wiki_targets.json', 'w'), ensure_ascii=False)
+IMGS = json.load(open(os.path.join(os.path.dirname(__file__), 'images.json'))) if os.path.exists(os.path.join(os.path.dirname(__file__), 'images.json')) else {}
+for c in cases:
+    im = IMGS.get(c['id'])
+    if im and os.path.exists(os.path.join(OUT, '..', 'img', c['id'] + '.jpg')):
+        c['img'] = {k: im.get(k) for k in ('artist', 'license', 'license_url', 'page', 'exact', 'w', 'h')}
 INJ = {'fatal': 3, 'serious': 2, 'minor': 1, 'none': 0}
 index = []
 chunks = {}
@@ -296,7 +304,7 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or ''])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
     d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))
