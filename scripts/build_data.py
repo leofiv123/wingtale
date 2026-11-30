@@ -254,6 +254,17 @@ for c in cases:
                 c[k] = re.sub(r',? ?\b(HB|D|OE|F|G|I|EC|PH|OO|SP|OK|9A|S5|OY|LN|SE|EI|CS|SX|HA)-[A-Z0-9]{3,5}\b', '', c[k])
     # no pilot age or hours anywhere in the app
     c['age'] = None; c['hours'] = None
+def _sent(t):
+    letters = [ch for ch in t if ch.isalpha()]
+    if len(letters) < 20 or sum(ch.isupper() for ch in letters) / len(letters) < 0.6: return t
+    t = t.lower()
+    t = re.sub(r'(^|[.!?]\s+)([a-z])', lambda m: m.group(1) + m.group(2).upper(), t)
+    for w in ('ntsb', 'faa', 'atc', 'vfr', 'ifr', 'imc', 'vmc', 'cfi', 'gps', 'ils', 'vor', 'dme', 'agl', 'msl', 'egpws', 'taws', 'tcas', 'ntsb'):
+        t = re.sub(r'\b' + w + r'\b', w.upper(), t)
+    return re.sub(r'\bi\b', 'I', t)
+for c in cases:
+    for k in ('pc', 'summary', 'headline', 'lesson'):
+        if c.get(k): c[k] = _sent(c[k])
 ids = [c['id'] for c in cases]; assert len(ids) == len(set(ids)), 'duplicate ids'
 cases.sort(key=lambda c: c.get('date') or '', reverse=True)
 # flight names and airline codes for search, from the Wikipedia notable list
