@@ -155,7 +155,7 @@ nrf = '/home/claude/world/norep_final.json'
 if os.path.exists(nrf):
     have = {(c.get('date'), c.get('fat') or 0) for c in cases if (c.get('fat') or 0) >= 1}
     seen_nr = set()
-    for c in json.load(open(nrf)):
+    for c in json.load(open(nrf)) + (json.load(open('/home/claude/world/wd_extra.json')) if os.path.exists('/home/claude/world/wd_extra.json') else []):
         f = c.get('deaths') or 0
         key = (c['name'], c['date'])
         if key in seen_nr or any((c['date'], f + d) in have for d in range(-3, 4)): continue
@@ -312,6 +312,15 @@ PHASE = {'ground': 1, 'takeoff': 2, 'climb': 3, 'cruise': 4, 'maneuvering': 5, '
 def lens(c):
     if c.get('theme') == 'weather' and c.get('cause') not in ('cfit', 'midair'): return 1
     return LENS.get(c.get('cause'), 0)
+LONGDIR = '/home/claude/longv/out'
+os.makedirs(os.path.join(OUT, 'long'), exist_ok=True)
+for c in cases:
+    lp = os.path.join(LONGDIR, c['id'] + '.json')
+    if os.path.exists(lp):
+        lv = json.load(open(lp))
+        if lv.get('sections'):
+            json.dump(lv, open(os.path.join(OUT, 'long', c['id'] + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+            c['long'] = 1
 INJ = {'fatal': 3, 'serious': 2, 'minor': 1, 'none': 0}
 index = []
 chunks = {}
@@ -321,7 +330,7 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0, 0 if c.get('nr') else lens(c), PHASE.get(c.get('phase'), 0)])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0, 0 if c.get('nr') else lens(c), PHASE.get(c.get('phase'), 0), 1 if c.get('long') else 0])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
     d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))

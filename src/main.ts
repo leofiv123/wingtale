@@ -29,7 +29,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 
 type Row = any[]
-const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17, lens: 18, ph: 19 }
+const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17, lens: 18, ph: 19, long: 20 }
 const BASE = import.meta.env.BASE_URL
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const ICON = {
@@ -191,7 +191,7 @@ const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
   { key: 'mine', label: 'Yours', opts: [['s', 'Saved cases', r => saved.has(r[I.id])]] },
   { key: 'rep', label: 'Report', opts: [['y', 'With official report', r => !r[I.nr]], ['n', 'No public report', r => !!r[I.nr]]] },
   { key: 'sec', label: 'Flying', opts: [['c', 'Airlines and commercial', r => r[I.sec] === 'c'], ['g', 'General aviation', r => r[I.sec] === 'g'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
-  { key: 'lens', label: 'What went wrong', opts: LENSES.map(([id, l]) => [String(id), l, (r: Row) => r[I.lens] === id] as Opt) },
+  { key: 'lens', label: 'What went wrong', opts: [...LENSES.map(([id, l]) => [String(id), l, (r: Row) => r[I.lens] === id] as Opt), ['0', 'Other or unknown', (r: Row) => !r[I.lens]] as Opt] },
   { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] >= 0 && r[I.inj] !== 3]] },
   { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
     ['g', 'Glider', r => r[I.cat] === 'glider' || r[I.cat] === 'motorglider'], ['u', 'Ultralight', r => ['ultralight', 'gyrocopter', 'light sport / weight shift'].includes(r[I.cat])], ['b', 'Balloon', r => r[I.cat] === 'balloon'], ['x', 'Other', r => !/^(airplane|helicopter|glider|motorglider|ultralight|gyrocopter|light sport|balloon)/.test(r[I.cat] || '')]] },
@@ -218,7 +218,7 @@ function setSec(v: string[]) { filt.sec = new Set(v); store('wt-f-sec', v); refr
 function drawLegend() {
   const el = document.getElementById('legend'); if (!el) return
   const on = filt.lens
-  el.innerHTML = LENSES.map(([id, l]) => `<button class="lchip${on.size && !on.has(String(id)) ? ' off' : ''}${on.has(String(id)) ? ' on' : ''}" data-l="${id}" aria-pressed="${on.has(String(id))}"><i style="background:${LCOL[id]}"></i>${l}</button>`).join('')
+  el.innerHTML = [...LENSES, [0, 'Other', ''] as [number, string, string]].map(([id, l]) => `<button class="lchip${on.size && !on.has(String(id)) ? ' off' : ''}${on.has(String(id)) ? ' on' : ''}" data-l="${id}" aria-pressed="${on.has(String(id))}"><i style="background:${LCOL[id]}"></i>${l}</button>`).join('')
     + (on.size ? '<button class="lchip clear" data-l="x">Show all</button>' : '')
   el.querySelectorAll<HTMLButtonElement>('[data-l]').forEach(b => b.onclick = () => {
     const k = b.dataset.l!
@@ -316,7 +316,7 @@ function related(r: Row) {
   return `<section class="rel"><h2>Read next</h2><span class="note">${why}</span>${out.map(x => itemHtml(x)).join('')}</section>`
 }
 function itemHtml(r: Row) {
-  return `<a class="item${r[I.img] ? ' has-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px">${r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''}<span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' <span class="nrtag">No report</span>' : ''}</span></span>${r[I.img] ? `<img class="thumb" src="${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg" alt="" loading="lazy" decoding="async">` : ''}</a>`
+  return `<a class="item${r[I.img] ? ' has-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px">${r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''}<span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' <span class="nrtag">No report</span>' : ''}${r[I.long] ? ' <span class="nrtag story">Full story</span>' : ''}</span></span>${r[I.img] ? `<img class="thumb" src="${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg" alt="" loading="lazy" decoding="async">` : ''}</a>`
 }
 function onThisDay() {
   const now = new Date()
@@ -456,6 +456,7 @@ async function renderCase(id: string) {
     ${profile(c.phase)}
     ${c.img && c.lat != null ? `<section><h2>Where it happened</h2><div class="minibox"><div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span><span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span></div></section>` : ''}
     <section><h2>Facts</h2>${facts.filter(f => f[1] != null && f[1] !== '').map(f => `<div class="fact"><span>${f[0]}</span><span${f[2] ? ' class="mono"' : ''}>${esc(f[1])}</span></div>`).join('')}</section>
+    ${c.long ? `<section class="longbox" id="longbox"><button class="cta ghostcta" id="longbtn">Read the full story</button></section>` : ''}
     ${c.pc ? `<section><h2>Official cause</h2><p class="serif">${esc(c.pc)}</p>${c.pc_note ? `<span class="note">${esc(c.pc_note)}</span>` : ''}</section>` : ''}
     ${c.lesson ? `<section class="lesson"><span class="k">What to take from it</span><p>${esc(c.lesson)}</p><span class="note">Our takeaway, based on the ${esc(c.auth?.[0] || '')} findings</span></section>` : ''}
     ${c.url && !c.nr ? `<a class="cta" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'Find the report on the BFU site' : 'Read the original report'}</a>` : ''}
@@ -478,6 +479,18 @@ async function renderCase(id: string) {
   }
   document.getElementById('sv')!.onclick = toggleSave; document.getElementById('sv2')!.onclick = toggleSave
   document.getElementById('fbopen')!.onclick = () => openFeedback(id, c.headline)
+  const lb = document.getElementById('longbtn')
+  if (lb) lb.onclick = async () => {
+    lb.textContent = 'Loading the story'
+    try {
+      const L = await (await fetch(`${BASE}data/long/${encodeURIComponent(id)}.json`)).json()
+      document.getElementById('longbox')!.innerHTML = `<h2>The full story</h2><span class="note">Written with AI from the official report, checked against it. The report has the final word.</span>`
+        + L.sections.map((s: any) => `<h3 class="lsec">${esc(s.title)}</h3>${s.paragraphs.map((p: string) => `<p>${esc(p)}</p>`).join('')}`).join('')
+        + (L.timeline?.length ? `<h3 class="lsec">Timeline</h3><ol class="tline">${L.timeline.map((t: any) => `<li><b>${esc(t.time)}</b><span>${esc(t.event)}</span></li>`).join('')}</ol>` : '')
+        + (L.findings?.length ? `<h3 class="lsec">Key findings</h3><ul class="flist">${L.findings.map((f: string) => `<li>${esc(f)}</li>`).join('')}</ul>` : '')
+        + (L.recommendations?.length ? `<h3 class="lsec">Safety recommendations</h3><ul class="flist">${L.recommendations.map((f: string) => `<li>${esc(f)}</li>`).join('')}</ul>` : '')
+    } catch { lb.textContent = 'Could not load. Tap to try again' }
+  }
   v.onscroll = () => document.getElementById('bar')?.classList.toggle('on', v.scrollTop > 240)
   mini?.remove(); mini = null
   if (c.lat != null) {
