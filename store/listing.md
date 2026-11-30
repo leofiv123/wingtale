@@ -1,0 +1,51 @@
+# Wingtale store listing (draft)
+
+## Google Play
+
+**App name (30)**
+Wingtale Air Accident Reports
+
+**Short description (80)**
+11,000 aviation accidents on a world map, told from the official reports.
+
+**Full description**
+Wingtale turns official air accident investigation reports into short, clear stories you can read in a few minutes.
+
+Spin the globe and tap any orange dot to see what happened there. Every case shows the flight, the aircraft, the phase of flight, the official cause and a takeaway for pilots. Where a public report exists, you can open the original with one tap.
+
+What you will find
+• More than 11,000 accidents and serious incidents, from airline crashes since 1990 to general aviation since 2000
+• Reports from the NTSB, AAIB, BEA, SUST, BFU, ATSB and many other national boards
+• Famous cases such as Air France 447, Swissair 111, US Airways 1549, Germanwings 9525 and MH370
+• Photos of the aircraft involved, with photographer and licence named
+• Search by flight number, airline, aircraft, place or registration
+• Filters by cause, years, fatalities, aircraft category and country
+• Learn: see what goes wrong most often, in which phase of flight, with your aircraft type and around your home airfield
+• A timeline that lets the accidents appear on the globe year by year
+• Save cases to read later
+
+Written for pilots, student pilots and anyone who wants to understand why aircraft crash and how flying became as safe as it is today.
+
+Summaries are written with the help of AI from the official reports and checked against them a second time. The official report always has the final word. Cases without a public report are clearly marked.
+
+No account, no ads, no tracking.
+
+## App Store
+
+**Name (30)**
+Wingtale
+
+**Subtitle (30)**
+Air accidents, clearly told
+
+**Promotional text (170)**
+More than 11,000 aviation accidents on a world map, from Air France 447 to the crash at your home airfield, each told in a few minutes from the official report.
+
+**Keywords (100)**
+air crash,aviation,accident,ntsb,pilot,plane,flight,safety,investigation,report,cfit,airline,ppl
+
+**Description**
+Same as the Google Play full description.
+
+## What's new in 2.0 (both stores)
+Pilot Casebook is now Wingtale. A new world map with more than 11,000 accidents from official reports worldwide, aircraft photos, search by flight number, a Learn section and a timeline.
