@@ -80,6 +80,20 @@ for c in json.load(open('/home/claude/uscom/final.json')):
         phase=c.get('phase'), cause=c.get('cause'), theme=c.get('primary_theme'), url=c.get('source_url'), op={'121': 'airline', '129': 'airline', '125': 'commercial', '135': 'commercial'}[c['far_part']],
         onboard=None, hours=None, operator=c.get('operator') or None))
 
+HB = json.load(open(os.path.join(os.path.dirname(__file__), 'us_homebuilt.json')))
+USFIX = json.load(open(os.path.join(os.path.dirname(__file__), 'us_datefix.json')))
+for c in cases:
+    if c['src'] == 'US' and c['id'][3:] in USFIX: c['date'] = USFIX[c['id'][3:]]
+    hbm = HB.get(c['id'][3:]) if c['src'] == 'US' else None
+    if hbm and len(hbm['make'].split()) >= 2 and not re.search(r'aircraft|aero|avia|kit|inc|corp|ltd|llc|van.?s|lancair|glasair|zenith|rans|sonex|kitfox|avid|murphy|europa|rutan|pietenpol|quicksilver|titan|just|cub|bearhawk|velocity|sling|searey|progressive|aerospace|industries|company|works|design|engineering|/', hbm['make'], re.I):
+        mk = hbm['make']
+        c['aircraft'] = 'Homebuilt ' + hbm['model']
+        pat = re.compile(r'\b' + re.escape(mk) + r'\b', re.I)
+        variants = {mk, mk.title()}
+        for k in ('headline', 'summary', 'lesson', 'pc'):
+            if c.get(k): c[k] = pat.sub('homebuilt', c[k]); c[k] = c[k][0].upper() + c[k][1:]
+    if c['src'] == 'US' and c.get('cc') in ('BF', 'AQ'): c['cc'] = {'BF': 'BS', 'AQ': 'AS'}[c['cc']]
+
 SUST_URLS = json.load(open('/home/claude/dach/sust_urls.json'))
 # DACH
 for c in json.load(open('/home/claude/dach/final.json')):
@@ -147,10 +161,13 @@ if os.path.exists(nrf):
         seen_nr.add(key)
         parts = []
         op, ty = c.get('operator'), c.get('type')
-        if op or ty: parts.append('A ' + (ty or 'aircraft') + (' operated by ' + op if op else '') + (' was flying from ' + c['origin'] + ' to ' + c['destination'] if c.get('origin') and c.get('destination') else '') + '.')
-        if c.get('site'): parts.append('The accident happened at ' + c['site'] + '.')
+        if op or ty:
+            noun = ty or 'aircraft'
+            art = 'An' if re.match(r'[AEIOU]', noun) and not re.match(r'(Eu|U[a-z]?[^aeiou])', noun) else 'A'
+            route_ = ' flying from ' + c['origin'] + ' to ' + c['destination'] if c.get('origin') and c.get('destination') else ''
+            parts.append(art + ' ' + noun + (' operated by ' + op if op else '') + (' was' + route_ if route_ else ' was involved') + '.')
+        if c.get('site'): parts.append('The accident happened ' + (c['site'][0].lower() + c['site'][1:] if re.match(r'(near|over|off|in|on|at|south|north|east|west|about) ', c['site'], re.I) else 'at ' + c['site']) + '.')
         if f: parts.append(str(f) + (' person' if f == 1 else ' people') + ' died.')
-        parts.append('No public final investigation report is available, so Wingtale has not analysed this case.')
         cases.append(dict(id='nr-' + hashlib.md5((c['name'] + c['date']).encode()).hexdigest()[:12], src='NR', date=c['date'], place=c.get('site'), cc=c.get('cc'),
             lat=c.get('lat'), lng=c.get('lng'), exact=False, aircraft=ty, reg=', '.join(c['reg']) if isinstance(c.get('reg'), list) else c.get('reg'), cat='helicopter' if re.search(r'helicop|\bH1[2-7]\d|\bAS ?3[35]|\bEC ?1[2-7]|\bBell \d|\bMi-\d|Sikorsky|Robinson R|\bAW ?1\d\d|\bS-\d\d|Eurocopter|Dhruv|Ka-\d', (ty or '') + ' ' + c['name'], re.I) else 'airplane',
             injury='fatal' if f else 'unknown', fat=f, weather=None, age=None, headline=(lambda nm: nm + (', ' + ty if ty and ty.split()[0].lower() not in nm.lower() else ''))(re.sub(r'^\d{4} ', '', c['name'])), summary=' '.join(parts), lesson=None,
@@ -171,6 +188,46 @@ for c in cases:
     if c.get('age') is not None and not (14 <= c['age'] <= 95): c['age'] = None
     if c.get('hours') is not None and not (0 < c['hours'] < 40000): c['hours'] = None
 cases = [c for c in cases if c.get('headline') and (c.get('date') or '') >= ('1990' if c.get('sector') == 'c' else '2000')]
+OVR = json.load(open(os.path.join(os.path.dirname(__file__), 'overrides.json')))
+cases = [c for c in cases if not OVR.get(c['id'], {}).get('_delete')]
+for c in cases:
+    for k, v in OVR.get(c['id'], {}).items(): c[k] = v
+    for k in ('summary', 'place', 'headline', 'lesson', 'wiki_sum'):
+        if c.get(k) and '{{' in c[k]:
+            t = re.sub(r'\{\{(?:cvt|convert)\|([\d.,]+)\|([A-Za-z]+)[^{}]*\}\}', r'\1 \2', c[k])
+            c[k] = re.sub(r'\s*\{\{[^{}]*\}\}', '', t).strip()
+    for k in ('summary', 'lesson'):
+        if c.get(k): c[k] = re.sub(r'\bactually ', '', c[k]); c[k] = re.sub(r'\b(an? |the )?(\d{2})[- ]year[- ]old ', lambda m: 'a ' if (m.group(1) or '') in ('a ', 'an ') else (m.group(1) or ''), c[k]); c[k] = re.sub(r',? aged \d{2},?', '', c[k])
+# cross source duplicates: same registration within one day, keep the strongest record
+def _prio(c):
+    lead = {'US': 'US', 'GB': 'UK', 'FR': 'FR', 'AU': 'AU', 'CH': 'CH', 'DE': 'DE', 'AT': 'AT'}.get(c.get('cc'))
+    return (0 if c.get('nr') else 1, 1 if c['src'] == lead or c['src'] == 'W' else 0, len(c.get('summary') or ''))
+def _regs(c): return {re.sub(r'[^A-Z0-9]', '', r.upper()) for r in re.split(r'[,/;]| and ', c.get('reg') or '') if len(re.sub(r'[^A-Z0-9]', '', r.upper())) >= 4}
+from datetime import date as _dt
+def _day(c):
+    try: return _dt.fromisoformat(c['date'][:10]).toordinal()
+    except Exception: return None
+groups = {}
+for c in cases:
+    for rg in _regs(c): groups.setdefault(rg, []).append(c)
+drop = set()
+for rg, lst in groups.items():
+    if len(lst) < 2: continue
+    lst = sorted(lst, key=_prio, reverse=True)
+    for i, a in enumerate(lst):
+        if a['id'] in drop: continue
+        for b in lst[i + 1:]:
+            if b['id'] in drop or _day(a) is None or _day(b) is None: continue
+            if abs(_day(a) - _day(b)) <= 1: drop.add(b['id'])
+# no-report cases that duplicate another case by date and fatalities
+keyfat = {}
+for c in sorted(cases, key=_prio, reverse=True):
+    if not c.get('fat') or _day(c) is None: continue
+    hit = any((_day(c) + d, c['fat']) in keyfat for d in (-1, 0, 1))
+    if hit and c.get('nr'): drop.add(c['id'])
+    keyfat[(_day(c), c['fat'])] = c['id']
+print('dropped duplicates', len(drop)); json.dump(sorted(drop), open('/tmp/dropped.json', 'w'))
+cases = [c for c in cases if c['id'] not in drop]
 seen = set(); ded = []
 for c in cases:
     k = (c['src'], c.get('date'), (c.get('reg') or '').replace('-', '').upper())
@@ -198,6 +255,38 @@ for c in cases:
     c['age'] = None; c['hours'] = None
 ids = [c['id'] for c in cases]; assert len(ids) == len(set(ids)), 'duplicate ids'
 cases.sort(key=lambda c: c.get('date') or '', reverse=True)
+# flight names and airline codes for search, from the Wikipedia notable list
+IATA = {'Air France':'AF','Lufthansa':'LH','Germanwings':'4U','Swissair':'SR','Crossair':'LX','Swiss International Air Lines':'LX','British Airways':'BA','American Airlines':'AA','United Airlines':'UA','Delta Air Lines':'DL','US Airways':'US','Northwest Airlines':'NW','Continental Airlines':'CO','Alaska Airlines':'AS','Southwest Airlines':'WN','TWA':'TW','Trans World Airlines':'TW','Colgan Air':'9L','Comair':'OH','Asiana Airlines':'OZ','Korean Air':'KE','Malaysia Airlines':'MH','Singapore Airlines':'SQ','China Airlines':'CI','China Eastern Airlines':'MU','China Southern Airlines':'CZ','Air China':'CA','Japan Airlines':'JL','All Nippon Airways':'NH','Garuda Indonesia':'GA','Lion Air':'JT','Indonesia AirAsia':'QZ','AirAsia':'AK','Ethiopian Airlines':'ET','Kenya Airways':'KQ','EgyptAir':'MS','Turkish Airlines':'TK','Emirates':'EK','Flydubai':'FZ','Air India':'AI','Air India Express':'IX','Pakistan International Airlines':'PK','Aeroflot':'SU','Air Canada':'AC','Qantas':'QF','Spanair':'JK','TAM Airlines':'JJ','Gol Transportes Aéreos':'G3','LaMia':'LMI','Yeti Airlines':'YT','Jeju Air':'7C','Ukraine International Airlines':'PS','Iran Air':'IR','Air Algérie':'AH','Flash Airlines':'FSH','Helios Airways':'ZU','West Caribbean Airways':'YH','Air Moldova':'9U','Ryanair':'FR','Atlas Air':'5Y','UPS Airlines':'5X','FedEx Express':'FX','Kalitta Air':'K4','Jeju':'7C','PSA Airlines':'OH','Azerbaijan Airlines':'J2','Voepass Linhas Aéreas':'2Z','Air Astana':'KC','Saudi Arabian Airlines':'SV','Sriwijaya Air':'SJ','Adam Air':'KI','Mandala Airlines':'RI','TransAsia Airways':'GE','Air Inter':'IT','Birgenair':'KT','Aeroperú':'PL','Copa Airlines':'CM','Avianca':'AV','Air Florida':'QH','Sukhoi':'SU','Hapag-Lloyd':'HF','Air Transat':'TS'}
+nots = []
+for f in ('notable.json', 'notable90.json', 'notable_remaining.json'):
+    fp = '/home/claude/world/' + f
+    if os.path.exists(fp): nots += json.load(open(fp))
+from datetime import date as _d
+def _dd(a, b):
+    try: return abs((_d.fromisoformat(a) - _d.fromisoformat(b)).days)
+    except Exception: return 99
+by_date = {}
+for c in cases: by_date.setdefault((c.get('date') or '')[:7], []).append(c)
+nm_hit = 0
+for n in nots:
+    if not n.get('name') or not n.get('date'): continue
+    dn = int(n.get('deaths') or 0)
+    regs = set(n.get('reg') or []) if isinstance(n.get('reg'), list) else set()
+    cand = [c for c in by_date.get(n['date'][:7], []) if _dd(c.get('date'), n['date']) <= 1 and (abs((c.get('fat') or 0) - dn) <= max(2, dn * .1) or (regs and c.get('reg') and any(r in c['reg'] for r in regs)))]
+    if len(cand) != 1: continue
+    c = cand[0]
+    if c.get('flight_name'): continue
+    name = re.sub(r'\s+(shootdown|crash|disappearance|hijacking|accident)$', '', n['name'])
+    if not re.search(r'\bFlight\b|\bcollision\b', name, re.I): continue
+    c['flight_name'] = name
+    kw = [name, n.get('operator') or '']
+    m = re.match(r'(.+?) Flight (\d+[A-Z]?)', name)
+    if m:
+        code = IATA.get(m.group(1)) or IATA.get((n.get('operator') or '').split(' on behalf')[0])
+        if code: kw += [code + m.group(2), code + ' ' + m.group(2)]
+    c['kw'] = ' '.join(k for k in kw if k)
+    nm_hit += 1
+print('flight names matched', nm_hit)
 INJ = {'fatal': 3, 'serious': 2, 'minor': 1, 'none': 0}
 index = []
 chunks = {}
@@ -207,7 +296,7 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or ''])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
     d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))

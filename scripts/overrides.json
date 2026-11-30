@@ -1,0 +1,20 @@
+{
+ "w-857008b2c879": {"lat": 34.75, "lng": 138.35, "exact": false},
+ "fr-d6aded1f6e59": {"lat": -21.15, "lng": 55.45, "exact": false},
+ "fr-a624ecc3222d": {"lat": 43.96, "lng": 7.53, "exact": false},
+ "fr-3edca50037c3": {"lat": 43.43, "lng": 2.86, "exact": false},
+ "dach-4bd05827-4d9": {"place": "Ecuvillens"},
+ "fr-cc93d9f1bdd6": {"lat": 3.07, "lng": -30.56, "exact": false},
+ "w-6f2a734c5504": {"lat": 44.41, "lng": -63.98, "exact": false},
+ "us-DCA00MA006": {"lat": 40.35, "lng": -69.76, "exact": false, "place": "Atlantic Ocean, south of Nantucket"},
+ "us-DCA97MA058": {"lat": 13.45, "lng": 144.73, "exact": false, "place": "Nimitz Hill, Guam", "cc": "GU"},
+ "w-eae50822c62d": {"lat": -3.62, "lng": 109.71, "exact": false},
+ "w-cf0fd1cb8d32": {"lat": -35.0, "lng": 92.0, "exact": false},
+ "nr-e8aff3b8aa07": {"fat": 116},
+ "nr-87d5c146db34": {"fat": 51, "injury": "fatal", "place": "Tribhuvan International Airport, Kathmandu, Nepal", "aircraft": "Bombardier Dash 8 Q400", "cc": "NP", "headline": "US-Bangla Airlines Flight 211, Bombardier Dash 8 Q400"},
+ "nr-d4636defee67": {"_delete": true},
+ "nr-744cf886c009": {"_delete": true},
+ "w-da23767f3afe": {"place": "near Peixoto de Azevedo, Mato Grosso, Brazil"},
+ "nr-218d132f5276": {"cc": "CA", "injury": "serious", "lat": 43.677, "lng": -79.63},
+ "us-DCA06MA009": {"fat": 1}
+}
