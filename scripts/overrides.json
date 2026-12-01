@@ -426,5 +426,11 @@
   "lat": 46.991,
   "lng": 15.44,
   "exact": false
+ },
+ "nr-91d12de5ca95": {
+  "_delete": true
+ },
+ "nr-9b0ff2ba72dc": {
+  "_delete": true
  }
 }

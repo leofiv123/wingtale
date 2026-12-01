@@ -325,3 +325,4 @@ body:not(.dark) .osmi { background: rgba(0,0,0,.25); }
 .lchip { position: relative; }
 .lchip::after { content: ''; position: absolute; inset: -6px 0; }
 @media (min-width: 900px) { .topbar { max-width: 560px; } .lchip { height: 36px; } }
+.dark .lchip.nrkey { color: #E6EAF0; }

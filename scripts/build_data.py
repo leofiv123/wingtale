@@ -284,13 +284,19 @@ for c in cases:
             if v2 == v: v = v.replace('{{', ''); break
             v = v2
         v = re.sub(r'happened at In-air;? ?near', 'happened in flight near', v)
+        v = re.sub(r'\s*The accident happened at \|[^.]*\.', '', v)
         if k != 'place': v = re.sub(r'\b(the|a|an|in|on|of|to|and|at|for|with|by|was|were|from) \1\b', r'\1', v)
         v = re.sub(r'\.{2,}(?!\.)', '.', v); v = re.sub(r'\s+([.,])', r'\1', v); v = re.sub(r'\bA aircraft\b', 'An aircraft', v)
         v = re.sub(r'^An? aircraft operated by (.+?) was involved\.\s*', r'The aircraft was operated by \1. ', v)
         c[k] = re.sub(r'\s{2,}', ' ', v).strip()
+    if c.get('place'):
+        pv = re.sub(r'^\|.*?=\s*', '', c['place']).strip()
+        if '=' in pv or not pv: pv = None
+        if pv: pv = re.sub(r'(Airport|Aerodrome)(?=[A-Z])', r'\1, ', pv)
+        c['place'] = pv
     if c.get('nr') and not OVR.get(c['id'], {}).get('headline') and c.get('headline'):
         base = c['headline'].split(',')[0].strip()
-        base = re.sub(r'\s+(crash|accident|disaster|shootdown|bombing|incident)$', '', base, flags=re.I)
+        base = re.sub(r'\s+(crash|accident|disaster|disappearance|shootdown|bombing|incident)$', '', base, flags=re.I)
         t = ' '.join(str(c.get(k) or '') for k in ('summary', 'wiki_sum')).lower()
         if re.search(r'collision', base, re.I): verb = ''
         elif re.search(r'shot down|missile', t): verb = 'is shot down'
@@ -298,8 +304,10 @@ for c in cases:
         elif (c.get('fat') or 0) > 0: verb = 'crashes' + {'takeoff': ' after takeoff', 'climb': ' after takeoff', 'approach': ' on approach', 'landing': ' on landing', 'cruise': ' en route'}.get(c.get('phase'), '')
         elif re.search(r'diverted|emergency landing|landed safely|returned to|in-?air', t + ' ' + (c.get('place') or '').lower()): verb = 'serious incident'
         else: verb = 'accident'
-        pl = re.sub(r'^in-?air;?\s*', '', (c.get('place') or '').split(',')[0].split(';')[-1].strip(), flags=re.I)
+        parts = [x.strip() for x in (c.get('place') or '').split(',') if x.strip() and x.strip().lower() != 'near']
+        pl = re.sub(r'^in-?air;?\s*', '', (parts[0] if parts else '').split(';')[-1].strip(), flags=re.I)
         pl = re.sub(r'^\d[\d.,]*\s*(km|kilometers|kilometres|miles|mi|nm)\b.*?\b(from|of)\s+', 'near ', pl, flags=re.I)
+        if re.match(r'(?i)^(past|approximately|about|cornfield|\d)', pl) or '=' in pl: pl = ''
         ac = c.get('aircraft') or ''
         acw = fold(ac).split(' ')[0] if ac else ''
         dup = acw in fold(base) or any(w in fold(base) for w in fold(ac).split(' ') if re.search(r'\d', w))

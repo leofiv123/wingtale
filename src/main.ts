@@ -84,7 +84,7 @@ app.innerHTML = `
 
 /* ---------- map ---------- */
 const STYLE = (d: boolean) => `https://tiles.openfreemap.org/styles/${d ? 'dark' : 'positron'}`
-const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [-15, 35] : [8.2, 46.8], zoom: dark ? Math.max(0.9, Math.log2(Math.min(innerWidth, innerHeight) / 512) + 1.3) : 4.5, attributionControl: false })
+const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [0, 30] : [8.2, 46.8], zoom: dark ? Math.max(0.9, Math.log2(Math.min(innerWidth, innerHeight) / 512) + 1.3) : 4.5, attributionControl: false })
 
 let selected: string | null = null
 
@@ -476,7 +476,7 @@ async function renderCase(id: string) {
   <article class="case"><div>
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}${prelim ? '<span class="tag tag-outline">Preliminary</span>' : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     ${c.flight_name && !fold(c.headline).includes(fold(c.flight_name)) ? `<span class="fn">${esc(c.flight_name)}</span>` : ''}<h1>${esc(c.headline)}</h1>
-    ${c.nr ? `<div class="nrbox"><b>No public final report</b><span>We list this accident so the database is complete, but no official investigation report is published online. Below are only the basic facts. There is no Wingtale analysis, cause or takeaway for this case.</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Official report page, not reachable for us</a>` : ''}</div>` : ''}
+    ${c.nr ? `<div class="nrbox"><b>No public final report</b><span>We list this accident so the database is complete. No official investigation report could be found online, so below are only the basic facts. There is no Wingtale analysis or takeaway for this case.</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Investigation authority website</a>` : ''}</div>` : ''}
     <span class="src">${c.nr ? 'Facts from public records · <a href="' + safeUrl(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' ' + kind}${!c.nr && c.url ? ` · <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
     <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<!\b(?:St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S))(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
