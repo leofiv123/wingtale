@@ -34,6 +34,8 @@ type Row = any[]
 const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17, lens: 18, ph: 19, long: 20, tp: 21 }
 const BASE = import.meta.env.BASE_URL
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+const PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+const PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'
 const ICON = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
@@ -42,6 +44,7 @@ const ICON = {
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   back: '<path d="M15 6l-6 6 6 6"/>', save: '<path d="M6 4h12v17l-6-4-6 4z"/>', chev: '<path d="M9 6l6 6-6 6"/>',
   close: '<path d="M7 7l10 10M17 7L7 17"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   locate: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
 }
@@ -74,7 +77,7 @@ app.innerHTML = `
     <span class="count hidden" id="lgCount"></span>
   </div>
   <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
-  <div class="timebar hidden" id="timebar"><button class="circ" id="tplay" aria-label="Play">▶</button><input type="range" id="trange" min="1990" max="2026" step="1" value="2026" aria-label="Year"><span id="tyear">2026</span><button class="circ" id="tclose" aria-label="Close timeline">${ic('close', 18)}</button></div>
+  <div class="timebar hidden" id="timebar"><button class="circ" id="tplay" aria-label="Play">${PLAY}</button><input type="range" id="trange" min="1990" max="2026" step="1" value="2026" aria-label="Year"><span id="tyear">2026</span><button class="circ" id="tclose" aria-label="Close timeline">${ic('close', 18)}</button></div>
   <a class="peek hidden" id="peek"></a>
   <div class="hint hidden" id="hint" role="status"></div>
   <button class="osmi" id="osmi" aria-label="Map credits">i</button><a class="osm hidden" id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors, OpenFreeMap</a>
@@ -127,7 +130,7 @@ map.on('click', e => {
   const hits = map.queryRenderedFeatures(box, { layers: ['pins'] }).map(f => { const q = map.project((f.geometry as any).coordinates); return { i: f.properties!.i as number, d: (q.x - p.x) ** 2 + (q.y - p.y) ** 2 } })
   const uniq = [...new Map(hits.sort((x, y) => x.d - y.d).map(h => [h.i, h])).values()]
   if (!uniq.length) { selected = null; peek(null); return }
-  if (uniq.length === 1) { select(rows[uniq[0].i][I.id], false); return }
+  if (uniq.length === 1) { select(rows[uniq[0].i][I.id], false); const lim = innerHeight - 380; if (p.y > lim) map.panBy([0, p.y - lim], { duration: 300 }); return }
   pickMany(uniq.map(h => rows[h.i]), e.lngLat)
 })
 
@@ -192,9 +195,10 @@ function peek(r: Row | null) {
   const p = document.getElementById('peek') as HTMLAnchorElement
   if (!r) { p.classList.add('hidden'); (map.getSource('sel') as any)?.setData({ type: 'FeatureCollection', features: [] }); return }
   p.href = '#case/' + encodeURIComponent(r[I.id])
-  p.innerHTML = `<span class="meta"><b>${esc(r[I.reg] || '')}</b><span class="sub">${esc(fmtDate(r[I.date]))}</span><button class="x" aria-label="Close">${ic('close', 18)}</button></span>
-    <h3>${esc(r[I.title])}</h3><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}</span>
-    <span class="pfoot">${r[I.lens] ? `<span class="ltag"><i style="background:${LCOL[r[I.lens]]}"></i>${LENSES[r[I.lens] - 1][1]}</span>` : r[I.nr] ? '<span class="ltag">No public report</span>' : '<span></span>'}<span class="readbtn">Read ${ic('back', 16)}</span></span>`
+  const th = r[I.img] ? `${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg` : r[I.tp] ? `${BASE}img/t/${r[I.tp]}_t.jpg` : ''
+  p.innerHTML = `<span class="meta">${r[I.lens] ? `<span class="ltag"><i style="background:${LCOL[r[I.lens]]}"></i>${LENSES[r[I.lens] - 1][1]}</span>` : r[I.nr] ? '<span class="ltag"><i class="ring"></i>No public report</span>' : '<span class="ltag"></span>'}<span class="sub">${esc(fmtDate(r[I.date]))}</span><button class="x" aria-label="Close">${ic('close', 18)}</button></span>
+    <span class="pbody"><span class="ptxt"><h3>${esc(r[I.title])}</h3><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}</span></span>${th ? `<img class="pthumb" src="${th}" alt="" decoding="async">` : ''}</span>
+    <span class="pfoot"><span class="preg">${esc(r[I.reg] || '')}</span><span class="readbtn">Read ${ic('back', 16)}</span></span>`
   p.classList.remove('hidden'); wirePeek()
 }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -267,18 +271,20 @@ function syncBadges() {
   document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
   const air = filt.sec.size === 1 && filt.sec.has('c')
   const mqi = document.getElementById('mq') as HTMLInputElement | null
-  if (mqi && rows.length) mqi.placeholder = `Search ${rows.filter(pass).length.toLocaleString('en')} ${air ? 'airline accidents' : 'accidents'}`
+  if (mqi && rows.length) { const n = rows.filter(pass).length.toLocaleString('en'), what = air ? 'airline accidents' : 'accidents'; mqi.placeholder = innerWidth < 390 ? `${n} ${what}` : `Search ${n} ${what}` }
   document.getElementById('lgCount')!.classList.toggle('hidden', !tYear)
 }
 function openSheet() {
   const sh = document.getElementById('sheet')!
   const draw = () => {
+    const old = sh.querySelector<HTMLElement>('.sheet-in'), keep = old ? old.scrollTop : -1
     const n = rows.filter(pass).length
     sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>Filter</h2><button class="x" id="shx" aria-label="Close">${ic('close')}</button></div>
-      <section><h3>Flights</h3><div class="wrap"><button class="chip${filt.sec.size === 1 && filt.sec.has('c') ? ' on' : ''}" id="fAir">Airlines only</button><button class="chip${!filt.sec.size ? ' on' : ''}" id="fAll">All flights, light aircraft included</button></div></section>
-      <section><h3>Map</h3><div class="wrap"><button class="chip${!globe ? ' on' : ''}" id="fFlat">Flat map</button><button class="chip${globe ? ' on' : ''}" id="fGlobe">Globe</button></div></section>
+      <section><h3>Flights</h3><div class="seg light" role="group" aria-label="Flights"><button class="${filt.sec.size === 1 && filt.sec.has('c') ? 'on' : ''}" id="fAir">Airlines only</button><button class="${!filt.sec.size ? 'on' : ''}" id="fAll">All flights</button></div><span class="note" style="display:block;margin-top:8px">All flights adds light aircraft, gliders and helicopters</span></section>
+      <section><h3>Map</h3><div class="seg light" role="group" aria-label="Map"><button class="${!globe ? 'on' : ''}" id="fFlat">Flat map</button><button class="${globe ? 'on' : ''}" id="fGlobe">Globe</button></div></section>
       ${GROUPS.filter(g => g.key !== 'sec').map(g => `<section><h3>${g.label}</h3><div class="wrap">${g.opts.map(([k, l]) => `<button class="chip${filt[g.key].has(k) ? ' on' : ''}" data-g="${g.key}" data-k="${k}" aria-pressed="${filt[g.key].has(k)}">${l}</button>`).join('')}</div></section>`).join('')}
       <div class="sheet-foot"><button class="more" id="shr">Reset</button><button class="cta" id="sho">Show ${n.toLocaleString('en')} cases</button></div></div>`
+    if (keep >= 0) { const si = sh.querySelector<HTMLElement>('.sheet-in')!; si.style.animation = 'none'; si.scrollTop = keep }
     sh.querySelectorAll<HTMLButtonElement>('[data-g]').forEach(b => b.onclick = () => {
       const set = filt[b.dataset.g!]; set.has(b.dataset.k!) ? set.delete(b.dataset.k!) : set.add(b.dataset.k!); store('wt-f-' + b.dataset.g, [...set]); draw()
     })
@@ -290,7 +296,7 @@ function openSheet() {
     document.getElementById('fFlat')!.onclick = () => { setGlobe(false); draw() }
     document.getElementById('fGlobe')!.onclick = () => { setGlobe(true); draw() }
   }
-  draw(); sh.classList.remove('hidden')
+  sh.innerHTML = ''; draw(); sh.classList.remove('hidden')
   sh.onclick = e => { if (e.target === sh) closeSheet() }
 }
 function closeSheet() {
@@ -348,7 +354,11 @@ function drawMres() {
   box.scrollTop = 0
   box.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(b => b.onclick = () => {
     const r = byId.get(b.dataset.id!)!; mq.blur(); mq.value = ''; drawMres(); peek(null)
-    if (!pass(r)) { GROUPS.forEach(g => { filt[g.key].clear(); store('wt-f-' + g.key, []) }); refreshMap(); syncBadges(); hint('Filters cleared to show this case') }
+    if (!pass(r)) {
+      const secOk = !filt.sec.size || GROUPS.find(g => g.key === 'sec')!.opts.some(([k, , f]) => filt.sec.has(k) && f(r))
+      GROUPS.forEach(g => { if (g.key === 'sec' && secOk) return; filt[g.key].clear(); store('wt-f-' + g.key, []) })
+      refreshMap(); syncBadges(); hint('Filters cleared to show this case')
+    }
     if (r[I.lat] == null) { location.hash = 'case/' + encodeURIComponent(r[I.id]); return }
     select(r[I.id])
   })
@@ -533,7 +543,7 @@ async function renderCase(id: string) {
   const W: Record<string, string> = { VMC: 'Good visibility (VMC)', IMC: 'Instrument conditions (IMC)' }
   const facts: [string, string | number | null, boolean?][] = [['Aircraft', c.aircraft], ['Category', cat ? cat.replace('Airplane single engine', 'Single engine airplane').replace('Airplane multi engine', 'Multi engine airplane') : null], ['Registration', c.reg, true], ['Operation', c.op ? c.op.replace('_', ' ').replace(/^./, (s: string) => s.toUpperCase()) : null],
     ['Weather', W[c.weather] || null], ['Pilot age', c.age], ['Pilot flying hours', c.hours ? c.hours.toLocaleString('en') : null], ['Investigated by', c.nr ? null : c.auth?.[1]]]
-  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-label="Save">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero${c.img ? ' photo' : c.lat == null ? ' nomap' : ''}">${c.img ? `<img class="hphoto" src="${BASE}img/${c.img.src ? c.img.src : encodeURIComponent(id)}.jpg" alt="${esc((c.img.exact ? 'The aircraft involved, ' : c.img.broad ? 'A similar aircraft, not the one involved, ' : 'The same aircraft type, not the one involved, ') + (c.aircraft || ''))}"><a class="credit" href="${safeUrl(c.img.page)}" target="_blank" rel="noopener">${c.img.exact ? 'This aircraft' : c.img.broad ? 'Similar aircraft' : 'Same type'} · Photo ${esc(c.img.artist)} · ${esc(c.img.license)}</a>` : '<div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span>'}
+  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-pressed="${isSaved}" aria-label="${isSaved ? 'Saved, tap to remove' : 'Save'}">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero${c.img ? ' photo' : c.lat == null ? ' nomap' : ''}">${c.img ? `<img class="hphoto" src="${BASE}img/${c.img.src ? c.img.src : encodeURIComponent(id)}.jpg" alt="${esc((c.img.exact ? 'The aircraft involved, ' : c.img.broad ? 'A similar aircraft, not the one involved, ' : 'The same aircraft type, not the one involved, ') + (c.aircraft || ''))}"><a class="credit" href="${safeUrl(c.img.page)}" target="_blank" rel="noopener">${c.img.exact ? 'This aircraft' : c.img.broad ? 'Similar aircraft' : 'Same type'} · Photo ${esc(c.img.artist)} · ${esc(c.img.license)}</a>` : '<div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span>'}
     <div class="btns"><button class="circ" id="cb" aria-label="Back">${ic('back')}</button><button class="pill" id="sv" aria-pressed="${isSaved}">${ic('save', 18, isSaved ? 'currentColor' : 'none')}${isSaved ? 'Saved' : 'Save'}</button></div>
     ${c.lat != null && !c.img ? `<span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span>` : ''}</div>
   <article class="case"><div>
@@ -548,7 +558,7 @@ async function renderCase(id: string) {
     ${/hijack|shot down|missile|bomb exploded|bomb had exploded/i.test(c.summary || '') ? '' : profile(c.phase)}
     ${c.img && c.lat != null ? `<section><h2>Where it happened</h2><div class="minibox"><div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span><span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span></div></section>` : ''}
     <section><h2>Facts</h2>${facts.filter(f => f[1] != null && f[1] !== '').map(f => `<div class="fact"><span>${f[0]}</span><span${f[2] ? ' class="mono"' : ''}>${esc(f[1])}</span></div>`).join('')}</section>
-    ${c.long ? `<section class="longbox" id="longbox"><button class="cta ghostcta" id="longbtn">Read the full story</button></section>` : ''}
+    ${c.long ? `<section class="longbox" id="longbox"><div class="storycard"><span class="kick" id="longkick">The full story</span><p class="st">The whole flight from start to finish, with timeline and key findings</p><button class="cta" id="longbtn">Read the full story</button></div></section>` : ''}
     ${c.pc ? `<section><h2>Official cause</h2><p class="serif">${esc(c.pc)}</p>${c.pc_note ? `<span class="note">${esc(c.pc_note)}</span>` : ''}</section>` : ''}
     ${c.lesson ? `<section class="lesson"><span class="k">What to take from it</span><p>${esc(c.lesson)}</p><span class="note">Our takeaway, based on the ${esc(c.auth?.[0] || '')} findings</span></section>` : ''}
     ${c.url && !c.nr ? `<a class="cta" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'Find the report on the BFU site' : 'Read the original report'}</a>` : ''}
@@ -566,13 +576,13 @@ async function renderCase(id: string) {
   const toggleSave = () => {
     saved.has(id) ? saved.delete(id) : saved.add(id); store('wt-saved', [...saved]); const on = saved.has(id)
     const b = document.getElementById('sv')!; b.innerHTML = `${ic('save', 18, on ? 'currentColor' : 'none')}${on ? 'Saved' : 'Save'}`; b.setAttribute('aria-pressed', String(on))
-    document.getElementById('sv2')!.innerHTML = ic('save', 18, on ? 'currentColor' : 'none')
+    const s2 = document.getElementById('sv2')!; s2.innerHTML = ic('save', 18, on ? 'currentColor' : 'none'); s2.setAttribute('aria-pressed', String(on)); s2.setAttribute('aria-label', on ? 'Saved, tap to remove' : 'Save')
     if (filt.mine.size) refreshMap()
   }
   document.getElementById('sv')!.onclick = toggleSave; document.getElementById('sv2')!.onclick = toggleSave
   document.getElementById('fbopen')!.onclick = () => openFeedback(id, c.headline)
   const lb = document.getElementById('longbtn')
-  if (lb && !canRead(id)) lb.innerHTML = 'Read the full story <span class="pluspill">Plus</span>'
+  if (lb && !canRead(id)) { lb.innerHTML = `${ic('lock', 18)}Read the full story`; document.getElementById('longkick')!.textContent = 'Wingtale Plus' }
   if (lb) lb.onclick = async () => {
     if (!canRead(id)) { openPaywall(); return }
     lb.textContent = 'Loading the story'
@@ -585,7 +595,7 @@ async function renderCase(id: string) {
         + (L.recommendations?.length ? `<h3 class="lsec">Safety recommendations</h3><ul class="flist">${L.recommendations.map((f: string) => `<li>${esc(f)}</li>`).join('')}</ul>` : '')
     } catch { lb.textContent = 'Could not load. Tap to try again' }
   }
-  v.onscroll = () => document.getElementById('bar')?.classList.toggle('on', v.scrollTop > 240)
+  v.onscroll = () => { const bar = document.getElementById('bar'); if (!bar) return; bar.classList.toggle('on', v.scrollTop > 240); bar.style.setProperty('--rp', String(Math.min(1, v.scrollTop / Math.max(1, v.scrollHeight - v.clientHeight)))) }
   mini?.remove(); mini = null
   if (c.lat != null) {
     mini = new maplibregl.Map({ container: 'mini', style: STYLE(dark), center: [c.lng, c.lat], zoom: c.exact ? 11 : 9, interactive: false, attributionControl: false })
@@ -612,20 +622,22 @@ function applyTime() {
   map.setPaintProperty('pins', 'circle-stroke-opacity', ['case', ['==', ['get', 'y'], tYear], 1, ['>=', ['get', 'y'], tYear - 2], 0.55, 0.22])
   document.getElementById('lgCount')!.textContent = `${tYear} · ${rows.filter(r => pass(r) && +(r[I.date] || '0').slice(0, 4) === tYear).length} accidents`
   document.getElementById('tyear')!.textContent = String(tYear)
+  const rg = document.getElementById('trange') as HTMLInputElement
+  rg.style.setProperty('--p', ((tYear - +rg.min) / (+rg.max - +rg.min) * 100) + '%')
 }
 document.getElementById('osmi')!.onclick = () => document.getElementById('osm')!.classList.toggle('hidden')
 if (Capacitor.isNativePlatform()) { SystemBars.hide().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) SystemBars.hide().catch(() => {}) }) }
 function setupTime() {
   const bar = document.getElementById('timebar')!, rg = document.getElementById('trange') as HTMLInputElement, play = document.getElementById('tplay')!
   const max = Math.max(...rows.map(r => +(r[I.date] || '0').slice(0, 4))); rg.max = String(max)
-  const stop = () => { clearInterval(tTimer); tTimer = 0; play.textContent = '▶'; play.setAttribute('aria-label', 'Play') }
+  const stop = () => { clearInterval(tTimer); tTimer = 0; play.innerHTML = PLAY; play.setAttribute('aria-label', 'Play') }
   document.getElementById('btime')!.onclick = () => { bar.classList.toggle('hidden'); if (bar.classList.contains('hidden')) { stop(); tYear = 0; applyTime() } else { tYear = +rg.value; applyTime() } }
   document.getElementById('tclose')!.onclick = () => { bar.classList.add('hidden'); stop(); tYear = 0; applyTime() }
   rg.oninput = () => { stop(); tYear = +rg.value; applyTime() }
   play.onclick = () => {
     if (tTimer) { stop(); return }
     if (+rg.value >= max) rg.value = rg.min
-    play.textContent = '❚❚'; play.setAttribute('aria-label', 'Pause')
+    play.innerHTML = PAUSE; play.setAttribute('aria-label', 'Pause')
     tTimer = window.setInterval(() => { const v = +rg.value + 1; if (v > max) { stop(); return } rg.value = String(v); tYear = v; applyTime() }, 650)
   }
 }
@@ -667,7 +679,7 @@ function renderLearnList(kind: string, key: string) {
   v.innerHTML = `<div class="page learn"><div class="lhead"><button class="circ" id="lback" aria-label="Back to Learn">${ic('back')}</button></div>
     <span class="kick" style="display:flex;align-items:center;gap:8px;margin-top:20px">${col ? `<i class="kdot" style="background:${col}"></i>What went wrong` : 'Aircraft type'}</span><h1 class="big" style="margin-top:6px">${esc(title)}</h1><p class="lede">${esc(sub)}</p>
     <div class="row nowrap" style="margin-top:16px"><div class="seg light" role="group"><button id="laAir" class="${learnState.air ? 'on' : ''}">Airlines</button><button id="laAll" class="${learnState.air ? '' : 'on'}">All flights</button></div></div>
-    <p class="kpi"><b>${shown.length.toLocaleString('en')}</b> cases · <b>${pct(fat, shown.length)}</b> fatal</p>
+    <p class="kpi big"><span><b>${shown.length.toLocaleString('en')}</b>cases</span><span><b>${pct(fat, shown.length) || '0%'}</b>fatal</span></p>
     ${kind === 'type' ? lensBars(shown) : ''}
     <div id="litems">${shown.slice(0, learnState.shown).map(r => itemHtml(r)).join('')}</div>${shown.length > learnState.shown ? '<button class="more" id="lmore">Show more</button>' : ''}</div>`
   document.getElementById('lback')!.onclick = () => (inApp > 0 ? history.back() : (location.hash = 'learn'))
@@ -676,11 +688,12 @@ function renderLearnList(kind: string, key: string) {
   const mo = document.getElementById('lmore'); if (mo) mo.onclick = () => { learnState.shown += 60; renderLearnList(kind, key) }
 }
 function famImg(L: Row[]) { const t = L.find(r => r[I.tp]); if (t) return `${BASE}img/t/${t[I.tp]}.jpg`; const p = L.find(r => r[I.img]); return p ? `${BASE}img/${encodeURIComponent(p[I.id])}.jpg` : '' }
+let learnTop = 0
 function renderLearn() {
   const v = document.getElementById('storiesview')!
   let hraw = location.hash.slice(1); try { hraw = decodeURIComponent(hraw) } catch { /* keep raw */ }
   const hh = hraw.split('/')
-  if (hh[0] === 'learn' && hh[1] && hh[2]) { if (v.dataset.k !== hh.join('/')) { learnState.shown = 40; learnState.air = hh[1] !== 'type'; v.scrollTop = 0 } v.dataset.k = hh.join('/'); renderLearnList(hh[1], hh.slice(2).join('/')); return }
+  if (hh[0] === 'learn' && hh[1] && hh[2]) { if (v.dataset.k === 'home') learnTop = v.scrollTop; if (v.dataset.k !== hh.join('/')) { learnState.shown = 40; learnState.air = hh[1] !== 'type'; v.scrollTop = 0 } v.dataset.k = hh.join('/'); renderLearnList(hh[1], hh.slice(2).join('/')); return }
   if (v.dataset.k === 'home' && v.dataset.theme === String(dark)) return
   v.dataset.k = 'home'; v.dataset.theme = String(dark)
   const base = rows.filter(r => !r[I.nr])
@@ -690,31 +703,34 @@ function renderLearn() {
   const more = stories.length > 3 ? [1, 2, 3].map(k => stories[(day * 7 + k * 31) % stories.length]).filter(r => r !== feat) : []
   const cards = LENSES.map(([id, l, d]) => { const L = base.filter(r => r[I.lens] === id), f = L.filter(r => r[I.inj] === 3).length
     const top = L.filter(r => r[I.img]).sort((a, b) => (b[I.long] || 0) - (a[I.long] || 0) || b[I.fat] - a[I.fat])[0]
-    return `<a class="lensc" href="#learn/lens/${id}">${top ? `<img src="${BASE}img/${encodeURIComponent(top[I.id])}.jpg" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span class="lb"><span class="ln"><i style="background:${LCOL[id]}"></i>${l}</span><span class="ld">${d}</span><span class="lnum">${L.length.toLocaleString('en')} cases · ${pct(f, L.length)} fatal</span></span></a>` }).join('')
+    return `<a class="lensc" style="--lc:${LCOL[id]}" href="#learn/lens/${id}">${top ? `<img src="${BASE}img/${encodeURIComponent(top[I.id])}.jpg" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span class="lb"><span class="lno"><i></i>${String(id).padStart(2, '0')} / ${String(LENSES.length).padStart(2, '0')}</span><span class="ln">${l}</span><span class="ld">${d}</span><span class="lstat"><span><b>${L.length.toLocaleString('en')}</b> cases</span><span><b>${pct(f, L.length)}</b> fatal</span><span class="lmeter"><i style="transform:scaleX(${L.length ? f / L.length : 0})"></i></span></span></span></a>` }).join('')
   const PH = ['', 'On the ground', 'Takeoff', 'Climb', 'En route', 'Maneuvering', 'Approach', 'Landing']
   const phRows = [2, 3, 4, 5, 6, 7, 1].map(p => { const L = base.filter(r => r[I.ph] === p), f = L.filter(r => r[I.inj] === 3).length; return { p, n: L.length, f } })
   const maxN = Math.max(...phRows.map(x => x.n))
-  const phase = phRows.map(x => `<div class="phrow"><span>${PH[x.p]}</span><div class="phb"><i style="width:${x.n * 100 / maxN}%"></i><i class="f" style="width:${x.f * 100 / maxN}%"></i></div><b>${pct(x.f, x.n)}</b></div>`).join('')
+  const phase = phRows.map((x, k) => `<div class="phrow" style="--i:${k}"><span>${PH[x.p]}</span><div class="phb"><i style="width:${x.n * 100 / maxN}%"></i><i class="f" style="width:${x.f * 100 / maxN}%"></i></div><b>${pct(x.f, x.n)}</b></div>`).join('')
   const myFam = load<string>('wt-fam', '')
   const fams = [...families().entries()].filter(([, L]) => L.length >= 15).sort((a, b) => (b[0] === myFam ? 1 : 0) - (a[0] === myFam ? 1 : 0) || b[1].length - a[1].length)
   const types = fams.map(([f, L]) => { const im = famImg(L); return `<a class="typec" href="#learn/type/${encodeURIComponent(f)}">${im ? `<img src="${im}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<b>${esc(f)}</b><span class="sub">${f === myFam ? 'Last viewed · ' : ''}${L.length} cases</span></a>` }).join('')
-  const story = (r: Row, big: boolean) => `<a class="${big ? 'feat' : 'feat small'}" href="#case/${encodeURIComponent(r[I.id])}"><img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy"><span class="fb"><span class="kick">${big ? 'Full story of the day' : 'Full story'}</span><span class="ft">${esc(r[I.fn] || r[I.title])}</span><span class="sub">${esc([r[I.ac], (r[I.date] || '').slice(0, 4), r[I.fat] ? r[I.fat] + ' killed' : 'no deaths'].filter(Boolean).join(' · '))}</span></span></a>`
+  const story = (r: Row, big: boolean) => `<a class="${big ? 'feat' : 'feat small'}" href="#case/${encodeURIComponent(r[I.id])}"><img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy"><span class="fb"><span class="kick">${big ? (PLUS_LIVE && !plus ? 'Story of the day · free to read today' : 'Story of the day') : 'Full story'}</span><span class="ft">${esc(r[I.fn] || r[I.title])}</span><span class="sub">${esc([r[I.ac], (r[I.date] || '').slice(0, 4), r[I.fat] ? r[I.fat] + ' killed' : 'no deaths'].filter(Boolean).join(' · '))}</span></span></a>`
   v.innerHTML = `<div class="page learn"><h1 class="big">Learn</h1><p class="lede">What ${base.length.toLocaleString('en')} investigated accidents have in common, and the stories behind them.</p>
     ${feat ? story(feat, true) : ''}
     <h2 class="lh">What went wrong</h2><p class="sub">Eight causes. The colours match the dots on the map.</p><div class="hscroll">${cards}</div>
     ${more.length ? `<h2 class="lh">More full stories</h2><p class="sub">${rows.filter(r => r[I.long]).length} accidents told from start to finish, with timeline and findings.</p><div class="hscroll">${more.map(r => story(r, false)).join('')}</div>` : ''}
-    <h2 class="lh">When it happens</h2><div class="panel"><p class="sub" style="margin:0 0 6px">Accidents by phase of flight, and the share that killed someone.</p>
+    <h2 class="lh">When it happens</h2><div class="panel phpanel"><p class="sub" style="margin:0 0 6px">Accidents by phase of flight, and the share that killed someone.</p>
     <div class="phlegend"><i></i>All accidents <i class="f"></i>Fatal</div>${phase}</div>
     <h2 class="lh">Your aircraft</h2><p class="sub">Pick the type you fly to see what has gone wrong with it.</p><div class="hscroll">${types}</div>
     <h2 class="lh">Around your airfield</h2><div class="panel"><p class="sub" style="margin:0 0 12px">Enter an ICAO code such as LSZB or KSFO to see accidents within 40 km.</p>
-    <div class="aprow"><input id="icao" maxlength="4" placeholder="LSZB" aria-label="ICAO code of an airfield" autocapitalize="characters" autocomplete="off" value="${esc(load<string>('wt-icao', ''))}"><button class="cta" id="icaogo">Show accidents</button></div></div><div id="apout"></div></div>`
+    <div class="aprow"><input id="icao" maxlength="4" placeholder="LSZB" aria-label="ICAO code of an airfield" autocapitalize="characters" autocomplete="off" value="${esc(load<string>('wt-icao', ''))}"><button class="cta" id="icaogo">Show accidents</button></div></div><div id="apout" aria-live="polite"></div></div>`
+  v.scrollTop = learnTop; learnTop = 0
+  const php = v.querySelector('.phpanel')
+  if (php) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { php.classList.add('in'); o.disconnect() } }, { threshold: .4 }).observe(php)
   const apGo = async () => {
     const code = (document.getElementById('icao') as HTMLInputElement).value.trim().toUpperCase(); const o = document.getElementById('apout')!
-    if (code.length !== 4) { o.innerHTML = '<p class="sub">Please enter a four letter ICAO code.</p>'; return }
+    if (code.length < 3) { o.innerHTML = '<p class="sub">Enter the four letter ICAO code, for example LSZH for Zurich.</p>'; return }
     store('wt-icao', code)
     if (!airports) { o.innerHTML = '<p class="sub">Loading airfields</p>'; try { airports = await (await fetch(`${BASE}data/airports.json`)).json() } catch { o.innerHTML = '<p class="sub">The airfield list could not be loaded. Check your connection.</p>'; return } }
-    const ap = airports!.find(a => a[0] === code)
-    if (!ap) { o.innerHTML = `<p class="sub">No airfield with the code ${esc(code)} was found.</p>`; return }
+    const ap = airports!.find(a => a[0] === code) || airports!.find(a => code.length === 3 && a[4] === code)
+    if (!ap) { o.innerHTML = `<p class="sub">No airfield has the code ${esc(code)}. Try the four letter ICAO code, for example LSZH for Zurich.</p>`; return }
     const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
     const L = near.map(x => x[0])
     o.innerHTML = `<p class="kpi"><b>${esc(ap[1])}</b><br><b>${L.length}</b> accidents within 40 km</p>${L.length ? lensBars(L.filter(r => !r[I.nr])) : ''}${near.slice(0, 8).map(([r, d]) => itemHtml(r).replace('<span class="sub">', `<span class="sub">${d < 1 ? 'At the airfield' : d.toFixed(0) + ' km away'} · `)).join('')}${L.length > 8 ? `<button class="more" id="apmap">Show all on the map</button>` : ''}`
@@ -754,8 +770,8 @@ function renderYou() {
   document.getElementById('youview')!.innerHTML = `<div class="page you"><h1 class="big">You</h1>
     <h2 class="lh">Saved</h2>
     ${ids.length ? ids.map(i => itemHtml(byId.get(i)!)).join('')
-      : `<div class="panel empty2"><b>Nothing saved yet</b><span class="sub">Open a case and tap Save to keep it here.</span><a class="cta" href="#">Open the map</a></div>`}
-    ${PLUS_LIVE ? `<h2 class="lh">Wingtale Plus</h2><div class="panel empty2"><b>${plus ? 'You have Wingtale Plus' : 'Read every full story'}</b><span class="sub">${plus ? 'Thank you for supporting Wingtale. Every full story is open.' : 'The map and every case are free. Plus opens all full stories.'}</span>${plus ? '' : '<button class="cta" id="getplus">See Wingtale Plus</button>'}</div>` : ''}
+      : `<div class="empty2 quiet"><span class="sub">Nothing saved yet. Open a case and tap Save to keep it here.</span><a class="textlink" href="#">Open the map</a></div>`}
+    ${PLUS_LIVE ? `<div class="panel empty2 plusp"><span class="kick">Wingtale Plus</span>${plus ? '<b>You have Wingtale Plus</b><span class="sub">Thank you for supporting Wingtale. Every full story is open.</span>' : `<span class="pn">${rows.filter(r => r[I.long]).length}</span><b>full stories, told from start to finish</b><span class="sub">The map and every case stay free. Plus opens the long reads with timeline and findings.</span><button class="cta" id="getplus">See Wingtale Plus</button>`}</div>` : ''}
     <h2 class="lh">Appearance</h2>
     <div class="setrow"><span>Theme</span><div class="seg light" role="group" aria-label="Theme"><button id="thL" class="${dark ? '' : 'on'}">Light</button><button id="thD" class="${dark ? 'on' : ''}">Dark</button></div></div>
     ${Capacitor.isNativePlatform() ? `<div class="setrow"><span>Vibration on tap</span><div class="seg light" role="group" aria-label="Vibration"><button id="hpOn" class="${hap ? 'on' : ''}">On</button><button id="hpOff" class="${hap ? '' : 'on'}">Off</button></div></div>` : ''}
@@ -767,7 +783,7 @@ function renderYou() {
   const on = document.getElementById('hpOn'), off = document.getElementById('hpOff')
   if (on && off) { on.onclick = () => { store('wt-haptic', true); renderYou(); buzz(true) }; off.onclick = () => { store('wt-haptic', false); renderYou() } }
   document.querySelectorAll<HTMLButtonElement>('#youview [data-doc]').forEach(b => b.onclick = () => openDoc(b.dataset.doc!))
-  document.getElementById('reonb')!.onclick = () => onboarding()
+  document.getElementById('reonb')!.onclick = () => { if (!document.querySelector('.onb')) onboarding() }
   const gp = document.getElementById('getplus'); if (gp) gp.onclick = () => openPaywall()
 }
 /* ---------- Wingtale Plus ---------- */
@@ -791,23 +807,30 @@ async function initPlus() {
 }
 async function openPaywall() {
   const sh = document.getElementById('sheet')!
-  const frame = (body: string) => { sh.innerHTML = `<div class="sheet-in pw"><div class="head"><span class="kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
+  const frame = (body: string) => { const was = !!sh.querySelector('.pw'); sh.innerHTML = `<div class="sheet-in pw"${was ? ' style="animation:none"' : ''}><div class="head"><span class="kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
     <h2 class="pwh">Read the whole story behind the big accidents</h2>
-    <ul class="pwl"><li>${rows.filter(r => r[I.long]).length} full stories with timeline, key findings and safety recommendations</li><li>New stories with every update</li><li>The map and every case stay free for everyone</li></ul>${body}</div>`
+    <ul class="pwl"><li>${rows.filter(r => r[I.long]).length} full stories with timeline, key findings and safety recommendations</li><li>The map and every case stay free for everyone</li></ul>${body}</div>`
     sh.classList.remove('hidden'); document.getElementById('pwx')!.onclick = () => sh.classList.add('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') } }
   if (!plusOn) { frame('<p class="sub" style="margin-top:16px">Wingtale Plus is available in the Wingtale app for Android and iPhone.</p>'); return }
   frame('<p class="sub" style="margin-top:16px">Loading prices</p>')
   let pkgs: any[] = []
   try { const o = await Purchases.getOfferings(); pkgs = o.current?.availablePackages || [] } catch { /* handled below */ }
   if (!pkgs.length) { frame('<p class="sub" style="margin-top:16px">The store could not be reached. Check your connection and try again.</p>'); return }
+  const ORD = ['MONTHLY', 'ANNUAL', 'LIFETIME']
+  pkgs.sort((a, b) => (ORD.indexOf(a.packageType) + 9) % 9 - (ORD.indexOf(b.packageType) + 9) % 9)
   let sel = pkgs.findIndex(p => p.packageType === 'ANNUAL'); if (sel < 0) sel = 0
   const per = (p: any) => ({ ANNUAL: 'per year', MONTHLY: 'per month', LIFETIME: 'once, yours for good', WEEKLY: 'per week' } as Record<string, string>)[p.packageType] || ''
   const name = (p: any) => ({ ANNUAL: 'Yearly', MONTHLY: 'Monthly', LIFETIME: 'Lifetime', WEEKLY: 'Weekly' } as Record<string, string>)[p.packageType] || p.product.title
+  const cta = (p: any) => ({ ANNUAL: 'Start yearly plan', MONTHLY: 'Start monthly plan', LIFETIME: 'Buy once' } as Record<string, string>)[p.packageType] || 'Start Plus'
+  const renew = (p: any) => ({ ANNUAL: 'Renews every year until you cancel in your store account.', MONTHLY: 'Renews every month until you cancel in your store account.', LIFETIME: 'One payment, no subscription.' } as Record<string, string>)[p.packageType] || 'Renews automatically until you cancel in your store account.'
+  const mo = pkgs.find(p => p.packageType === 'MONTHLY'), yr = pkgs.find(p => p.packageType === 'ANNUAL')
+  const save = mo && yr && mo.product.price > 0 ? Math.round((1 - yr.product.price / (mo.product.price * 12)) * 100) : 0
+  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
   const draw = (msg = '') => {
-    frame(`<div class="pwo">${pkgs.map((p, i) => `<button class="oopt${i === sel ? ' on' : ''}" data-i="${i}"><span class="omark">${i === sel ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : ''}</span><span style="flex:1"><b>${esc(name(p))}</b><span class="sub">${esc(per(p))}</span></span><b>${esc(p.product.priceString)}</b></button>`).join('')}</div>
-      ${msg ? `<p class="killed" style="margin:12px 0 0">${esc(msg)}</p>` : ''}
-      <div class="sheet-foot"><button class="cta" id="pwbuy">Start Plus</button></div>
-      <p class="sub pwf">${pkgs[sel].packageType === 'LIFETIME' ? 'One payment, no subscription.' : 'Renews automatically until you cancel in your store account.'} <button class="textlink" id="pwres">Restore purchases</button> · <button class="textlink" id="pwterms">Terms</button> · <a class="textlink" href="./privacy.html" target="_blank" rel="noopener">Privacy</a></p>`)
+    frame(`<div class="pwo" role="radiogroup" aria-label="Plan">${pkgs.map((p, i) => `<button class="oopt${i === sel ? ' on' : ''}" role="radio" aria-checked="${i === sel}" data-i="${i}"><span class="omark">${i === sel ? CHECK : ''}</span>${p.packageType === 'ANNUAL' && save >= 5 ? `<span class="save">Save ${save}%</span>` : ''}<span class="pn">${esc(name(p))}</span><span class="pp">${esc(p.product.priceString)}</span><span class="sub">${esc(per(p))}</span></button>`).join('')}</div>
+      ${msg ? `<p class="killed" style="margin:12px 0 0;white-space:normal">${esc(msg)}</p>` : ''}
+      <div class="sheet-foot"><button class="cta" id="pwbuy">${cta(pkgs[sel])}</button>
+      <p class="sub pwf">${renew(pkgs[sel])}<br><button class="textlink" id="pwres">Restore purchases</button> · <button class="textlink" id="pwterms">Terms</button> · <a class="textlink" href="./privacy.html" target="_blank" rel="noopener">Privacy</a></p></div>`)
     sh.querySelectorAll<HTMLButtonElement>('.pwo .oopt').forEach(b => b.onclick = () => { sel = +b.dataset.i!; draw() })
     document.getElementById('pwbuy')!.onclick = async () => {
       const b = document.getElementById('pwbuy') as HTMLButtonElement; b.disabled = true; b.textContent = 'Opening the store'
@@ -825,7 +848,7 @@ function onboarding() {
   let step = 0, pick = filt.sec.size ? 'c' : 'all'
   const n = rows.length ? (Math.floor(rows.length / 1000) * 1000).toLocaleString('en') : '11,000'
   const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
-  const done = () => { store('wt-onb', true); if (pick === 'all') setSec([]); else setSec(['c']); el.classList.add('out'); setTimeout(() => el.remove(), 320); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 700) }
+  const done = () => { if (location.hash.slice(1)) location.hash = ''; store('wt-onb', true); if (pick === 'all') setSec([]); else setSec(['c']); el.classList.add('out'); setTimeout(() => el.remove(), 320); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 700) }
   const draw = () => {
     const prog = `<div class="oprog"><i style="width:${(step + 1) * 100 / 3}%"></i></div>`
     if (step === 0) el.innerHTML = `<div class="oin"><div class="otop"><span class="wm">Wingtale</span><button class="oskip" id="oskip">Skip</button></div>
@@ -838,7 +861,7 @@ function onboarding() {
       <div class="ofoot"><button class="cta" id="onext">Continue${arrow}</button></div></div>`
     if (step === 2) el.innerHTML = `<div class="oin"><div class="otop"><button class="circ" id="oback" aria-label="Back">${ic('back')}</button>${prog}</div>
       <div class="otxt"><h1>${n} cases. Free.</h1><p>The map, the search and every single case cost nothing, and it stays that way.</p>
-      <ul class="olist"><li><b>From the people who investigated</b><span class="sub">NTSB, BEA, AAIB, SUST, BFU and other boards. Every case links to its report</span></li><li><b>Growing with every update</b><span class="sub">New reports come in and older accidents get added</span></li><li><b>${PLUS_LIVE ? 'Plus, if you want the whole story' : 'Full stories for the big cases'}</b><span class="sub">${rows.filter(r => r[I.long]).length || 289} accidents told from start to finish, with timeline and findings${PLUS_LIVE ? '. Three are free, and so is the story of the day' : ''}</span></li></ul></div>
+      <ul class="olist"><li><b>From the people who investigated</b><span class="sub">NTSB, BEA, AAIB, SUST, BFU and other boards. Every case links to its report</span></li><li><b>Growing with every update</b><span class="sub">New reports come in and older accidents get added</span></li><li${PLUS_LIVE ? ' class="plus"' : ''}>${PLUS_LIVE ? '<span class="kick">Wingtale Plus, optional</span>' : ''}<b>${PLUS_LIVE ? 'The long reads cost extra' : 'Full stories for the big cases'}</b><span class="sub">${rows.filter(r => r[I.long]).length || 289} accidents told from start to finish${PLUS_LIVE ? '. Three are free, and so is the story of the day' : ', with timeline and findings'}</span></li></ul></div>
       <div class="ofoot"><button class="cta" id="onext">Open the map${arrow}</button></div></div>`
     const nx = document.getElementById('onext')!; nx.onclick = () => { buzz(); if (step === 2) done(); else { step++; draw() } }
     const bk = document.getElementById('oback'); if (bk) bk.onclick = () => { step--; draw() }
@@ -873,6 +896,7 @@ document.addEventListener('click', e => { if ((e.target as HTMLElement).closest(
 window.addEventListener('hashchange', () => { inApp++; closeFullMap(); const sh = document.getElementById('sheet')!; if (!sh.classList.contains('hidden')) closeSheet(); route() })
 if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
   if (fsMap) { closeFullMap(); return }
+  if (document.querySelector('.onb')) { (document.getElementById('oback') || document.getElementById('oskip'))?.click(); return }
   if (document.body.classList.contains('searching')) { const mq = document.getElementById('mq') as HTMLInputElement; mq.value = ''; drawMres(); mq.blur(); return }
   const sh = document.getElementById('sheet')!
   if (!sh.classList.contains('hidden')) { closeSheet(); return }
@@ -882,6 +906,15 @@ if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
   }
   if (inApp > 0) history.back(); else location.hash = ''
 })
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return
+  const sh = document.getElementById('sheet')!
+  if (fsMap) closeFullMap()
+  else if (!sh.classList.contains('hidden')) closeSheet()
+  else if (!document.getElementById('peek')!.classList.contains('hidden')) { selected = null; peek(null) }
+})
+{ const sheetEl = document.getElementById('sheet')!
+  new MutationObserver(() => sheetEl.setAttribute('aria-label', sheetEl.querySelector('h2')?.textContent || 'Dialog')).observe(sheetEl, { childList: true }) }
 const meta = document.querySelector('meta[name=theme-color]') as HTMLMetaElement
 document.addEventListener('focusin', e => { if ((e.target as HTMLElement).matches('input')) document.body.classList.add('typing') })
 document.addEventListener('focusout', () => document.body.classList.remove('typing'))
@@ -890,7 +923,7 @@ document.body.classList.toggle('dark', dark)
 const introT0 = performance.now()
 function endIntro(then?: () => void) {
   const el = document.getElementById('intro'); if (!el) { then?.(); return }
-  setTimeout(() => { el.classList.add('out'); buzz(true); setTimeout(() => { el.remove(); then?.() }, 380) }, Math.max(0, 1500 - (performance.now() - introT0)))
+  setTimeout(() => { then?.(); el.classList.add('out'); buzz(true); setTimeout(() => el.remove(), 380) }, Math.max(0, 1700 - (performance.now() - introT0)))
 }
 function loadIndex() {
 fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => {
