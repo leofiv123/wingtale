@@ -138,6 +138,7 @@ document.getElementById('bloc')!.onclick = () => {
   navigator.geolocation?.getCurrentPosition(p => {
     b.classList.remove('busy')
     if (dark) setMode(false)
+    if (filt.sec.size === 1 && filt.sec.has('c')) { setSec([]); hint('Showing all flights near you, light aircraft included') }
     map.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 8 })
   }, err => { b.classList.remove('busy'); hint(err.code === 1 ? 'Location is off. Allow it in your phone settings.' : 'Your location could not be found. Try again outside or later.') }, { enableHighAccuracy: false, maximumAge: 600000, timeout: 10000 })
 }
@@ -156,7 +157,7 @@ function welcomeBack() {
   document.getElementById('wbgo')!.onclick = closeSheet
   sh.onclick = e => { if (e.target === sh) closeSheet() }
 }
-function hint(t: string) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), 4000) }
+function hint(t: string, ms = 4000) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), ms) }
 document.getElementById('tAir')!.onclick = () => setSec(['c'])
 document.getElementById('tAll')!.onclick = () => setSec([])
 document.getElementById('openSearch')!.onclick = () => { if (!rows.length) return; location.hash = 'list'; route(); (document.getElementById('q') as HTMLInputElement)?.focus() }
@@ -201,6 +202,8 @@ function placeLine(r: Row) {
   if (!pl) return c
   if (/atlantic|pacific|ocean|\bsea\b|channel|\boff\b|waypoint/i.test(pl)) return pl
   const lp = pl.toLowerCase()
+  const CAL: Record<string, string[]> = { 'United States': ['united states', 'usa', 'u.s.'], 'United Kingdom': ['united kingdom', 'england', 'scotland', 'wales', 'northern ireland'], Iran: ['iran'], Russia: ['russia', 'soviet union', 'ussr'], 'DR Congo': ['congo', 'zaire'] }
+  if ((CAL[c] || []).some(a => lp.includes(a))) return pl
   return lp.includes(c.toLowerCase()) || (/congo|korea|ivory|côte|macedonia|burma|myanmar/i.test(lp) && /congo|korea|ivory|macedonia|myanmar/i.test(c)) ? pl : `${pl}, ${c}`
 }
 
@@ -312,6 +315,7 @@ function fill() {
     if (terms.length && terms.every(t => kwh[k].includes(t))) first.push(r); else if (terms.length && terms.every(t => top[k].includes(t))) best.push(r); else res.push(r)
   }
   res = first.concat(best, res)
+  if (!terms.length) res.sort((a, b) => (b[I.date] || '').slice(0, 4).localeCompare((a[I.date] || '').slice(0, 4)) || ((a[I.nr] || 0) - (b[I.nr] || 0)))
   const sl = document.getElementById('sortlbl'); if (sl) sl.textContent = terms.length ? 'Best match first' : 'Newest first'
   document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> ${res.length === 1 ? 'case' : 'cases'}${nActive() ? ' · filtered' : ''}`
   const items = document.getElementById('items')!
@@ -476,12 +480,12 @@ async function renderCase(id: string) {
   <article class="case"><div>
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}${prelim ? '<span class="tag tag-outline">Preliminary</span>' : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     ${c.flight_name && !fold(c.headline).includes(fold(c.flight_name)) ? `<span class="fn">${esc(c.flight_name)}</span>` : ''}<h1>${esc(c.headline)}</h1>
-    ${c.nr ? `<div class="nrbox"><b>No public final report</b><span>We list this accident so the database is complete. No official investigation report could be found online, so below are only the basic facts. There is no Wingtale analysis or takeaway for this case.</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Investigation authority website</a>` : ''}</div>` : ''}
     <span class="src">${c.nr ? 'Facts from public records · <a href="' + safeUrl(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' ' + kind}${!c.nr && c.url ? ` · <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
     <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<!\b(?:St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S))(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
+    ${c.nr ? `<div class="nrbox"><b>${(c.date || '') >= '2024' ? 'Investigation still running' : 'No public final report'}</b><span>${(c.date || '') >= '2024' ? 'The final report is not published yet, so this page shows the basic facts only.' : 'No official report could be found online, so this page shows the basic facts only.'}</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Investigation authority website</a>` : ''}</div>` : ''}
     ${c.wiki_sum ? `<section><h2>Public summary</h2><p>${esc(c.wiki_sum)}</p><span class="note">From <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">Wikipedia</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, not from an official report</span></section>` : ''}
-    ${profile(c.phase)}
+    ${/hijack|shot down|missile|bomb exploded|bomb had exploded/i.test(c.summary || '') ? '' : profile(c.phase)}
     ${c.img && c.lat != null ? `<section><h2>Where it happened</h2><div class="minibox"><div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span><span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span></div></section>` : ''}
     <section><h2>Facts</h2>${facts.filter(f => f[1] != null && f[1] !== '').map(f => `<div class="fact"><span>${f[0]}</span><span${f[2] ? ' class="mono"' : ''}>${esc(f[1])}</span></div>`).join('')}</section>
     ${c.long ? `<section class="longbox" id="longbox"><button class="cta ghostcta" id="longbtn">Read the full story</button></section>` : ''}
@@ -626,7 +630,7 @@ function renderLearn() {
   v.dataset.k = ''
   const base = rows.filter(r => !r[I.nr])
   const cards = LENSES.map(([id, l, d]) => { const L = base.filter(r => r[I.lens] === id), f = L.filter(r => r[I.inj] === 3).length
-    return `<button class="lcard" data-lens="${id}"><span class="licon" style="color:${LCOL[id]}">${licon(id)}</span><span class="t">${l}</span><span class="d">${d}</span><span class="n"><b>${L.length.toLocaleString('en')}</b> cases · <b>${pct(f, L.length)}</b> fatal</span></button>` }).join('')
+    return `<button class="lcard" data-lens="${id}"><span class="licon" style="color:${LCOL[id]}">${licon(id)}</span><span class="t">${l}</span><span class="d">${d}</span><span class="n"><b>${L.length.toLocaleString('en')}</b><span class="cw"> cases</span> · <b>${pct(f, L.length)}</b> fatal</span></button>` }).join('')
   const PH = ['', 'On the ground', 'Takeoff', 'Climb', 'En route', 'Maneuvering', 'Approach', 'Landing']
   const phRows = [2, 3, 4, 5, 6, 7, 1].map(p => { const L = base.filter(r => r[I.ph] === p), f = L.filter(r => r[I.inj] === 3).length; return { p, n: L.length, f } })
   const maxN = Math.max(...phRows.map(x => x.n))
@@ -647,7 +651,7 @@ function renderLearn() {
     const o = document.getElementById('famout')!
     if (!f) { o.innerHTML = ''; return }
     const L = families().get(f)!.filter(r => !r[I.nr]), fat = L.filter(r => r[I.inj] === 3).length
-    const pick = L.filter(r => r[I.lens]).sort((a, b) => (b[I.img] - a[I.img]) || (b[I.inj] - a[I.inj]) || (b[I.date] > a[I.date] ? 1 : -1)).slice(0, 5)
+    const pick = L.filter(r => r[I.lens]).sort((a, b) => ((b[I.long] || 0) - (a[I.long] || 0)) || (b[I.img] - a[I.img]) || (b[I.inj] - a[I.inj]) || (b[I.date] > a[I.date] ? 1 : -1)).slice(0, 5)
     o.innerHTML = `<p class="kpi"><b>${L.length}</b> cases · <b>${pct(fat, L.length)}</b> fatal</p>${lensBars(L)}<h3 class="lh3">Cases to read</h3>${pick.map(r => itemHtml(r)).join('')}<a class="more" href="#learn/type/${encodeURIComponent(f)}">Show all ${L.length} cases</a>`
   }
   ;(document.getElementById('famsel') as HTMLSelectElement).onchange = famOut; if (myFam) famOut()
@@ -660,7 +664,7 @@ function renderLearn() {
     if (!ap) { o.innerHTML = `<p class="sub">No airfield with the code ${esc(code)} was found.</p>`; return }
     const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
     const L = near.map(x => x[0])
-    o.innerHTML = `<p class="kpi"><b>${esc(ap[1])}</b><br><b>${L.length}</b> accidents within 40 km</p>${L.length ? lensBars(L.filter(r => !r[I.nr])) : ''}${near.slice(0, 8).map(([r, d]) => itemHtml(r).replace('<span class="sub">', `<span class="sub">${d.toFixed(0)} km away · `)).join('')}${L.length > 8 ? `<button class="more" id="apmap">Show all on the map</button>` : ''}`
+    o.innerHTML = `<p class="kpi"><b>${esc(ap[1])}</b><br><b>${L.length}</b> accidents within 40 km</p>${L.length ? lensBars(L.filter(r => !r[I.nr])) : ''}${near.slice(0, 8).map(([r, d]) => itemHtml(r).replace('<span class="sub">', `<span class="sub">${d < 1 ? 'At the airfield' : d.toFixed(0) + ' km away'} · `)).join('')}${L.length > 8 ? `<button class="more" id="apmap">Show all on the map</button>` : ''}`
     const b = document.getElementById('apmap'); if (b) b.onclick = () => { setSec([]); location.hash = ''; if (dark) { setMode(false); store('wt-dark', true) } setTimeout(() => map.jumpTo({ center: [ap[3], ap[2]], zoom: 9 }), 300) }
   }
   document.getElementById('icaogo')!.onclick = apGo
@@ -730,7 +734,7 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   kwh = rows.map(r => ' ' + fold(r[I.kw] || '').replace(/[^a-z0-9]+/g, ' '))
   syncBadges()
   if (oldUser) setTimeout(welcomeBack, 600)
-  else if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Tap a dot to read what happened'), 1200) }
+  else if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 1200) }
   if (map.isStyleLoaded()) decorate()
   setupTime()
   setTimeout(route)

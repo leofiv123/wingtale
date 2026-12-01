@@ -245,6 +245,7 @@ for c in cases:
         g = GEO.get(c['place'] + ' | ' + (CC.get(c.get('cc')) or c.get('cc') or ''))
         if g: c['lat'], c['lng'] = g
     fixpos(c)
+    if c.get('place'): c['place'] = re.sub(r'(?<=\w )(Of|In|Near|From|At|And|On)(?= )', lambda m: m.group(1).lower(), c['place'])
 EU = {'CH','DE','AT','FR','GB','IT','ES','NL','BE','PL','CZ','HR','SI','DK','NO','SE','IE','PT','GR','HU','LI','LU','MC','MT','CY','IS','FI','RO','BG','RS','SK','IM','GG','JE','LT','LV','EE','GI','FO'}
 for c in cases:
     # privacy: no person-related details for private flying in Europe
@@ -252,7 +253,9 @@ for c in cases:
         c['age'] = None; c['hours'] = None; c['reg'] = None
         for k in ('summary', 'headline', 'lesson', 'pc'):
             if c.get(k):
-                c[k] = re.sub(r'\b(an? )?\d{2}[- ]year[- ]old ', lambda m: ('an ' if m.group(1) and m.group(1).startswith('an') else 'a ') if m.group(1) else '', c[k])
+                c[k] = re.sub(r'\b([Aa]n? )?\d{2}[- ]year[- ]old ', lambda m: (m.group(1)[0] + ' ') if m.group(1) else '', c[k])
+                c[k] = re.sub(r',? (who had|with|having) (about |around |some |only |nearly |almost |over |just )?[\d,.]+ (total )?(flight )?hours( of (total )?(flying|flight)( time| experience)?| in total| total)?(?= |,|\.)', '', c[k])
+                c[k] = re.sub(r'\b[Aa]n (?=pilot|private|student|flight instructor)', lambda m: m.group(0)[0] + ' ', c[k])
                 c[k] = re.sub(r'\b(registered|registration) [A-Z]{1,2}-[A-Z0-9]{3,5}\b,? ?', '', c[k])
                 c[k] = re.sub(r',? ?\b(HB|D|OE|F|G|I|EC|PH|OO|SP|OK|9A|S5|OY|LN|SE|EI|CS|SX|HA)-[A-Z0-9]{3,5}\b', '', c[k])
     # no pilot age or hours anywhere in the app
@@ -274,6 +277,10 @@ def _guess(c):
             if re.search(pat, t): c['phase'] = ph; break
 for c in cases:
     if c.get('nr') or (c['src'] in ('CH', 'DE', 'AT') and not c.get('cause')): _guess(c)
+    if c.get('aircraft'):
+        a_ = re.sub(r'\s{2,}', ' ', c['aircraft']).strip()
+        a_ = re.sub(r'\bMcdonnell\b', 'McDonnell', a_); a_ = re.sub(r'\bDehavilland\b', 'De Havilland', a_)
+        c['aircraft'] = a_
     for k in ('summary', 'headline', 'lesson', 'pc', 'kw', 'wiki_sum', 'place'):
         v = c.get(k)
         if not v or not isinstance(v, str): continue
@@ -285,7 +292,9 @@ for c in cases:
             v = v2
         v = re.sub(r'happened at In-air;? ?near', 'happened in flight near', v)
         v = re.sub(r'\s*The accident happened at \|[^.]*\.', '', v)
-        if k != 'place': v = re.sub(r'\b(the|a|an|in|on|of|to|and|at|for|with|by|was|were|from) \1\b', r'\1', v)
+        if k != 'place': v = re.sub(r'\b(the|a|an|in|on|of|to|and|at|for|with|by|was|were|from) \1\b', r'\1', v, flags=re.I)
+        v = re.sub(r' to \| \w+ = [^.]*\.', '.', v); v = re.sub(r'\s*\|\s*\w+\s*=\s*[^.]*', '', v)
+        v = re.sub(r'\s*<br\s*/?>\s*', ' ', v); v = re.sub(r'<[^>]{1,200}>', '', v)
         v = re.sub(r'\.{2,}(?!\.)', '.', v); v = re.sub(r'\s+([.,])', r'\1', v); v = re.sub(r'\bA aircraft\b', 'An aircraft', v)
         v = re.sub(r'^An? aircraft operated by (.+?) was involved\.\s*', r'The aircraft was operated by \1. ', v)
         c[k] = re.sub(r'\s{2,}', ' ', v).strip()
@@ -307,7 +316,7 @@ for c in cases:
         parts = [x.strip() for x in (c.get('place') or '').split(',') if x.strip() and x.strip().lower() != 'near']
         pl = re.sub(r'^in-?air;?\s*', '', (parts[0] if parts else '').split(';')[-1].strip(), flags=re.I)
         pl = re.sub(r'^\d[\d.,]*\s*(km|kilometers|kilometres|miles|mi|nm)\b.*?\b(from|of)\s+', 'near ', pl, flags=re.I)
-        if re.match(r'(?i)^(past|approximately|about|cornfield|\d)', pl) or '=' in pl: pl = ''
+        if re.match(r'(?i)^(past|approx|about|between|cornfield|\d)', pl) or '=' in pl: pl = ''
         ac = c.get('aircraft') or ''
         acw = fold(ac).split(' ')[0] if ac else ''
         dup = acw in fold(base) or any(w in fold(base) for w in fold(ac).split(' ') if re.search(r'\d', w))
@@ -327,6 +336,11 @@ def _sent(t):
 for c in cases:
     for k in ('pc', 'summary', 'headline', 'lesson'):
         if c.get(k): c[k] = _sent(c[k])
+NUMW = {'two': 2, 'both': 2, 'three': 3, 'four': 4, 'five': 5}
+for c in cases:
+    if c.get('injury') == 'fatal' and c.get('fat') == 0:
+        m = re.search(r'\b(two|both|three|four|five)\b[^.]{0,40}\b(died|killed|fatally)', c.get('summary') or '', re.I)
+        c['fat'] = NUMW[m.group(1).lower()] if m else 1
 ids = [c['id'] for c in cases]; assert len(ids) == len(set(ids)), 'duplicate ids'
 cases.sort(key=lambda c: c.get('date') or '', reverse=True)
 # flight names and airline codes for search, from the Wikipedia notable list
@@ -407,6 +421,13 @@ for c in cases:
         if lv.get('sections'):
             json.dump(lv, open(os.path.join(OUT, 'long', c['id'] + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
             c['long'] = 1
+AUTH_SHORT = {'Court of Inquiry': 'Court of Inquiry', 'Aircraft Accident Investigation Committee': 'Accident Investigation Committee', 'Safety Investigation Board, CAA Pakistan': 'CAA Pakistan', 'Iran CAO': 'Iran CAO', 'Malaysian ICAO Annex 13': 'Malaysian Safety Investigation Team', 'Swiss Federal Aircraft Accidents Inquiry': 'Swiss Aircraft Accident Inquiry Board', 'AIPB Nigeria': 'AIPB Nigeria'}
+def short_auth(n):
+    n = (n or 'Investigation board').split(' (')[0]
+    if len(n) <= 40: return n
+    for k, v in AUTH_SHORT.items():
+        if n.startswith(k): return v
+    return n[:40].rsplit(' ', 1)[0].rstrip(',')
 INJ = {'fatal': 3, 'serious': 2, 'minor': 1, 'none': 0}
 index = []
 chunks = {}
@@ -418,7 +439,7 @@ for c in cases:
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
                   c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0, lens(c), PHASE.get(c.get('phase'), 0), 1 if c.get('long') else 0])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
-    d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
+    d['auth'] = AUTH.get(c['src']) or (short_auth(c.get('auth_name')), c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))
     chunks.setdefault(h, {})[c['id']] = d
 

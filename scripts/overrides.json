@@ -58,7 +58,8 @@
  "nr-e8aff3b8aa07": {
   "fat": 116,
   "cause": "engine_failure",
-  "phase": "climb"
+  "phase": "climb",
+  "summary": "The Boeing 737-200C operated by Sudan Airways took off from Port Sudan for Khartoum. Shortly after takeoff the crew reported an engine problem and tried to return, but the aircraft crashed before reaching the runway. 116 of the 117 people on board died. A young boy was the only survivor."
  },
  "nr-87d5c146db34": {
   "fat": 51,
@@ -222,15 +223,21 @@
  },
  "nr-0c8de71e3f9e": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "place": "Sibolangit, near Medan, North Sumatra, Indonesia",
+  "summary": "The Airbus A300 was approaching Medan from Jakarta in thick haze from forest fires. While turning onto the approach under radar guidance, a misunderstanding between the crew and air traffic control about the direction of a turn led the aircraft to turn the wrong way while it kept descending. It flew into wooded hills near Sibolangit, about 30 km from the airport. All 234 people on board died, the deadliest accident in Indonesian history."
  },
  "nr-b9589ae1f96c": {
   "cause": "takeoff_error",
-  "phase": "takeoff"
+  "phase": "takeoff",
+  "summary": "The heavily loaded Antonov An-32 cargo aircraft was taking off from N'Dolo Airport in Kinshasa. It failed to lift off, ran off the end of the runway and ploughed into the crowded Simbazikita market next to the airport. Most of the dead were people at the market. Estimates of the death toll vary, and it is one of the deadliest accidents involving people on the ground."
  },
  "nr-eb8a62f05967": {
   "cause": "loss_of_control",
-  "phase": "approach"
+  "phase": "approach",
+  "headline": "China Airlines Flight 676 Airbus A300 crashes during a go around near Taipei",
+  "place": "Near Chiang Kai-shek International Airport, Taoyuan, Taiwan",
+  "summary": "The Airbus A300 was returning from Bali to Taipei at night in fog and rain. The approach was too high, so the crew started a go around. During the go around the nose rose too steeply, the speed decayed and the aircraft stalled. It crashed into a road and houses next to the airport. All 196 people on board and 7 people on the ground died."
  },
  "nr-4e486347b7c3": {
   "phase": "climb",
@@ -239,19 +246,23 @@
  },
  "nr-b846e9175d0c": {
   "cause": "systems_failure",
-  "phase": "climb"
+  "phase": "climb",
+  "summary": "The Tupolev Tu-154M took off from Tehran for Yerevan. About 16 minutes after takeoff an engine failed and caught fire, and the fire damaged the aircraft's systems. The aircraft dived and crashed into a field near Jannatabad in Qazvin Province, leaving a large crater. All 168 people on board died."
  },
  "nr-53d728b30622": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Airbus A300 was flying a non precision approach to Kathmandu from Karachi in cloud. The crew began each step of the descent too early and flew below the published safe altitudes. The aircraft hit a cloud covered hillside at Bhattedanda, south of the city. All 167 people on board died."
  },
  "nr-96a60c57f053": {
   "cause": "maintenance",
-  "phase": "climb"
+  "phase": "climb",
+  "summary": "The Tupolev Tu-154M took off from Xi'an for Guangzhou. During earlier maintenance two connectors of the autopilot system had been swapped, so the autopilot moved the controls the wrong way. Shortly after takeoff the aircraft began to oscillate, went out of control and broke up in the air. All 160 people on board died. It is the deadliest accident in mainland China."
  },
  "nr-38d06e519957": {
   "cause": "midair",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Boeing 727 was descending toward Tripoli on a flight from Benghazi when it collided with a Libyan Air Force MiG-23 fighter. The airliner broke apart and crashed, killing everyone on board. Both crew of the fighter ejected and survived. The official account has been disputed, and some former officials later claimed the aircraft was deliberately destroyed."
  },
  "nr-a19f501350f0": {
   "cause": "cfit",
@@ -263,18 +274,26 @@
  },
  "nr-072d1e07072e": {
   "cause": "loss_of_control",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Boeing 737-300 was descending to land at Guilin on a flight from Guangzhou. The right engine's thrust lever stayed at idle while the left engine produced power, so the aircraft rolled. The crew did not recognise the problem in time and the aircraft flew into a mountain near Yangdi. All 141 people on board died."
  },
  "nr-a121b4ca6e09": {
   "cause": "midair",
-  "phase": "climb"
+  "phase": "climb",
+  "headline": "Iran Airtour Tu-154M collides with an air force jet after takeoff from Tehran",
+  "summary": "Shortly after takeoff from Tehran Mehrabad for Mashhad, the Tupolev Tu-154M collided with an Iranian Air Force Sukhoi Su-24 that was in the area. The airliner crashed near Shahr-e Qods. All 131 people on board the Tupolev and the two crew of the fighter died."
  },
  "nr-c9009b814531": {
-  "phase": "cruise"
+  "phase": "cruise",
+  "headline": "China Eastern Airlines Flight 5735 Boeing 737-800 dives from cruise and crashes in Guangxi",
+  "place": "Molang Village, Teng County, Wuzhou, Guangxi, China",
+  "reg": "B-1791",
+  "summary": "The Boeing 737-800 was cruising at about 29,000 feet from Kunming to Guangzhou when it suddenly entered a steep dive. It briefly recovered, then dived again and hit a forested hillside almost vertically. All 132 people on board died. The Chinese investigation has not published a cause."
  },
  "nr-106e37a40db9": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Boeing 727 was flying from Panama City to Colombia when it flew into Mount Paramo Frontino in cloud during its descent, after the crew lost track of the aircraft's position. All 132 people on board died."
  },
  "nr-07bcf496b48a": {
   "cause": "cfit",
@@ -282,100 +301,133 @@
  },
  "nr-87b268714cca": {
   "cause": "systems_failure",
-  "phase": "climb"
+  "phase": "climb",
+  "summary": "The Tupolev Tu-154M took off from Irkutsk for Moscow. An engine starter had failed before departure, and after takeoff it disintegrated and set the engine on fire. The fire spread and destroyed the controls, and the aircraft crashed into a farm near the village of Mamony. All 124 people on board and one person on the ground died."
  },
  "nr-af220262e263": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Tupolev Tu-154M was approaching Khorramabad from Tehran in poor weather. It descended below the safe altitude and flew into a mountain in the Sefid Kuh range. All 119 people on board died."
  },
  "nr-f26d6f460a5e": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Yakovlev Yak-42 was flying from Geneva to Skopje. Bad weather at Skopje forced a diversion to Ohrid, where the crew flew an approach at night in snow. The aircraft hit terrain near the village of Trojani. All 116 people on board died, one of them a passenger who survived the impact but died later."
  },
  "nr-7aa8bc4bfa21": {
   "cause": "spatial_disorientation",
-  "phase": "climb"
+  "phase": "climb",
+  "summary": "The Boeing 737-800 took off from Douala at night in heavy rain and thunderstorms, bound for Nairobi. Shortly after takeoff it slowly rolled to the right without the crew noticing, the bank became extreme and the aircraft entered a steep spiral dive. It crashed into a mangrove swamp near Mbanga Pongo. All 114 people on board died. Cameroon's investigators found the crew lost spatial awareness and did not use the instruments and the autopilot properly."
  },
  "nr-852eb122b2a4": {
   "cause": "cfit",
   "phase": "approach"
  },
  "nr-ca68125e54d9": {
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The MD-82 was approaching Dalian from Beijing when the crew reported a fire in the cabin. The aircraft crashed into Bohai Bay. All 112 people on board died. Investigators concluded that a passenger had set the fire deliberately with petrol."
  },
  "nr-56243ec2355b": {
   "cause": "loss_of_control",
-  "phase": "climb"
+  "phase": "climb",
+  "place": "José Martí International Airport, Havana, Cuba",
+  "summary": "The Boeing 737-200, leased with its Mexican crew to Cubana, took off from Havana for Holguín. It climbed far too steeply, stalled and crashed into a field near the airport. 112 people died and one passenger survived. Cuban investigators found the crew had miscalculated the weight and balance of the aircraft."
  },
  "nr-1b7fcac6bd2f": {
   "cause": "takeoff_error",
-  "phase": "takeoff"
+  "phase": "takeoff",
+  "summary": "The Yakovlev Yak-42 failed to lift off normally from Nanjing for Xiamen because the horizontal stabilizer trim was set wrongly for takeoff. It ran off the runway, hit an embankment and caught fire. 108 of the 126 people on board died."
  },
  "nr-54de77b830aa": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "place": "Mountains east of Kabul, Afghanistan",
+  "headline": "Kam Air Flight 904 Boeing 737 crashes in a snowstorm near Kabul",
+  "summary": "The Boeing 737-200 was flying from Herat to Kabul when a snowstorm closed Kabul airport. The crew was told to divert but the aircraft disappeared from radar. It was found days later in the snow covered mountains east of Kabul. Everyone on board died."
  },
  "nr-dcd1f9933396": {
-  "phase": "cruise"
+  "phase": "cruise",
+  "summary": "The Boeing 737-300 was cruising at 35,000 feet from Jakarta to Singapore when it suddenly entered a steep dive and hit the Musi River near Palembang at very high speed. All 104 people on board died. The Indonesian investigators could not determine a cause. The US investigators who took part concluded that the dive was most likely the result of deliberate flight control inputs by a pilot."
  },
  "nr-c74cb06d4663": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The DC-9 was flying from Manila to Cagayan de Oro in cloud and descended too early on the approach. It flew into the slopes of Mount Sumagaya. All 104 people on board died."
  },
  "nr-f5a795d432ed": {
   "cause": "loss_of_control",
-  "phase": "approach"
+  "phase": "approach",
+  "headline": "Thai Airways International Flight 261 Airbus A310 crashes on approach to Surat Thani",
+  "summary": "The Airbus A310 was making its third attempt to land at Surat Thani in heavy rain at night after a flight from Bangkok. During the go around it climbed steeply, stalled and crashed into a flooded rubber plantation. 101 of the 146 people on board died."
  },
  "nr-e3a2409ecc51": {
   "cause": "systems_failure",
-  "phase": "takeoff"
+  "phase": "takeoff",
+  "summary": "The Fokker 100 took off from São Paulo Congonhas for Rio de Janeiro. Just after liftoff the right engine thrust reverser deployed by itself. The aircraft rolled right, lost height and crashed into houses in the Jabaquara district. All 96 people on board and 3 people on the ground died."
  },
  "nr-799e7b17541b": {
-  "cause": "cfit",
-  "phase": "cruise"
+  "cause": "loss_of_control",
+  "phase": "cruise",
+  "summary": "The Tupolev Tu-154 was flying from Khabarovsk to Novosibirsk at night. The aircraft slowly rolled into a bank because of a fuel imbalance, the crew did not notice in time and it entered a spiral dive. It crashed into Bo-Dzhausa mountain. All 98 people on board died."
  },
  "nr-700d7b11ed6a": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Tupolev Tu-154 was approaching Sharjah at night from Khujand. The crew descended too early and too low during the approach and the aircraft hit the desert about 13 km from the airport. 85 of the 86 people on board died."
  },
  "nr-5a2dcc7b226b": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Tupolev Tu-134 was approaching Ivanovo from Mineralnye Vody at night. It descended below the glide path and hit trees and houses in the village of Lebyazhy Lug short of the runway. All 84 people on board died."
  },
  "nr-b257165fa167": {
   "cause": "weather",
-  "phase": "takeoff"
+  "phase": "takeoff",
+  "summary": "The Fokker 100 took off from Skopje for Zurich in snow. Ice had built up on the wings while the aircraft waited, and it was not removed. Just after liftoff the aircraft rolled and crashed beside the runway. 83 of the 97 people on board died."
  },
  "nr-cddc5f0344fe": {
   "cause": "takeoff_error",
-  "phase": "takeoff"
+  "phase": "takeoff",
+  "reg": "9V-SPK",
+  "place": "Chiang Kai-shek International Airport, Taoyuan, Taiwan",
+  "headline": "Singapore Airlines Flight 006 Boeing 747 takes off from a closed runway at Taipei",
+  "summary": "The Boeing 747-400 was leaving Taipei for Los Angeles at night in heavy rain as a typhoon approached. The crew lined up on runway 05R, which was closed for works, instead of the parallel runway 05L. During the takeoff run the aircraft hit construction equipment, broke apart and caught fire. 83 of the 179 people on board died."
  },
  "nr-8c9f82fc7ef8": {
   "cause": "takeoff_error",
-  "phase": "takeoff"
+  "phase": "takeoff",
+  "place": "Khorog Airport, Tajikistan",
+  "headline": "Tajikistan Airlines Yak-40 overloaded with 81 people crashes on takeoff at Khorog",
+  "summary": "The Yakovlev Yak-40, built for about 28 passengers, was taking off from Khorog for Dushanbe with 81 people on board during the civil war, when many tried to flee the region. Badly overloaded, it ran off the runway, hit the bank of the Panj River and fell into it. 82 people died, including one on the ground."
  },
  "nr-6cb15ad96e81": {
   "cause": "landing_error",
-  "phase": "landing"
+  "phase": "landing",
+  "summary": "The Fokker F28 was landing at Tidjikja from Nouakchott in a sandstorm. It touched down far along the runway, ran off the end and broke apart on rocks. 80 of the 93 people on board died."
  },
  "nr-2c2bb376f958": {
   "cause": "takeoff_error",
-  "phase": "takeoff"
+  "phase": "takeoff",
+  "summary": "The Tupolev Tu-154M was taking off from Quito for Havana. A problem with the controls made the crew abort the takeoff late, and the aircraft ran off the end of the runway, through the airport fence and into a field and a street. 70 of the 91 people on board and 10 people on the ground died."
  },
  "nr-a93be814009b": {
-  "phase": "cruise"
+  "phase": "cruise",
+  "summary": "The Tupolev Tu-154M was cruising over the Black Sea from Tel Aviv to Novosibirsk when it was hit by a missile from a Ukrainian air defence exercise in Crimea. It fell into the sea and all 78 people on board died."
  },
  "nr-f44539a88772": {
   "cause": "weather",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Boeing 727 was approaching Urmia from Tehran at night in heavy snow. After a missed approach it crashed near the village of Tarmani and broke into pieces. 77 of the 105 people on board died."
  },
  "nr-06fcc4a23370": {
   "cause": "pilot_decision",
-  "phase": "cruise"
+  "phase": "cruise",
+  "summary": "The Airbus A310 was cruising from Moscow to Hong Kong when the captain let his teenage son sit in his seat. The boy's force on the control column partly disconnected the autopilot without the crew noticing, the aircraft rolled steeply and the pilots could not recover before it crashed in the hills near Mezhdurechensk. All 75 people on board died."
  },
  "nr-fedf3cdab21f": {
   "cause": "cfit",
-  "phase": "approach"
+  "phase": "approach",
+  "summary": "The Yakovlev Yak-42 was carrying Spanish peacekeepers home from Afghanistan to Zaragoza and was due to refuel at Trabzon. On the approach in fog it descended too early and hit a mountain near Maçka. All 75 people on board died."
  },
  "nr-7d92b17d2e4c": {
   "cause": "loss_of_control",
@@ -432,5 +484,498 @@
  },
  "nr-9b0ff2ba72dc": {
   "_delete": true
+ },
+ "dach-1a6e0113-bbe": {
+  "_delete": true
+ },
+ "dach-12039cda-44a": {
+  "_delete": true
+ },
+ "nr-17ff7fe16506": {
+  "_delete": true
+ },
+ "us-DCA91MA033": {
+  "phase": "approach",
+  "summary": "An Atlantic Southeast Airlines Embraer EMB-120RT twin engine turboprop on a commercial flight suddenly rolled left in good weather until its wings were vertical, then fell steeply nose first while approaching Brunswick, Georgia, and all 23 people on board were killed. Investigators found that the left propeller control unit, the device that sets the angle of the propeller blades, had malfunctioned and let the blades move below the flight idle position, the minimum blade angle meant for use in the air. A worn gear inside the unit had been filed down by a much harder mating part, so the blades moved on their own and the crew could not correct them. The NTSB cited a loss of control caused by this malfunction, with contributing factors of a deficient design by Hamilton Standard and the FAA's approval of a design that did not account for this type of wear."
+ },
+ "nr-1550e60137ce": {
+  "summary": "A de Havilland Canada DHC-6-300 Twin Otter operated by Tara Air, a Yeti Airlines company, was flying from Pokhara Airport, Nepal to Jomsom Airport, Nepal. The accident happened at Thasang-2, Mustang District, Nepal. 22 people died."
+ },
+ "nr-99bb800f5052": {
+  "summary": "A Let L-410UVP-E20C operated by Filair was flying from N'Dolo Airport, Kinshasa, Democratic Republic of the Congo (DRC) to Bandundu Airport, DRC. The accident happened near Bandundu Airport, Bandundu, Democratic Republic of the Congo. 20 people died.",
+  "phase": "approach"
+ },
+ "nr-dc6440c2167e": {
+  "phase": "approach",
+  "summary": "The Beechcraft 1900D operated by Buddha Air was returning to Kathmandu from a mountain sightseeing flight to Mount Everest. While approaching Tribhuvan International Airport in cloud, it struck a hill at Kotdanda in Lalitpur district. All 19 people on board died."
+ },
+ "nr-3b42fb040eea": {
+  "place": "Lawa Antino Airstrip, Benzdorp, Suriname",
+  "summary": "An Antonov An-28 operated by Blue Wing Airlines was flying from Zorg en Hoop Airport, Paramaribo, Suriname to Lawa Antino Airport, Benzdorp, Suriname. The accident happened at Lawa Antino Airstrip, Benzdorp, Suriname. 19 people died."
+ },
+ "nr-d009c7fc4c91": {
+  "aircraft": "Antonov An-24",
+  "place": "Bokor Mountain, Kampot Province, Cambodia",
+  "cause": "cfit",
+  "phase": "approach",
+  "headline": "PMTair Flight 241 Antonov An-24 crashes into mountains near Kampot, Cambodia",
+  "summary": "The Antonov An-24 operated by PMTair was flying from Siem Reap to Sihanoukville in Cambodia in bad weather. It disappeared from radar and was found days later in the jungle covered mountains near Bokor in Kampot Province. All 22 people on board died."
+ },
+ "nr-8e5075a8293c": {
+  "cause": "systems_failure",
+  "phase": "climb",
+  "headline": "Azerbaijan Airlines Flight 217 Antonov An-140 crashes into the Caspian Sea after takeoff from Baku",
+  "summary": "The Antonov An-140 operated by Azerbaijan Airlines took off from Baku at night for Aktau in Kazakhstan. Shortly after takeoff several of its gyroscopic flight instruments failed, and the crew lost control. The aircraft crashed into the Caspian Sea near Nardaran. All 23 people on board died."
+ },
+ "nr-1199f4f0ae52": {
+  "headline": "Conviasa Flight 2350 ATR 42-320 crashes near Ciudad Guayana, Venezuela",
+  "place": "About 11 km south west of Ciudad Guayana Airport, Venezuela",
+  "summary": "An ATR 42-320 operated by Conviasa was flying from Santiago Mariño International Airport, Porlamar, Venezuela to Manuel Carlos Piar Guayana Airport, Ciudad Guayana, Venezuela. The accident happened about 11 km south west of Ciudad Guayana Airport, Venezuela. 17 people died."
+ },
+ "nr-b8576ac03261": {
+  "headline": "Asian Spirit Flight 100 Let L-410 Turbolet crashes in the mountains of Nueva Vizcaya, Philippines",
+  "summary": "A Let L-410 Turbolet operated by Asian Spirit was flying from Ninoy Aquino International Airport to Cauayan Airport. The accident happened between Kasibu, Nueva Vizcaya and Cabarroguis, Quirino, Philippines. 17 people died."
+ },
+ "nr-200f229ee5aa": {
+  "place": "Murtala Mohammed Airport, Lagos, Nigeria",
+  "summary": "An Embraer EMB 120 Brasilia operated by Associated Aviation was flying from Murtala Mohammed Airport, Lagos, Nigeria to Akure Airport, Ondo State, Nigeria. The accident happened at Murtala Mohammed Airport, Lagos, Nigeria, shortly after takeoff. 16 people died."
+ },
+ "nr-bb4dc2801a71": {
+  "aircraft": "Boeing 727-247",
+  "cause": "fuel_exhaustion",
+  "phase": "cruise",
+  "place": "Atlantic Ocean, about 180 miles southeast of Cape Race, Newfoundland, Canada",
+  "headline": "Faucett Perú Boeing 727 runs out of fuel and ditches in the Atlantic off Newfoundland",
+  "summary": "The Boeing 727 was being ferried from Malta to Lima for its new operator Faucett Perú, with a planned refuelling stop at Gander in Newfoundland. Gander was closed by fog and the crew did not have enough fuel to reach another airport. The aircraft ran out of fuel and came down in the Atlantic Ocean about 180 miles southeast of Cape Race. All 16 people on board died."
+ },
+ "w-582635631022": {
+  "headline": "Merpati Nusantara Airlines Flight 9760D Twin Otter crashes near Oksibil, Indonesia"
+ },
+ "nr-1f1b88a06586": {
+  "headline": "Transaven Let L-410 crashes into the sea near Los Roques, Venezuela"
+ },
+ "nr-fff4517807b3": {
+  "aircraft": "Antonov An-32B",
+  "place": "Kongolo, Democratic Republic of the Congo",
+  "headline": "Great Lakes Business Company Antonov An-32B crashes near Kongolo, DR Congo",
+  "summary": "The Antonov An-32B operated by Great Lakes Business Company crashed near Kongolo in the Democratic Republic of the Congo. 14 people died."
+ },
+ "nr-47df4c98097a": {
+  "phase": "climb",
+  "headline": "Laoag International Airlines Flight 585 Fokker F27 crashes into Manila Bay after takeoff"
+ },
+ "nr-3f0b5b516c08": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-f2a4e4661e01": {
+  "cause": "landing_error",
+  "phase": "landing",
+  "headline": "Aria Air Flight 1525 Ilyushin Il-62M overruns the runway at Mashhad, Iran"
+ },
+ "nr-d49d46cf0257": {
+  "cause": "weather",
+  "phase": "approach",
+  "headline": "Precision Air Flight 494 ATR 42 crashes into Lake Victoria on approach to Bukoba, Tanzania"
+ },
+ "nr-88905972531e": {
+  "headline": "Sun Way Flight 4412 Ilyushin Il-76TD crashes after takeoff from Karachi, Pakistan"
+ },
+ "nr-ba81a31ef2b5": {
+  "aircraft": "Embraer EMB-110P1 Bandeirante",
+  "reg": "G-OEAA",
+  "place": "Dunkeswick, near Leeds Bradford Airport, United Kingdom",
+  "cause": "spatial_disorientation",
+  "phase": "climb",
+  "headline": "Knight Air Flight 816 Bandeirante crashes after takeoff from Leeds Bradford, England",
+  "summary": "The Embraer Bandeirante operated by Knight Air took off from Leeds Bradford Airport for Aberdeen in cloud and turbulence. Shortly after takeoff the captain's artificial horizon failed, and the crew lost control of the aircraft in cloud. It broke up in a steep dive and crashed near Dunkeswick. All 12 people on board died.",
+  "cc": "GB"
+ },
+ "nr-e11aa8f79dc8": {
+  "headline": "Renan Antonov An-72 crashes into the Atlantic Ocean off Angola"
+ },
+ "nr-6665ab91dea1": {
+  "place": "Near Belgrade Nikola Tesla Airport, Serbia",
+  "phase": "climb",
+  "headline": "Spair Flight 3601 Ilyushin Il-76 crashes after takeoff from Belgrade"
+ },
+ "nr-25cf5826c74a": {
+  "cause": "landing_error",
+  "phase": "landing",
+  "headline": "Nigeria Airways Flight 357 Boeing 737 overruns the runway and burns at Kaduna, Nigeria"
+ },
+ "nr-1b07f41f2231": {
+  "reg": "HK-4274"
+ },
+ "nr-86fb9c2da88d": {
+  "headline": "Fly-SAX Flight 102 Cessna 208B Grand Caravan crashes in the Aberdare Range, Kenya"
+ },
+ "nr-00cf29e821f0": {
+  "date": "2004-10-24",
+  "aircraft": "Beechcraft King Air 200",
+  "reg": "N501RH",
+  "place": "Bull Mountain, near Martinsville, Virginia, United States",
+  "cause": "cfit",
+  "phase": "approach",
+  "headline": "Hendrick Motorsports King Air hits Bull Mountain on approach to Martinsville, Virginia",
+  "summary": "The Beechcraft King Air 200 owned by Hendrick Motorsports was flying team members and family to a NASCAR race at Martinsville, Virginia, in fog. After a missed approach to Blue Ridge Airport the crew continued to descend and the aircraft struck Bull Mountain. All 10 people on board died.",
+  "cc": "US"
+ },
+ "nr-bc733d0f5029": {
+  "headline": "Antonov An-24 crashes into the Gulf of Finland after takeoff from Saint Petersburg"
+ },
+ "nr-faa7c0b40652": {
+  "aircraft": "Dornier 228",
+  "place": "Near Nuku Hiva Airport, Marquesas Islands, French Polynesia",
+  "headline": "Air Tahiti Flight 805 Dornier 228 crashes near Nuku Hiva, French Polynesia",
+  "summary": "The Dornier 228 operated by Air Tahiti crashed near Nuku Hiva Airport in the Marquesas Islands of French Polynesia. 10 people died."
+ },
+ "nr-6b4a92ed9fe9": {
+  "place": "Bang Pakong district, Chachoengsao Province, Thailand",
+  "summary": "A Cessna 208B Grand Caravan operated by Thai Flying Service on behalf of Soneva Kiri was flying from Suvarnabhumi Airport, Bangkok, Thailand to Soneva Kiri private airstrip, Ko Mai Si, Ko Kut district, Trat province, Thailand. The accident happened in Bang Pakong district, Chachoengsao Province. 9 people died."
+ },
+ "w-fd5d705ca6f5": {
+  "summary": "The Belarusian cargo aircraft, an Antonov An-12BK operated by Grodno Aviakompania, was flying from Yakutsk to Irkutsk at night with five crew members and four company passengers. During the instrument approach to runway 30 in poor visibility, the aircraft descended far below the glide path, the electronically guided descent slope to the runway, and its flaps were set to 25 degrees instead of the required 35 degrees. The captain called for a go-around, meaning abandoning the landing and climbing away, at very low height, but the aircraft never began to climb and struck trees about 3.1 km short of the runway, killing all nine people on board. Investigators concluded that the crew failed to hold the glide path and descended too early, flying a working aircraft into the ground, with contributing factors including lack of recent practice after long breaks in flying, poor crew coordination, an incorrectly set up landing guidance receiver, an approach flown using satellite navigation that the flight manual did not provide for, and the crew searching for the ground instead of climbing away."
+ },
+ "nr-4a7661d05884": {
+  "cause": "loss_of_control",
+  "headline": "Sahara India Airlines Boeing 737 crashes on a training flight and hits an Il-86 at Delhi",
+  "summary": "The Boeing 737-200 operated by Sahara India Airlines was on a training flight at Delhi Indira Gandhi International Airport. After takeoff the crew lost control and the aircraft crashed onto a parked Aeroflot Ilyushin Il-86. 9 people died, including people on the ground."
+ },
+ "nr-be5228c923c3": {
+  "headline": "Bremerhaven Airline Britten-Norman Islander crashes into the sea off Bremerhaven, Germany"
+ },
+ "nr-b450f4945109": {
+  "cause": "impairment",
+  "phase": "cruise",
+  "headline": "King Air ghost flight crashes near Burketown, Australia after the occupants lose consciousness",
+  "summary": "The Beechcraft King Air 200 operated by Central Air was flying from Perth to Leonora in Western Australia. The aircraft most likely lost cabin pressure and the pilot and passengers became unconscious. It flew on by itself across Australia for about five hours until it ran out of fuel and crashed about 65 km south east of Burketown in Queensland. All 8 people on board died."
+ },
+ "nr-3ccb6d5d171e": {
+  "cause": "pilot_decision",
+  "phase": "climb",
+  "headline": "Korean Air Cargo Flight 6316 MD-11F crashes after takeoff from Shanghai",
+  "summary": "The McDonnell Douglas MD-11F cargo jet operated by Korean Air Cargo took off from Shanghai Hongqiao for Seoul. During the climb the crew confused the altitude assigned in metres with feet, pushed the aircraft into a steep descent and could not recover. It crashed into Xinzhuang in Minhang District. The 3 crew and 5 people on the ground died."
+ },
+ "nr-495edbce3b3d": {
+  "cause": "systems_failure",
+  "phase": "ground",
+  "headline": "Philippine Airlines Flight 143 Boeing 737 explodes on the ground at Manila",
+  "summary": "The Boeing 737-300 operated by Philippine Airlines was about to fly from Manila to Iloilo City. While it was being pushed back from the gate, the empty centre fuel tank exploded, most likely because fuel vapour was ignited by faulty wiring, and the aircraft burned. 8 people died."
+ },
+ "nr-065c85661d5f": {
+  "aircraft": "Antonov An-70",
+  "place": "Near Kyiv, Ukraine",
+  "cause": "midair",
+  "phase": "climb",
+  "headline": "Antonov An-70 prototype collides with its An-72 chase plane near Kyiv",
+  "summary": "The first Antonov An-70 prototype was on a test flight near Kyiv when it collided with the Antonov An-72 that was flying alongside to watch it. The An-70 crashed and all 7 people on board died.",
+  "cc": "UA"
+ },
+ "nr-1fd717ba6ff3": {
+  "headline": "Antonov An-148 crashes on a test flight near Garbuzovo, Russia"
+ },
+ "nr-6e640f506917": {
+  "place": "Launceston Airport, Tasmania, Australia",
+  "headline": "Piper Chieftain crashes at Launceston Airport, Tasmania, Australia"
+ },
+ "nr-104df89af4f7": {
+  "cause": "collision_with_object",
+  "phase": "approach",
+  "headline": "Beechcraft King Air C90A hits a power line and crashes near Caratinga, Brazil",
+  "summary": "The Beechcraft King Air C90A operated by PEC Aviation was approaching Caratinga in Minas Gerais, Brazil. It struck a power line and crashed near a waterfall at Piedade de Caratinga. All 5 people on board died, among them the singer Marília Mendonça."
+ },
+ "nr-dcb96ff81ae1": {
+  "headline": "Aliansa Douglas DC-3 crashes near La Montañita, Colombia"
+ },
+ "nr-fd33db2f2996": {
+  "headline": "Hinduja Cargo Services Flight 8533 Boeing 727 flies into hills after takeoff from Kathmandu",
+  "phase": "climb",
+  "summary": "The Boeing 727 freighter, flown by Hinduja Cargo Services for Lufthansa Cargo, took off from Kathmandu for New Delhi. Shortly after departure it struck the Champadevi hills southwest of the airport, and all five crew members died."
+ },
+ "nr-65cd7f8ca603": {
+  "headline": "Air Algérie Flight 702P Boeing 737 hits a pylon on approach to Coventry, England",
+  "aircraft": "Boeing 737-2D6C",
+  "reg": "7T-VEE",
+  "place": "Willenhall, Coventry, England",
+  "cause": "cfit",
+  "phase": "approach",
+  "summary": "The Boeing 737 freighter was approaching Coventry Airport in England in poor visibility at the end of a short positioning flight. The crew continued the radar guided approach below the minimum altitude without seeing the runway, and the aircraft struck an electricity pylon and crashed short of the runway near Willenhall. All five people on board died.",
+  "cc": "GB",
+  "lat": 52.392,
+  "lng": -1.462,
+  "exact": false
+ },
+ "nr-6cdfeae17518": {
+  "headline": "Oriental Airlines BAC One-Eleven crashes on landing at Tamanrasset, Algeria",
+  "place": "Tamanrasset Airport, Tamanrasset, Algeria",
+  "cause": null
+ },
+ "nr-28536bab6c2f": {
+  "headline": "China Airlines Flight 358 Boeing 747 freighter loses two engines and crashes near Wanli, Taiwan",
+  "cause": "structural_failure",
+  "phase": "climb",
+  "summary": "The Boeing 747 freighter took off from Taipei for Anchorage. Shortly after takeoff the number 3 engine and its pylon broke away from the wing and struck the number 4 engine, which also fell off. The crew tried to return to the airport but lost control, and the aircraft crashed into a hillside near Wanli. All five crew members died. Investigators traced the separation to a fatigue crack in a fuse pin that held the engine pylon to the wing."
+ },
+ "nr-eaab8bd850d7": {
+  "headline": "Alfa Indonesia DHC-4T Turbo Caribou crashes near Jila, Papua"
+ },
+ "us-ANC10FA100": {
+  "aircraft": "De Havilland DHC-2",
+  "headline": "Branch River Air Service De Havilland DHC-2 floatplane lost near Katmai National Park, AK"
+ },
+ "nr-3ff3bc2e912a": {
+  "headline": "Minerva Airlines Flight 1553 Dornier 328 overruns the runway into the sea at Genoa",
+  "cause": "landing_error",
+  "phase": "landing",
+  "summary": "The Dornier 328, flying for Alitalia Express from Cagliari, landed at Genoa Cristoforo Colombo Airport but could not stop on the runway. It ran off the end and into the sea beyond. Four people died."
+ },
+ "nr-47f550a802a3": {
+  "_delete": true
+ },
+ "nr-a56a87e93885": {
+  "headline": "True Aviation Flight 21 Antonov An-26B crashes into the sea after takeoff from Cox's Bazar"
+ },
+ "nr-03912bf7d411": {
+  "headline": "Philippine Airlines Flight 137 Airbus A320 overruns the runway at Bacolod",
+  "cause": "landing_error",
+  "phase": "landing",
+  "summary": "The Airbus A320 landed at Bacolod City Domestic Airport after a flight from Manila but did not slow down properly. One thrust lever had been left above idle, so the ground spoilers and autobrakes did not work as intended. The aircraft ran off the end of the runway and into houses beyond it, and three people on the ground died."
+ },
+ "nr-ea91044099c1": {
+  "headline": "KLM Cityhopper Flight 433 Saab 340B crashes during a go around at Amsterdam Schiphol",
+  "cause": "loss_of_control",
+  "phase": "approach",
+  "summary": "The Saab 340B had departed Amsterdam for Cardiff when a warning showed low oil pressure on one engine, and the crew returned to Schiphol with that engine at flight idle. The warning was false. On the approach the crew decided to go around, but with one engine still at idle the aircraft rolled and struck the ground beside the runway. Three of the 24 people on board died."
+ },
+ "nr-3622617ff0e1": {
+  "phase": "approach"
+ },
+ "nr-e0e6a84e073f": {
+  "headline": "Safarilink Aviation Flight 053 Dash 8 collides with a Cessna 172 over Nairobi National Park",
+  "cause": "midair",
+  "phase": "climb",
+  "summary": "The Dash 8 had just taken off from Wilson Airport in Nairobi for Diani when it collided with a Cessna 172 from a flying school over Nairobi National Park. The Cessna crashed and its two occupants died. The Dash 8 was damaged but returned and landed safely with everyone on board unhurt."
+ },
+ "nr-6164f1835b0d": {
+  "headline": "Skyway Enterprises Flight 7101 Short 360 crashes into the sea after takeoff from Saint Martin",
+  "phase": "climb",
+  "place": "About 0.8 nm south west of Maho Beach, Saint Martin"
+ },
+ "nr-3941f348fa69": {
+  "headline": "Air Class Líneas Aéreas Metro III cargo plane crashes into the Río de la Plata",
+  "place": "Río de la Plata, near Isla de Flores, Uruguay",
+  "summary": "The Fairchild Swearingen Metro III was flying a night cargo service for DHL from Montevideo to Buenos Aires when it crashed into the Río de la Plata about 2 km southwest of Isla de Flores, Uruguay. Both pilots died."
+ },
+ "dach-6ae0760d-3c6": {
+  "summary": "An airline pilot took off from runway 09 at Bremen in a vintage Saab 91B Safir on a commercial visual flight with one other person on board. Shortly after takeoff, at about 300 ft, he radioed that they needed to land immediately and began a left turn to return. During the turn the nose dropped and the aircraft rolled off to the left and hit the ground about half a nautical mile northeast of the runway 27 threshold, damaging buildings and vehicles, and both people on board were killed. German investigators found that the pilot did not keep enough speed for the turn, so the aircraft stalled (lost the lift from its wings), and that oil fumes or oil spray on the windscreen, very likely from an oil filler cap left off after the preflight check, may have distracted him."
+ },
+ "nr-db0fa04f9e38": {
+  "headline": "Lufthansa Flight 2904 Airbus A320 overruns the runway in heavy rain at Warsaw",
+  "cause": "landing_error",
+  "phase": "landing",
+  "summary": "The Airbus A320 landed at Warsaw in heavy rain after a flight from Frankfurt, with changing winds giving it a tailwind on final approach. It touched down fast and late, and because the main wheels did not press firmly on the runway at first, the spoilers, thrust reversers and wheel brakes did not activate for about nine seconds. The aircraft ran off the end of the runway, hit an embankment and caught fire. The first officer and one passenger died. Airbus later changed the logic that tells the systems the aircraft is on the ground."
+ },
+ "us-DCA96MA068": {
+  "aircraft": "McDonnell Douglas MD-88",
+  "headline": "Delta Air Lines Flight 1288 MD-88 engine comes apart on takeoff at Pensacola, FL"
+ },
+ "us-DCA93MA037": {
+  "aircraft": "McDonnell Douglas MD-11"
+ },
+ "us-MIA91FA140": {
+  "aircraft": "McDonnell Douglas DC-3C"
+ },
+ "us-DCA91MA021": {
+  "aircraft": "McDonnell Douglas DC-9-15",
+  "headline": "Ryan International Airlines McDonnell Douglas DC-9-15 stalls on takeoff in Cleveland"
+ },
+ "us-CHI95MA044": {
+  "aircraft": "McDonnell Douglas DC-9-82"
+ },
+ "us-ATL90FA108": {
+  "aircraft": "GAF N24A Nomad",
+  "headline": "Dolphin Aviation GAF Nomad N24A crashes short of runway in Wilmington, NC"
+ },
+ "us-FTW98FA074": {
+  "place": "Colorado Springs, CO",
+  "headline": "Aviation Charter Beech A100 crashes in fog on approach at Colorado Springs, CO"
+ },
+ "us-NYC91FA239": {
+  "reg": "C-FICA"
+ },
+ "nr-f9213301a518": {
+  "headline": "Binter Mediterráneo Flight 8261 CASA CN-235 crashes onto a highway near Málaga Airport"
+ },
+ "us-DEN90FA085": {
+  "summary": "A Cessna 421-C twin engine airplane operated by Rocky Mountain Intensive was on a commercial charter flight near Boulder, Colorado, with a pilot and one passenger aboard. Witnesses saw the airplane flying erratically at low altitude before it rolled left, pitched nose down and struck the ground in a residential area, killing both occupants. Autopsies showed injuries from a struggle between the two people on board. The NTSB found that the pilot lost control of the airplane because the passenger interfered with the flight controls during the struggle."
+ },
+ "us-DCA96MA070": {
+  "aircraft": "Boeing 747-131"
+ },
+ "us-DCA94MA076": {
+  "aircraft": "Boeing 737-300"
+ },
+ "us-DCA90MA019": {
+  "aircraft": "Boeing 707-321B"
+ },
+ "nr-01774d5d3fce": {
+  "reg": "EW-46465"
+ },
+ "nr-01114bc3a236": {
+  "reg": "9Q-CHN"
+ },
+ "us-DCA94MA065": {
+  "aircraft": "Douglas DC-9-31"
+ },
+ "us-DCA91MA018": {
+  "aircraft": "Boeing 737-300"
+ },
+ "us-DCA97MA017": {
+  "aircraft": "Embraer EMB-120RT"
+ },
+ "us-DCA92MA025": {
+  "aircraft": "Fokker 28-4000"
+ },
+ "us-DCA91MA023": {
+  "aircraft": "Boeing 737-291"
+ },
+ "w-3d34a4146ffd": {
+  "summary": "Lion Air Flight 610, a Boeing 737-8 (MAX) airliner, lost control shortly after departure and crashed near Tanjung Karawang in West Java, and all 189 people on board lost their lives. Before the aircraft's previous flight, engineers in Denpasar had fitted a replacement angle of attack sensor, which measures the angle between the wing and the oncoming air, and it was misaligned by about 21 degrees. The faulty readings set off warnings and repeatedly triggered MCAS, an automatic system that moves the tail stabilizer to push the nose down, and the crew could not identify the problem or keep the aircraft trimmed before it entered a steep dive. Investigators found that the pilots had not been told about MCAS, that it relied on a single sensor, and that the aircraft had been allowed to keep flying with a known recurring fault."
+ },
+ "w-489c591be4e1": {
+  "headline": "DHL Boeing 757 and Bashkirian Airlines Tu-154M collide in midair near Überlingen, Germany",
+  "reg": "A9C-DHL, RA-85816",
+  "aircraft": "Boeing 757-200 and Tupolev Tu-154M",
+  "place": "Near Überlingen, Lake Constance, Germany",
+  "summary": "On a dark night a Tupolev TU154M charter flight from Moscow to Barcelona and a Boeing B757-200 cargo flight from Bergamo to Brussels were flying at the same cruising altitude under the control of the air traffic control centre in Zurich. The controller noticed the conflict late and told the Tupolev to descend at about the same moment that TCAS, an onboard collision avoidance system that tells pilots to climb or descend, ordered the Tupolev to climb and the Boeing to descend. The Tupolev crew followed the controller and kept descending, and the two aircraft collided at about 34,890 feet north of Überlingen, killing all 71 people on board, the two Boeing pilots and the 9 crew members and 60 passengers of the Tupolev. Investigators also found that the collision avoidance rules were incomplete and partly contradictory, and that the air navigation service had tolerated for years that only one controller worked at night while the other rested."
+ },
+ "w-cc7d47d3f670": {
+  "headline": "Malaysia Airlines Flight 2133 Fokker 50 overruns the runway at Tawau, Malaysia"
+ },
+ "w-439208fe72c9": {
+  "phase": "cruise"
+ },
+ "nr-b935efbf5c1e": {
+  "cause": "loss_of_control",
+  "phase": "approach",
+  "headline": "ADC Airlines Flight 086 Boeing 727 crashes into Lagos Lagoon after evading another aircraft",
+  "summary": "The Boeing 727 was descending toward Lagos from Port Harcourt. A traffic warning showed another airliner coming toward it at a similar altitude, and the crew made a sharp evasive turn. They lost control of the aircraft, which rolled over and dived into the Lagos Lagoon near Epe. All 144 people on board died."
+ },
+ "nr-ba38d661a1d2": {
+  "headline": "Peruvian Air Force Boeing 737 chartered by Occidental Petroleum crashes on approach near Andoas",
+  "place": "Near Andoas, Peru"
+ },
+ "nr-6bdd71f7b0ef": {
+  "phase": "approach",
+  "summary": "The Boeing 737-500 was trying to land at Mokpo from Seoul in heavy rain and strong wind. After two missed approaches the crew descended below the safe altitude on a third attempt and the aircraft hit Ungeo Mountain. 68 of the 116 people on board died."
+ },
+ "nr-4f835ea77460": {
+  "phase": "approach",
+  "cause": "cfit",
+  "summary": "The ATR 72 was flying from Tehran to Yasuj in cloud. During the descent toward Yasuj it flew into the Dena mountains in the Zagros range. All 66 people on board died."
+ },
+ "nr-10dd5298a36c": {
+  "cause": "takeoff_error",
+  "phase": "takeoff",
+  "headline": "LAPA Flight 3142 Boeing 737 fails to take off from Buenos Aires Aeroparque",
+  "summary": "The Boeing 737-200 tried to take off from Buenos Aires Aeroparque for Córdoba without the flaps extended. The takeoff warning sounded but the crew continued. The aircraft could not lift off, ran off the end of the runway, crossed a road and hit cars and a construction site before catching fire. 63 people on board and 2 people on the ground died."
+ },
+ "nr-9a7c9db2a33c": {
+  "cause": "cfit",
+  "phase": "approach",
+  "summary": "The Boeing 737 was approaching San Salvador at night in stormy weather after a flight from Guatemala City. It flew into the slopes of the San Vicente volcano. All 65 people on board died."
+ },
+ "nr-f8e8020f7d11": {
+  "phase": "cruise",
+  "reg": "PS-VPB",
+  "summary": "The ATR 72-500 was cruising from Cascavel to São Paulo Guarulhos in conditions with severe icing. Ice built up on the aircraft, it lost speed, rolled and entered a flat spin. It crashed into a residential area of Vinhedo. All 62 people on board died."
+ },
+ "nr-7e7586b3b600": {
+  "cause": "maintenance",
+  "phase": "approach",
+  "summary": "The Tupolev Tu-154M was approaching Wenzhou from Chengdu when it lost pitch control. A nut in the elevator control system had not been properly secured during maintenance. The aircraft dived and crashed into a field near Rui'an. All 61 people on board died."
+ },
+ "nr-e2ba811ce962": {
+  "cause": "loss_of_control",
+  "reg": "YR-LCC",
+  "summary": "The Airbus A310 took off from Bucharest for Brussels. During the climb one throttle stayed at full power while the other moved back to idle, so the aircraft rolled. The crew did not notice in time and it dived into a field near Balotești. All 60 people on board died."
+ },
+ "nr-53bda68fa572": {
+  "phase": "approach",
+  "summary": "The MD-83 was approaching Isparta at night on a charter from Istanbul. It descended before reaching the approach path and flew into high ground near Türbetepe. All 57 people on board died."
+ },
+ "nr-211d7dacbe6b": {
+  "phase": "approach",
+  "summary": "The Boeing 737-400 was approaching Van in snow on a flight from Ankara. After two missed approaches it flew too low on a third attempt and hit a hill. 57 of the 76 people on board died."
+ },
+ "nr-ecfdf0ed9633": {
+  "phase": "landing",
+  "summary": "The DC-10 was landing at Faro from Amsterdam in a thunderstorm with strong wind shear and heavy rain. It landed hard, the right wing broke off and the aircraft slid off the runway and caught fire. 56 of the 340 people on board died."
+ },
+ "nr-afec7c213251": {
+  "cause": "weather",
+  "phase": "takeoff",
+  "summary": "The BAe 146 tried to take off from Yinchuan for Beijing with ice and frost on its wings. It failed to climb, ran off the end of the runway and crashed into a lake. 55 of the 113 people on board died."
+ },
+ "nr-6a2dbbe3e970": {
+  "cause": "collision_with_object",
+  "phase": "takeoff",
+  "summary": "The Boeing 737-200 took off late from Aurangabad for Bombay and hit a truck loaded with bales on a road beyond the runway. It then hit power lines and crashed. 55 of the 118 people on board died."
+ },
+ "nr-7145fd041f1f": {
+  "cause": "weather",
+  "phase": "takeoff",
+  "summary": "The Bombardier CRJ200 took off from Baotou for Shanghai on a cold morning after standing outside overnight. Frost on the wings had not been removed, the aircraft stalled shortly after takeoff and crashed into a park and a frozen lake. All 53 people on board and 2 people on the ground died."
+ },
+ "nr-63deb9d81bff": {
+  "phase": "takeoff"
+ },
+ "nr-9d9ad95e9827": {
+  "place": "Near Verona Villafranca Airport, Italy",
+  "phase": "takeoff",
+  "cause": "weather",
+  "summary": "The Antonov An-24 took off from Verona for Timișoara at night in freezing conditions without being de-iced. It could not climb, rolled and crashed shortly after takeoff. All 49 people on board died."
+ },
+ "nr-cf5bfffdfb8f": {
+  "cause": "systems_failure",
+  "phase": "cruise",
+  "summary": "The Boeing 737-200 was flying from Panama City to Cali at night in stormy weather. A fault in one of the attitude indicators gave the crew false information about the aircraft's bank, and it entered a steep dive and broke up. It crashed in the Darién jungle. All 47 people on board died."
+ },
+ "nr-eba9414ea1af": {
+  "phase": "climb",
+  "headline": "Santa Bárbara Airlines Flight 518 ATR 42 crashes after takeoff from Mérida",
+  "summary": "The ATR 42 took off from Mérida for Caracas before its navigation systems were fully aligned, in mountainous terrain and poor visibility. It flew into a mountain soon after departure. All 46 people on board died."
+ },
+ "nr-ad4ad8a4b610": {
+  "phase": "approach",
+  "summary": "The Fokker F28 was approaching Chachapoyas from Lima in cloud. It descended too early and flew into a mountainside near the town. All 46 people on board died."
+ },
+ "nr-c87bae59f81a": {
+  "aircraft": "Embraer 190",
+  "reg": "C9-EMC",
+  "phase": "cruise",
+  "place": "Bwabwata National Park, Namibia",
+  "cc": "NA",
+  "headline": "LAM Mozambique Airlines Flight 470 Embraer 190 crashes in Namibia",
+  "summary": "The Embraer 190 was cruising from Maputo to Luanda when it descended rapidly and crashed in Bwabwata National Park in northern Namibia. All 33 people on board died. Investigators found that the captain had deliberately set the autopilot to descend while the first officer was out of the cockpit."
+ },
+ "nr-0ea0de5b20f6": {
+  "summary": "The Boeing 727 had just taken off from Kindu in eastern Congo during the civil war when it was hit by a missile fired by rebels. It crashed in the forest and all 40 people on board died."
+ },
+ "nr-5e745fc4f9e9": {
+  "headline": "Prestige Airlines Boeing 707 crashes short of the runway at Bangui",
+  "aircraft": "Boeing 707-123B",
+  "reg": "9XR-IS",
+  "place": "Guitangola, near Bangui, Central African Republic",
+  "cc": "CF",
+  "lat": 4.37,
+  "lng": 18.52,
+  "exact": false,
+  "phase": "approach",
+  "summary": "The Boeing 707 was flying from N'Djamena in Chad to Brazzaville when the landing gear would not retract, and the crew diverted to Bangui. On the approach the aircraft hit the ground about two miles short of the runway and exploded. 28 of the 30 people on board died. A survivor said the engines stopped before landing. No final report was published."
+ },
+ "us-DCA24FA164": {
+  "headline": "Swiss flight 17 Airbus A330 rejects takeoff at JFK as four jets cross its runway"
  }
 }
