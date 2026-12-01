@@ -246,7 +246,7 @@ for c in cases:
         if g: c['lat'], c['lng'] = g
     fixpos(c)
     if c.get('place'): c['place'] = re.sub(r'(?<=\w )(Of|In|Near|From|At|And|On)(?= )', lambda m: m.group(1).lower(), c['place'])
-EU = {'CH','DE','AT','FR','GB','IT','ES','NL','BE','PL','CZ','HR','SI','DK','NO','SE','IE','PT','GR','HU','LI','LU','MC','MT','CY','IS','FI','RO','BG','RS','SK','IM','GG','JE','LT','LV','EE','GI','FO'}
+EU = {'RE','GP','MQ','GF','NC','PF','PM','YT','BL','MF','WF','CH','DE','AT','FR','GB','IT','ES','NL','BE','PL','CZ','HR','SI','DK','NO','SE','IE','PT','GR','HU','LI','LU','MC','MT','CY','IS','FI','RO','BG','RS','SK','IM','GG','JE','LT','LV','EE','GI','FO'}
 for c in cases:
     # privacy: no person-related details for private flying in Europe
     if c['sector'] != 'c' and c.get('cc') in EU:
@@ -340,6 +340,32 @@ def _sent(t):
 for c in cases:
     for k in ('pc', 'summary', 'headline', 'lesson'):
         if c.get(k): c[k] = _sent(c[k])
+for c in cases:
+    t_ = ' '.join(str(c.get(k) or '') for k in ('pc', 'summary', 'headline')).lower()
+    if c.get('cause') in ('other', 'undetermined', 'unknown') or (c.get('cause') is None and not c.get('nr')):
+        if re.search(r'(?<!wake )turbulen|\bhail\b|lightning|mountain wave|wind ?shear|microburst|icing|ice accretion|thunderstorm', t_) and 'wake turbulence' not in t_: c['cause'] = 'weather'
+        elif re.search(r'(power ?line|wire|tree|bird|deer|elk|animal|vehicle|fence|pole|tower|antenna|crane)s? (strike|struck)|struck (a |an |the )?(power ?line|wire|tree|bird|deer|animal|vehicle|fence|pole|tower)|collided with (a |an |the )?(power ?line|wire|tree|bird|deer|vehicle|fence|pole|tower)|bird ?strike', t_): c['cause'] = 'collision_with_object'
+        elif c.get('cause') in ('other', 'undetermined', 'unknown'): c['cause'] = None
+    if c.get('cat') == 'airplane single engine' and re.search(r'boeing 7\d7|airbus a3\d\d|embraer|crj|cl-?600|md-?[89]\d|dc-?(9|10)|bombardier|gulfstream|citation|learjet|falcon|challenger|hawker', (c.get('aircraft') or '').lower()): c['cat'] = 'airplane multi engine'
+    if c['src'] == 'US' and c.get('place'):
+        pl_ = c['place']
+        pl_ = re.sub(r',\s*AO$', ', Atlantic Ocean', pl_); pl_ = re.sub(r',\s*PO$', ', Pacific Ocean', pl_); pl_ = re.sub(r',\s*GM$', ', Gulf of Mexico', pl_)
+        if re.search(r',\s*CB$', pl_): pl_ = re.sub(r',\s*CB$', '', pl_) + (', US Virgin Islands' if re.search(r'thomas|croix|john|charlotte', pl_, re.I) else '')
+        if re.search(r',\s*OF$', pl_): pl_ = re.sub(r',\s*OF$', '', pl_)
+        c['place'] = pl_
+    if c.get('phase') in ('unknown', 'other', ''): c['phase'] = None
+    if c.get('lesson') and re.search(r'(report|investigation|ATSB|NTSB|AAIB|BEA)\b[^.]{0,80}\b(could not|states no|does not state|no findings|not determine)|so the general point|pilots should look to', c['lesson'], re.I): c['lesson'] = None
+    if c.get('cc') in EU and c['sector'] != 'c':
+        for k_ in ('summary', 'pc', 'lesson', 'headline'):
+            if c.get(k_):
+                c[k_] = re.sub(r'\b([Aa]n? )?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]year[- ]old ', lambda m: (m.group(1)[0] + ' ') if m.group(1) else '', c[k_])
+                c[k_] = re.sub(r',? (who had|with|having|had) (about |around |some |only |nearly |almost |over |just )?[\d,.]{2,}\+? (total )?(flight |flying )?hours( of (total )?(flying|flight)( time| experience)?| in total| total)?(?= |,|\.)', '', c[k_])
+    for k_ in ('pc', 'summary', 'lesson', 'headline'):
+        v_ = c.get(k_)
+        if v_:
+            v_ = re.sub(r'\b([Aa])n (?=(?!hour|honest|heir|honou)[bcdfghjklmnpqrstvwxyz][a-z])', r'\1 ', v_)
+            c[k_] = v_[0].upper() + v_[1:]
+    if c['src'] == 'AU' and not c.get('pc') and c.get('lesson') and re.search(r'\bGPS\b|memory|final report|consult|published no findings|assist|download|recorder', c['lesson']): c['lesson'] = None
 NUMW = {'two': 2, 'both': 2, 'three': 3, 'four': 4, 'five': 5}
 for c in cases:
     if c.get('injury') == 'fatal' and c.get('fat') == 0:

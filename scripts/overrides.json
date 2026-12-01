@@ -1766,5 +1766,380 @@
  },
  "dach-c52fe545-8a8": {
   "lesson": "Even when no technical or operational cause can be found, a nose gear that folds on landing shows why gear legs and their locks deserve close attention at every inspection."
+ },
+ "us-CHI07LA078": {
+  "cause": "weather"
+ },
+ "us-MIA03LA067": {
+  "cause": "weather"
+ },
+ "us-CHI98LA269": {
+  "cause": "weather"
+ },
+ "us-DCA25LA044": {
+  "cause": "weather",
+  "place": "Tokyo, Japan"
+ },
+ "us-DCA25LA173": {
+  "cause": "weather",
+  "place": "Claveria, Philippines"
+ },
+ "us-DCA12CA062": {
+  "cause": "weather"
+ },
+ "us-CHI91LA115": {
+  "cause": "weather"
+ },
+ "us-DCA23LA445": {
+  "cause": "weather"
+ },
+ "us-ATL95LA062": {
+  "cause": "weather"
+ },
+ "us-DCA23LA252": {
+  "cause": "weather",
+  "place": "Atlantic Ocean"
+ },
+ "us-LAX05LA105": {
+  "cause": "weather"
+ },
+ "us-DCA19CA075": {
+  "cause": "weather",
+  "place": "Bluefields, Nicaragua"
+ },
+ "us-ERA16LA250": {
+  "cause": null
+ },
+ "fr-17b0e61f214d": {
+  "cause": null
+ },
+ "us-ERA13LA119": {
+  "cause": null
+ },
+ "us-ERA22FA223": {
+  "cause": null
+ },
+ "us-CEN09CA373": {
+  "cause": null
+ },
+ "fr-fba602b43865": {
+  "cause": null
+ },
+ "us-WPR24LA082": {
+  "cause": null
+ },
+ "au-ae-2020-008": {
+  "cause": null,
+  "lesson": "Plan routes over rugged terrain with enough height to clear ridges and to glide clear if the engine or the weather turns against you."
+ },
+ "us-CEN11FA285": {
+  "cause": null
+ },
+ "us-ERA15FA204": {
+  "cause": null
+ },
+ "us-ERA09FA526": {
+  "cause": "systems_failure"
+ },
+ "us-WPR10LA381": {
+  "cause": "pilot_decision"
+ },
+ "us-CEN09LA107": {
+  "place": "Palestine, TX"
+ },
+ "us-ERA21FA130": {
+  "place": "St Thomas, US Virgin Islands"
+ },
+ "us-ERA14FA182": {
+  "headline": "Van's RV-7 stalls while circling actors for film footage in Summerfield, Florida"
+ },
+ "us-CEN12CA206": {
+  "headline": "Van's RV-4 flips over while landing with a gusting tailwind at Calhan in Colorado"
+ },
+ "us-CEN18LA102": {
+  "headline": "Thorp T-18 groundloops and noses over on landing roll at Longmont, Colorado"
+ },
+ "us-WPR13LA307": {
+  "headline": "Van's RV-4 lands long with a tailwind and ends up in a ravine at Hurricane, Utah"
+ },
+ "us-CEN11LA316": {
+  "headline": "Dominator gyroplane strikes a telephone line after takeoff in Nebraska"
+ },
+ "au-ae-2022-005": {
+  "lesson": "Gliders and ultralights are small and hard to see, so keep a constant lookout and use radio calls and traffic devices near busy soaring areas."
+ },
+ "au-ae-2011-078": {
+  "lesson": "Low flying over water leaves little margin to recover from a loss of control, so keep a safe height except when landing."
+ },
+ "us-OPS11IA401": {
+  "aircraft": "Boeing 737-800"
+ },
+ "us-OPS11IA673": {
+  "pc": "The Gulfport control tower local controller cleared two aircraft for takeoff from runways with intersecting departure flight paths without ensuring the first aircraft had passed the flight path intersection prior to clearing the second aircraft for takeoff.",
+  "cause": "midair"
+ },
+ "us-DCA05MA083": {
+  "cause": "weather"
+ },
+ "us-DCA24LA135": {
+  "cause": "weather"
+ },
+ "us-WPR11LA149": {
+  "cause": "weather"
+ },
+ "us-MIA04LA134": {
+  "cause": "weather"
+ },
+ "us-CHI97LA292": {
+  "cause": "weather"
+ },
+ "us-CEN10CA480": {
+  "cause": "weather"
+ },
+ "us-WPR12CA035": {
+  "cause": "weather"
+ },
+ "us-CEN09CA358": {
+  "cause": "weather"
+ },
+ "us-DCA12FA046": {
+  "pc": "An encounter with convective turbulence that resulted in injury to a passenger who was not seated when the seatbelt sign was illuminated.",
+  "cause": "weather"
+ },
+ "us-DCA15CA035": {
+  "pc": "An inadvertent encounter with clear air turbulence while the flight attendants were returning to their seats.",
+  "cause": "weather"
+ },
+ "us-CHI00LA268": {
+  "pc": "The unexpected turbulence encountered by the airplane.",
+  "cause": "weather"
+ },
+ "us-LAX96LA090": {
+  "pc": "The flight attendant's decision to leave her seat in an area of forecast and known moderate turbulence. The turbulence was a related factor.",
+  "cause": "weather"
+ },
+ "us-LAX97LA262": {
+  "pc": "The passenger's failure to recognize and avoid the hazard associated with the rotating tail rotor. The operator/event organizer's lack of ground facilities or support personnel to assist/control passenger access to the helipad was a related factor."
+ },
+ "us-ERA09LA469": {
+  "pc": "The complete loss of thrust due to the second-in-command's (SIC) inadvertent feathering of both propellers during a high-speed, low-altitude approach. Contributing to the accident was the pilot-in-command's inadequate monitoring of the SIC's performance."
+ },
+ "uk-61119ddfc5f3": {
+  "_delete": true
+ },
+ "uk-f8e795b960b8": {
+  "_delete": true
+ },
+ "uk-8e3eda86e613": {
+  "_delete": true
+ },
+ "us-CEN12LA362": {
+  "summary": "A pilot tried to land on a grass strip with a tailwind near Mt. Vernon, Missouri. The airplane overshot the approach end by about 1,000 feet before touchdown and could not stop before hitting trees past the end, and he was seriously injured. The pilot had no valid medical certificate and his last logged flight was about 8 years earlier. The NTSB found the cause was his decision to continue the landing after touching down beyond the touchdown point, with his lack of recent flight experience contributing."
+ },
+ "us-CEN22LA012": {
+  "summary": "A pilot leveled a Stinson 108 after a descent and applied power, and the engine lost power on and off before quitting completely. About 10 minutes earlier he had switched from the right fuel tank to the left, which held about 13 gallons. During the forced landing the airplane hit a tree and the pilot was seriously injured. The NTSB could not determine why the engine lost power, as the examination found a worn piston and cylinder but nothing that would prevent normal operation."
+ },
+ "uk-4e2f90afa759": {
+  "summary": "A pilot was alone on a ferry flight taking the twin engine aircraft from Newcastle towards Iceland on the way to the United States. He declined a climb to his planned level and cruised at about 14,000 feet in forecast icing conditions, where ice built up on the airframe and probably in the engine air intakes, steadily reducing speed and climb performance. When he tried to climb out of the icing he lost control in a turning descent, and with only partial power restored the aircraft crashed at the edge of a forest in a glen near Fortingall in poor weather and fading light, killing the pilot. The AAIB concluded that airframe icing combined with an uneven loss of engine power, possibly worsened by a torn diaphragm in the right engine's fuel pump, most likely caused the loss of control."
+ },
+ "us-ERA22FA261": {
+  "pc": "Maintenance personnel’s failure to follow the avionics installation guidance for the oil pressure sensor, which resulted in the high-cycle fatigue failure of an oil line, oil starvation, and the subsequent loss of engine power. Contributing to the accident was the pilot’s failure to perform an adequate preflight inspection of the airplane."
+ },
+ "uk-cfd36dccb648": {
+  "pc": "The approach was described as unstable, and the aircraft bounced on landing and probably stalled before striking the ground. Given the pilot's advanced age and his recognition that he would likely have to stop flying soon, it is possible that some age-related deterioration in human performance was a factor in this accident."
+ },
+ "us-WPR10FA056": {
+  "cause": "systems_failure"
+ },
+ "us-CEN16FA169": {
+  "lesson": "Keep a safe height above wooded terrain and land early if a flight stops going to plan."
+ },
+ "uk-50ae054ae9e4": {
+  "cause": "midair"
+ },
+ "fr-216a20289db0": {
+  "summary": "The pilot took off alone from Beauvais for a local flight and flew to a hamlet near Longchamps, where he performed aerobatic figures at very low height over houses. Coming out of a loop, the aircraft was heading toward a low-voltage power line about seven metres high, and after climbing slightly over a roof and the line it descended into a field, struck the ground and caught fire, killing the pilot. The BEA found no technical fault and concluded that an abrupt avoidance manoeuvre probably caused a stall, meaning the wing lost lift because it met the air at too steep an angle, although physical incapacitation of the pilot from high g forces in a very tight loop could not be excluded. The pilot had extensive aerobatic experience on other Yak aircraft but little on the Yak 54, for which he held no type rating and which other pilots described as more demanding."
+ },
+ "us-ATL99LA049": {
+  "cause": "weather"
+ },
+ "us-DCA19CA213": {
+  "cause": "weather"
+ },
+ "us-MIA90LA152": {
+  "cause": "weather"
+ },
+ "us-DCA19CA206": {
+  "cause": "weather"
+ },
+ "us-DCA24LA130": {
+  "cause": "weather"
+ },
+ "us-DCA10FA012": {
+  "cause": "weather"
+ },
+ "us-CHI02LA043": {
+  "cause": "weather"
+ },
+ "us-DCA24LA254": {
+  "cause": "weather"
+ },
+ "uk-d72e794ef3ca": {
+  "cause": "weather"
+ },
+ "uk-8125bcdbf4d6": {
+  "cause": "weather"
+ },
+ "us-DCA16CA030": {
+  "cause": "weather"
+ },
+ "us-MIA94LA214": {
+  "cause": "weather"
+ },
+ "us-DCA23LA305": {
+  "cause": "weather"
+ },
+ "us-ERA09LA224": {
+  "cause": "weather"
+ },
+ "us-DCA17CA042": {
+  "cause": "weather"
+ },
+ "us-DCA11CA116": {
+  "cause": "weather"
+ },
+ "uk-ae90f95b2d35": {
+  "cause": "weather"
+ },
+ "uk-cbfecba4b03c": {
+  "cause": "weather"
+ },
+ "us-ERA10CA462": {
+  "cause": "weather"
+ },
+ "us-DCA25LA084": {
+  "cause": "engine_failure",
+  "phase": "takeoff"
+ },
+ "us-ERA24LA011": {
+  "cause": "engine_failure"
+ },
+ "us-CEN16LA353": {
+  "cause": "engine_failure"
+ },
+ "us-CEN23LA268": {
+  "cause": "engine_failure"
+ },
+ "us-WPR11LA291": {
+  "cause": "engine_failure"
+ },
+ "uk-01e27892fe6c": {
+  "cause": "systems_failure",
+  "place": "Phoenix Sky Harbor Airport, Arizona, USA"
+ },
+ "fr-f71abb32f50c": {
+  "cause": "systems_failure"
+ },
+ "us-DCA11WA048": {
+  "cause": "collision_with_object"
+ },
+ "fr-d91e04b97b50": {
+  "cause": "midair"
+ },
+ "uk-ea4f54f11d17": {
+  "cause": "midair"
+ },
+ "fr-9e057a0292a5": {
+  "cause": null
+ },
+ "us-CEN11LA350": {
+  "cause": null
+ },
+ "us-WPR10LA220": {
+  "cause": null
+ },
+ "us-NYC92LA028": {
+  "cause": null
+ },
+ "us-DCA15CA145": {
+  "cause": null
+ },
+ "uk-8e4d44261636": {
+  "cause": null
+ },
+ "us-CEN19FA221": {
+  "cause": null
+ },
+ "us-CEN14FA286": {
+  "cause": null,
+  "lesson": "When a helicopter begins an unexpected yaw on approach to an offshore platform, recognize it early and respond right away."
+ },
+ "uk-de72e38ab85e": {
+  "cause": null
+ },
+ "us-CEN21LA325": {
+  "cause": null
+ },
+ "au-ao-2022-068": {
+  "cause": null
+ },
+ "us-ERA09LA369": {
+  "cause": null,
+  "lesson": "A spin at low height in a weight shift aircraft leaves no room for recovery, so keep a generous height margin when manoeuvring."
+ },
+ "uk-b13bfbb39d22": {
+  "cause": null
+ },
+ "us-WPR16LA003": {
+  "cause": null
+ },
+ "uk-dcb4dbde68c4": {
+  "cause": null
+ },
+ "uk-0ee1c4e790a2": {
+  "cause": null
+ },
+ "us-CEN11CA057": {
+  "cause": null
+ },
+ "us-ERA09LA529": {
+  "cause": null
+ },
+ "au-ae-2015-027": {
+  "cause": null,
+  "lesson": null
+ },
+ "au-ae-2014-132": {
+  "cause": null,
+  "lesson": null
+ },
+ "au-ae-2012-163": {
+  "cause": null,
+  "lesson": null
+ },
+ "au-ae-2008-061": {
+  "cause": null,
+  "lesson": null
+ },
+ "au-ae-2015-075": {
+  "cause": null
+ },
+ "uk-08e4997eb4c7": {
+  "cause": null
+ },
+ "uk-a43dda8f78c8": {
+  "summary": "A student pilot, a retired professional pilot who had flown large jets but had little experience on autogyros (small rotorcraft whose rotor spins freely in the airflow), was flying his first solo circuits at Little Rissington. On the second circuit he flew past the point on the base leg where he would normally start descending, and after the instructor radioed him the autogyro turned, pitched steeply nose down and tumbled to the ground, killing the pilot. The AAIB found no defect in the aircraft and noted that the propeller had struck the rotor before impact, while the steep nose down pitch and tumbling matched a power push over, where the rotor loses load and the aircraft pitches forward uncontrollably. Possible factors included a heart rhythm condition, turbulence, or an instinctive but wrong control input from his experience on other aircraft types, but the reason for the loss of control could not be determined."
+ },
+ "fr-7dfe2dd883ca": {
+  "summary": "A private pilot took off in a four-seat Robin DR400 with a 120 hp engine to give three passengers he had never met a pleasure flight over the Bassin d'Arcachon, offered as a donation to a charity association. The aeroplane was about 50 kg over its maximum weight and its centre of gravity was too far back. During takeoff the pilot turned to speak to a passenger and held a steep nose-up attitude, which kept the aircraft slow and on the backside of the power curve, a state where the engine cannot supply enough power to accelerate or climb. Investigators concluded the aircraft probably stalled at low height, struck a tree and crashed in woods near the airport, killing the pilot and his three passengers, a father and his two young daughters."
+ },
+ "uk-8aa31e1c216b": {
+  "summary": "A privately flown Piper Cherokee Arrow left Thruxton for a one hour local flight with the pilot and three passengers on board. After about half an hour of normal flight at around 4,200 feet in clear air, the aircraft left straight and level flight and within about five seconds the outer part of its left wing broke away, after which witnesses saw it rolling and pitching as it fell into woods near Warren Farm. All four people on board died. The AAIB found no defect, turbulence or reason to manoeuvre suddenly, and concluded that rapid, unusual and probably unintended control movements in pitch and roll overloaded the wing even though the aircraft was flying at or below its manoeuvring speed, which is the highest speed at which a single full control input is designed to be safe."
+ },
+ "us-CEN13FA081": {
+  "headline": "Ercoupe 415-C strikes power lines after the pilot is incapacitated near Blair, Nebraska"
+ },
+ "us-ANC21LA004": {
+  "lesson": "A gyroplane can be lost very quickly at low height, so keep enough altitude on personal flights to handle an upset or an engine problem."
  }
 }
