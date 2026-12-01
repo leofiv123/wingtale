@@ -770,9 +770,9 @@ function renderYou() {
   const gp = document.getElementById('getplus'); if (gp) gp.onclick = () => openPaywall()
 }
 /* ---------- Wingtale Plus ---------- */
-// Public RevenueCat SDK keys. While PLUS_LIVE is false every full story is free and no paywall is shown.
-const RC_KEY: Record<string, string> = { android: '', ios: '' }
-const PLUS_LIVE = false
+// Public RevenueCat SDK keys, made to ship inside the app. With PLUS_LIVE false every full story is free and no paywall is shown.
+const RC_KEY: Record<string, string> = { android: 'goog_jYqYxKJAAQiDDvUrrGPgOekEfHk', ios: 'appl_MiRLnupPLksfvuYnQBYJqPrsqqL' }
+const PLUS_LIVE = true
 const plusOn = PLUS_LIVE && Capacitor.isNativePlatform() && !!RC_KEY[Capacitor.getPlatform()]
 let plus = load('wt-plus', false)
 const FREE_STORIES = new Set(['fr-cc93d9f1bdd6', 'w-cf0fd1cb8d32', 'w-6f2a734c5504'])
