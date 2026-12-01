@@ -735,7 +735,8 @@ const DOCS: Record<string, [string, string]> = {
     <p>Mistakes can still happen, so the official report always has the final word. Every case links to it where it is public. Cases without a public report are marked and carry only the basic facts.</p>
     <p>For private flights in Europe we leave out registrations, ages and flying hours, so that no private person can be identified.</p>
     <p>If something is wrong, use Report a problem at the end of the case. We read every message.</p>`],
-  terms: ['Terms of use', `<p>Wingtale is a free learning tool about aviation safety. It is published by Fivian Digital, Leon Fivian, Switzerland.</p>
+  terms: ['Terms of use', `<p>Wingtale is a learning tool about aviation safety. The map and all cases are free. It is published by Fivian Digital, Leon Fivian, Switzerland.</p>
+    <p>Wingtale Plus unlocks the long stories. You can buy it as a monthly or yearly subscription or as a one time purchase. The price is shown before you buy and is charged by Google Play or the Apple App Store. Subscriptions renew automatically for the same period until you cancel, at the latest 24 hours before the current period ends. You cancel in your store account settings. Refunds follow the rules of the store you bought from.</p>
     <p>The content is general information. It does not replace flight training, aircraft manuals, official publications or the investigation reports themselves, and it must not be used to plan or carry out a flight.</p>
     <p>We take care to get the facts right, but we cannot guarantee that every case is complete, current and free of errors. To the extent the law allows, we accept no liability for damage that results from using the app.</p>
     <p>Wingtale is not connected to any investigation authority, airline or manufacturer. Names and marks belong to their owners.</p>
