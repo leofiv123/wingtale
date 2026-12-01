@@ -24,6 +24,7 @@ import * as maplibregl from 'maplibre-gl'
 import { App } from '@capacitor/app'
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { Haptics, ImpactStyle } from '@capacitor/haptics'
+import { Purchases } from '@revenuecat/purchases-capacitor'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 maplibregl.setWorkerUrl(workerUrl)
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -571,7 +572,9 @@ async function renderCase(id: string) {
   document.getElementById('sv')!.onclick = toggleSave; document.getElementById('sv2')!.onclick = toggleSave
   document.getElementById('fbopen')!.onclick = () => openFeedback(id, c.headline)
   const lb = document.getElementById('longbtn')
+  if (lb && !canRead(id)) lb.innerHTML = 'Read the full story <span class="pluspill">Plus</span>'
   if (lb) lb.onclick = async () => {
+    if (!canRead(id)) { openPaywall(); return }
     lb.textContent = 'Loading the story'
     try {
       const L = await (await fetch(`${BASE}data/long/${encodeURIComponent(id)}.json`)).json()
@@ -751,6 +754,7 @@ function renderYou() {
     <h2 class="lh">Saved</h2>
     ${ids.length ? ids.map(i => itemHtml(byId.get(i)!)).join('')
       : `<div class="panel empty2"><b>Nothing saved yet</b><span class="sub">Open a case and tap Save to keep it here.</span><a class="cta" href="#">Open the map</a></div>`}
+    ${PLUS_LIVE ? `<h2 class="lh">Wingtale Plus</h2><div class="panel empty2"><b>${plus ? 'You have Wingtale Plus' : 'Read every full story'}</b><span class="sub">${plus ? 'Thank you for supporting Wingtale. Every full story is open.' : 'The map and every case are free. Plus opens all full stories.'}</span>${plus ? '' : '<button class="cta" id="getplus">See Wingtale Plus</button>'}</div>` : ''}
     <h2 class="lh">Appearance</h2>
     <div class="setrow"><span>Theme</span><div class="seg light" role="group" aria-label="Theme"><button id="thL" class="${dark ? '' : 'on'}">Light</button><button id="thD" class="${dark ? 'on' : ''}">Dark</button></div></div>
     ${Capacitor.isNativePlatform() ? `<div class="setrow"><span>Vibration on tap</span><div class="seg light" role="group" aria-label="Vibration"><button id="hpOn" class="${hap ? 'on' : ''}">On</button><button id="hpOff" class="${hap ? '' : 'on'}">Off</button></div></div>` : ''}
@@ -763,6 +767,56 @@ function renderYou() {
   if (on && off) { on.onclick = () => { store('wt-haptic', true); renderYou(); buzz(true) }; off.onclick = () => { store('wt-haptic', false); renderYou() } }
   document.querySelectorAll<HTMLButtonElement>('#youview [data-doc]').forEach(b => b.onclick = () => openDoc(b.dataset.doc!))
   document.getElementById('reonb')!.onclick = () => onboarding()
+  const gp = document.getElementById('getplus'); if (gp) gp.onclick = () => openPaywall()
+}
+/* ---------- Wingtale Plus ---------- */
+// Public RevenueCat SDK keys. While PLUS_LIVE is false every full story is free and no paywall is shown.
+const RC_KEY: Record<string, string> = { android: '', ios: '' }
+const PLUS_LIVE = false
+const plusOn = PLUS_LIVE && Capacitor.isNativePlatform() && !!RC_KEY[Capacitor.getPlatform()]
+let plus = load('wt-plus', false)
+const FREE_STORIES = new Set(['fr-cc93d9f1bdd6', 'w-cf0fd1cb8d32', 'w-6f2a734c5504'])
+function storyOfDay(): Row | null { const st = rows.filter(r => r[I.long] && r[I.img]); return st.length ? st[Math.floor(Date.now() / 864e5) % st.length] : null }
+const canRead = (id: string) => !PLUS_LIVE || plus || FREE_STORIES.has(id) || storyOfDay()?.[I.id] === id
+function setPlus(v: boolean) { if (v === plus) return; plus = v; store('wt-plus', v); const sv = document.getElementById('storiesview'); if (sv) sv.dataset.k = ''; route() }
+async function initPlus() {
+  if (!plusOn) return
+  try {
+    await Purchases.configure({ apiKey: RC_KEY[Capacitor.getPlatform()] })
+    const { customerInfo } = await Purchases.getCustomerInfo()
+    setPlus(Object.keys(customerInfo.entitlements.active).length > 0)
+    await Purchases.addCustomerInfoUpdateListener(ci => setPlus(Object.keys(ci.entitlements.active).length > 0))
+  } catch { /* keep the cached state when the store cannot be reached */ }
+}
+async function openPaywall() {
+  const sh = document.getElementById('sheet')!
+  const frame = (body: string) => { sh.innerHTML = `<div class="sheet-in pw"><div class="head"><span class="kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
+    <h2 class="pwh">Read the whole story behind the big accidents</h2>
+    <ul class="pwl"><li>${rows.filter(r => r[I.long]).length} full stories with timeline, key findings and safety recommendations</li><li>New stories with every update</li><li>The map and every case stay free for everyone</li></ul>${body}</div>`
+    sh.classList.remove('hidden'); document.getElementById('pwx')!.onclick = () => sh.classList.add('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') } }
+  if (!plusOn) { frame('<p class="sub" style="margin-top:16px">Wingtale Plus is available in the Wingtale app for Android and iPhone.</p>'); return }
+  frame('<p class="sub" style="margin-top:16px">Loading prices</p>')
+  let pkgs: any[] = []
+  try { const o = await Purchases.getOfferings(); pkgs = o.current?.availablePackages || [] } catch { /* handled below */ }
+  if (!pkgs.length) { frame('<p class="sub" style="margin-top:16px">The store could not be reached. Check your connection and try again.</p>'); return }
+  let sel = pkgs.findIndex(p => p.packageType === 'ANNUAL'); if (sel < 0) sel = 0
+  const per = (p: any) => ({ ANNUAL: 'per year', MONTHLY: 'per month', LIFETIME: 'once, yours for good', WEEKLY: 'per week' } as Record<string, string>)[p.packageType] || ''
+  const name = (p: any) => ({ ANNUAL: 'Yearly', MONTHLY: 'Monthly', LIFETIME: 'Lifetime', WEEKLY: 'Weekly' } as Record<string, string>)[p.packageType] || p.product.title
+  const draw = (msg = '') => {
+    frame(`<div class="pwo">${pkgs.map((p, i) => `<button class="oopt${i === sel ? ' on' : ''}" data-i="${i}"><span class="omark">${i === sel ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : ''}</span><span style="flex:1"><b>${esc(name(p))}</b><span class="sub">${esc(per(p))}</span></span><b>${esc(p.product.priceString)}</b></button>`).join('')}</div>
+      ${msg ? `<p class="killed" style="margin:12px 0 0">${esc(msg)}</p>` : ''}
+      <div class="sheet-foot"><button class="cta" id="pwbuy">Start Plus</button></div>
+      <p class="sub pwf">${pkgs[sel].packageType === 'LIFETIME' ? 'One payment, no subscription.' : 'Renews automatically until you cancel in your store account.'} <button class="textlink" id="pwres">Restore purchases</button> · <button class="textlink" id="pwterms">Terms</button> · <a class="textlink" href="./privacy.html" target="_blank" rel="noopener">Privacy</a></p>`)
+    sh.querySelectorAll<HTMLButtonElement>('.pwo .oopt').forEach(b => b.onclick = () => { sel = +b.dataset.i!; draw() })
+    document.getElementById('pwbuy')!.onclick = async () => {
+      const b = document.getElementById('pwbuy') as HTMLButtonElement; b.disabled = true; b.textContent = 'Opening the store'
+      try { const r = await Purchases.purchasePackage({ aPackage: pkgs[sel] }); if (Object.keys(r.customerInfo.entitlements.active).length) { sh.classList.add('hidden'); setPlus(true); hint('Welcome to Wingtale Plus. Every full story is open now.', 6000); buzz(true) } else draw('The purchase did not complete.') }
+      catch (e: any) { draw(e?.userCancelled || /cancel/i.test(String(e?.message)) ? '' : 'The purchase did not complete. You were not charged.') }
+    }
+    document.getElementById('pwres')!.onclick = async () => { try { const r = await Purchases.restorePurchases(); if (Object.keys(r.customerInfo.entitlements.active).length) { sh.classList.add('hidden'); setPlus(true); hint('Your purchase is restored.') } else draw('No earlier purchase was found for this store account.') } catch { draw('Restoring did not work. Try again later.') } }
+    document.getElementById('pwterms')!.onclick = () => openDoc('terms')
+  }
+  draw()
 }
 /* ---------- first launch ---------- */
 function onboarding() {
@@ -782,8 +836,8 @@ function onboarding() {
       ${[['c', 'Airline accidents', 'The big cases from 1990 until today'], ['all', 'I fly small aircraft', 'Light aircraft, gliders and helicopters included']].map(([k, t, d]) => `<button class="oopt${pick === k ? ' on' : ''}" data-k="${k}"><span class="omark">${pick === k ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : ''}</span><span><b>${t}</b><span class="sub">${d}</span></span></button>`).join('')}</div>
       <div class="ofoot"><button class="cta" id="onext">Continue${arrow}</button></div></div>`
     if (step === 2) el.innerHTML = `<div class="oin"><div class="otop"><button class="circ" id="oback" aria-label="Back">${ic('back')}</button>${prog}</div>
-      <div class="otxt"><h1>Free, and still growing</h1><p>Everything in Wingtale is free right now.</p>
-      <ul class="olist"><li><b>289 full stories</b><span class="sub">The best known accidents from start to finish, with timeline and findings</span></li><li><b>New cases all the time</b><span class="sub">Fresh reports and older accidents are added with every update</span></li><li><b>Wingtale Plus comes later</b><span class="sub">More full stories for readers who want to go deeper. The map and the cases stay free</span></li></ul></div>
+      <div class="otxt"><h1>${PLUS_LIVE ? 'Free to explore' : 'Free, and still growing'}</h1><p>${PLUS_LIVE ? 'The map, the search and every case are free, for good.' : 'Everything in Wingtale is free right now.'}</p>
+      <ul class="olist"><li><b>289 full stories</b><span class="sub">The best known accidents from start to finish, with timeline and findings</span></li><li><b>New cases all the time</b><span class="sub">Fresh reports and older accidents are added with every update</span></li><li><b>${PLUS_LIVE ? 'Wingtale Plus for readers who want more' : 'Wingtale Plus comes later'}</b><span class="sub">${PLUS_LIVE ? 'Plus opens every full story. Three of them and the story of the day are always free' : 'More full stories for readers who want to go deeper. The map and the cases stay free'}</span></li></ul></div>
       <div class="ofoot"><button class="cta" id="onext">Open the map${arrow}</button></div></div>`
     const nx = document.getElementById('onext')!; nx.onclick = () => { buzz(); if (step === 2) done(); else { step++; draw() } }
     const bk = document.getElementById('oback'); if (bk) bk.onclick = () => { step--; draw() }
@@ -857,3 +911,4 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
 }
 loadIndex()
 route()
+initPlus()

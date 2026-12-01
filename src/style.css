@@ -453,3 +453,11 @@ body.searching .legend-row, body.searching .side, body.searching #lgCount, body.
 .dark .lesson p, .dark .case p { color: var(--ink); }
 .dark .legend-f .sw.d { border-top-color: rgba(255,255,255,.4); }
 .dark .rgal img { background: #fff; }
+/* plus */
+.pluspill { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 6px; background: #D14200; color: #fff; font-size: 12px; font-weight: 700; }
+.pw .head { align-items: center; }
+.pwh { margin: 4px 0 0 !important; font: 600 28px/1.12 var(--display) !important; letter-spacing: -0.02em; text-wrap: balance; }
+.pwl { margin: 14px 0 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; line-height: 1.45; }
+.pwo { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.pwf { margin: 4px 0 0; font-size: 13px; line-height: 1.6; }
+.pwf .textlink { padding: 0; font-size: 13px; }

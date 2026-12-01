@@ -20,6 +20,7 @@
     "@fontsource/inter-tight": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/source-serif-4": "^5.3.1",
+    "@revenuecat/purchases-capacitor": "^15.0.0",
     "maplibre-gl": "^6.20.0"
   },
   "devDependencies": {
