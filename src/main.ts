@@ -23,6 +23,7 @@ import '@fontsource/source-serif-4/latin-ext-600.css'
 import * as maplibregl from 'maplibre-gl'
 import { App } from '@capacitor/app'
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Haptics, ImpactStyle } from '@capacitor/haptics'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 maplibregl.setWorkerUrl(workerUrl)
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -56,7 +57,9 @@ const oldUser = (() => { try {
   localStorage.setItem('wt-seen', '1'); return old
 } catch { return false } })()
 const saved = new Set<string>(load('wt-saved', []))
-let dark = load('wt-dark', true)
+let dark = load<string>('wt-theme', 'light') === 'dark'
+let globe = load('wt-globe', false)
+const buzz = (strong = false) => { if (!load('wt-haptic', true) || !Capacitor.isNativePlatform()) return; Haptics.impact({ style: strong ? ImpactStyle.Medium : ImpactStyle.Light }).catch(() => {}) }
 function load<T>(k: string, d: T): T { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }
 function store(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* private mode */ } }
 
@@ -64,12 +67,12 @@ const app = document.getElementById('app')!
 app.innerHTML = `
 <div id="mapview"><div id="map" role="application" aria-label="Map of aviation accidents"></div>
   <div class="topbar">
-    <div class="row nowrap"><button class="search" id="openSearch">${ic('search')}<span>Search flight, aircraft, place</span></button></div>
-    <div class="row nowrap"><div class="seg" role="group" aria-label="Which flights"><button id="tAir">Airlines</button><button id="tAll">All flights</button></div><button class="fpill" data-filter aria-label="Filter">${ic('filter', 18)}<span>Filter</span><span class="badge hidden"></span></button></div>
+    <div class="row nowrap"><label class="search" id="msearch">${ic('search')}<input id="mq" type="search" placeholder="Search flight, aircraft, place" aria-label="Search cases" autocomplete="off" enterkeyhint="search"><button class="mqx hidden" id="mqx" type="button" aria-label="Clear search">${ic('close', 18)}</button></label><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
+    <div class="mres hidden" id="mres"></div>
     <div class="legend-row" id="legend" role="group" aria-label="Colour by what went wrong"></div>
-    <span class="count" id="lgCount"></span>
+    <span class="count hidden" id="lgCount"></span>
   </div>
-  <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="bproj" aria-label="Switch map view">2D</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
+  <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
   <div class="timebar hidden" id="timebar"><button class="circ" id="tplay" aria-label="Play">▶</button><input type="range" id="trange" min="1990" max="2026" step="1" value="2026" aria-label="Year"><span id="tyear">2026</span><button class="circ" id="tclose" aria-label="Close timeline">${ic('close', 18)}</button></div>
   <a class="peek hidden" id="peek"></a>
   <div class="hint hidden" id="hint" role="status"></div>
@@ -84,7 +87,7 @@ app.innerHTML = `
 
 /* ---------- map ---------- */
 const STYLE = (d: boolean) => `https://tiles.openfreemap.org/styles/${d ? 'dark' : 'positron'}`
-const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [0, 30] : [8.2, 46.8], zoom: dark ? Math.max(0.9, Math.log2(Math.min(innerWidth, innerHeight) / 512) + 1.3) : 4.5, attributionControl: false })
+const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: globe ? [0, 30] : [8.2, 46.8], zoom: globe ? Math.max(0.9, Math.log2(Math.min(innerWidth, innerHeight) / 512) + 1.3) : 4.2, attributionControl: false })
 
 let selected: string | null = null
 
@@ -93,7 +96,7 @@ function geo() {
 }
 function refreshMap() { (map.getSource('cases') as maplibregl.GeoJSONSource | undefined)?.setData(geo() as any) }
 function decorate() {
-  if (dark) map.setProjection({ type: 'globe' }); else map.setProjection({ type: 'mercator' })
+  if (globe) map.setProjection({ type: 'globe' }); else map.setProjection({ type: 'mercator' })
   for (const l of map.getStyle().layers) {
     if (!dark && l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#F7F3EA')
     if (!dark && /water/.test(l.id) && l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', '#E3E1D8')
@@ -116,6 +119,7 @@ map.on('style.load', () => { styleOk = true; decorate() })
 map.on('error', e => { if (!styleOk && !(map as any)._wtFallback) { (map as any)._wtFallback = true; map.setStyle(FALLBACK(dark)); hint('The map needs internet. Cases, search and stories work offline.', 7000) } else if (!styleOk) console.warn(e) })
 map.on('idle', () => { if (rows.length && !map.getLayer('pins')) decorate() })
 map.on('click', e => {
+  closeMres(); (document.getElementById('mq') as HTMLInputElement).blur()
   if (!map.getLayer('pins')) return
   const p = e.point, R = 20
   const box: [maplibregl.PointLike, maplibregl.PointLike] = [[p.x - R, p.y - R], [p.x + R, p.y + R]]
@@ -126,18 +130,22 @@ map.on('click', e => {
   pickMany(uniq.map(h => rows[h.i]), e.lngLat)
 })
 
-function setMode(d: boolean, restyle = true) {
-  dark = d; store('wt-dark', d)
+function setTheme(d: boolean) {
+  dark = d; store('wt-theme', d ? 'dark' : 'light')
   document.body.classList.toggle('dark', d)
-  document.getElementById('bproj')!.textContent = d ? '2D' : '3D'
-  if (restyle) { styleOk = false; (map as any)._wtFallback = false; map.setStyle(STYLE(d)) }
+  if (meta) meta.content = d ? '#0E1116' : '#FFFFFF'
+  styleOk = false; (map as any)._wtFallback = false; map.setStyle(STYLE(d))
 }
-document.getElementById('bproj')!.onclick = () => { if (dark) { setMode(false); if (map.getZoom() < 3) map.jumpTo({ center: [8.2, 46.8], zoom: 4.5 }) } else { setMode(true); map.easeTo({ zoom: Math.min(map.getZoom(), 2.5) }) } }
+function setGlobe(g: boolean) {
+  globe = g; store('wt-globe', g)
+  if (map.isStyleLoaded()) map.setProjection({ type: g ? 'globe' : 'mercator' })
+  if (g) map.easeTo({ zoom: Math.min(map.getZoom(), 2.2) }); else if (map.getZoom() < 3) map.jumpTo({ center: [8.2, 46.8], zoom: 4.2 })
+}
 document.getElementById('bloc')!.onclick = () => {
   const b = document.getElementById('bloc')!; b.classList.add('busy')
   navigator.geolocation?.getCurrentPosition(p => {
     b.classList.remove('busy')
-    if (dark) setMode(false)
+    if (globe) setGlobe(false)
     if (filt.sec.size === 1 && filt.sec.has('c')) { setSec([]); hint('Showing all flights near you, light aircraft included') }
     map.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 8 })
   }, err => { b.classList.remove('busy'); hint(err.code === 1 ? 'Location is off. Allow it in your phone settings.' : 'Your location could not be found. Try again outside or later.') }, { enableHighAccuracy: false, maximumAge: 600000, timeout: 10000 })
@@ -158,14 +166,11 @@ function welcomeBack() {
   sh.onclick = e => { if (e.target === sh) closeSheet() }
 }
 function hint(t: string, ms = 4000) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), ms) }
-document.getElementById('tAir')!.onclick = () => setSec(['c'])
-document.getElementById('tAll')!.onclick = () => setSec([])
-document.getElementById('openSearch')!.onclick = () => { if (!rows.length) return; location.hash = 'list'; route(); (document.getElementById('q') as HTMLInputElement)?.focus() }
 
 const byId = new Map<string, Row>()
 function select(id: string, fly = true) {
   const r = byId.get(id); if (!r) return
-  selected = id
+  selected = id; buzz(); pulse()
   const src = map.getSource('sel') as maplibregl.GeoJSONSource | undefined
   if (r[I.lat] != null) {
     src?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [r[I.lng]!, r[I.lat]!] } }] })
@@ -260,13 +265,17 @@ function syncBadges() {
   const n = nActive()
   document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
   const air = filt.sec.size === 1 && filt.sec.has('c')
-  document.getElementById('lgCount')!.innerHTML = `${rows.filter(pass).length.toLocaleString('en')} ${air ? 'airline accidents' : 'accidents'}${n ? ' · filtered' : ''}`
+  const mqi = document.getElementById('mq') as HTMLInputElement | null
+  if (mqi && rows.length) mqi.placeholder = `Search ${rows.filter(pass).length.toLocaleString('en')} ${air ? 'airline accidents' : 'accidents'}`
+  document.getElementById('lgCount')!.classList.toggle('hidden', !tYear)
 }
 function openSheet() {
   const sh = document.getElementById('sheet')!
   const draw = () => {
     const n = rows.filter(pass).length
     sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>Filter</h2><button class="x" id="shx" aria-label="Close">${ic('close')}</button></div>
+      <section><h3>Flights</h3><div class="wrap"><button class="chip${filt.sec.size === 1 && filt.sec.has('c') ? ' on' : ''}" id="fAir">Airlines only</button><button class="chip${!filt.sec.size ? ' on' : ''}" id="fAll">All flights, light aircraft included</button></div></section>
+      <section><h3>Map</h3><div class="wrap"><button class="chip${!globe ? ' on' : ''}" id="fFlat">Flat map</button><button class="chip${globe ? ' on' : ''}" id="fGlobe">Globe</button></div></section>
       ${GROUPS.filter(g => g.key !== 'sec').map(g => `<section><h3>${g.label}</h3><div class="wrap">${g.opts.map(([k, l]) => `<button class="chip${filt[g.key].has(k) ? ' on' : ''}" data-g="${g.key}" data-k="${k}" aria-pressed="${filt[g.key].has(k)}">${l}</button>`).join('')}</div></section>`).join('')}
       <div class="sheet-foot"><button class="more" id="shr">Reset</button><button class="cta" id="sho">Show ${n.toLocaleString('en')} cases</button></div></div>`
     sh.querySelectorAll<HTMLButtonElement>('[data-g]').forEach(b => b.onclick = () => {
@@ -275,6 +284,10 @@ function openSheet() {
     document.getElementById('shr')!.onclick = () => { GROUPS.forEach(g => { if (g.key === 'sec') return; filt[g.key].clear(); store('wt-f-' + g.key, []) }); draw() }
     document.getElementById('sho')!.onclick = closeSheet
     document.getElementById('shx')!.onclick = closeSheet
+    document.getElementById('fAir')!.onclick = () => { filt.sec = new Set(['c']); store('wt-f-sec', ['c']); draw() }
+    document.getElementById('fAll')!.onclick = () => { filt.sec = new Set(); store('wt-f-sec', []); draw() }
+    document.getElementById('fFlat')!.onclick = () => { setGlobe(false); draw() }
+    document.getElementById('fGlobe')!.onclick = () => { setGlobe(true); draw() }
   }
   draw(); sh.classList.remove('hidden')
   sh.onclick = e => { if (e.target === sh) closeSheet() }
@@ -302,20 +315,65 @@ function renderList() {
     document.getElementById('qx')!.onclick = () => { q.value = ''; q.dispatchEvent(new Event('input')); q.focus() }
     syncBadges()
   }
+  const qi = document.getElementById('q') as HTMLInputElement; if (qi.value.trim() !== listState.q) { qi.value = listState.q; document.getElementById('qx')!.classList.toggle('hidden', !qi.value) }
   fill()
 }
-function fill() {
-  const terms = fold(listState.q).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean).map(t => ' ' + t)
+function searchRows(q: string, useFilter: boolean) {
+  const terms = fold(q).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean).map(t => ' ' + t)
   let res: Row[] = [], hidden = 0
   const best: Row[] = [], first: Row[] = []
   for (let k = 0; k < rows.length; k++) {
     const r = rows[k]
     if (!terms.every(t => hay[k].includes(t))) continue
-    if (!pass(r)) { if (terms.length && passExcept(r, 'sec')) hidden++; continue }
+    if (useFilter && !pass(r)) { if (terms.length && passExcept(r, 'sec')) hidden++; continue }
     if (terms.length && terms.every(t => kwh[k].includes(t))) first.push(r); else if (terms.length && terms.every(t => top[k].includes(t))) best.push(r); else res.push(r)
   }
   res = first.concat(best, res)
   if (!terms.length) res.sort((a, b) => (b[I.date] || '').slice(0, 4).localeCompare((a[I.date] || '').slice(0, 4)) || ((a[I.nr] || 0) - (b[I.nr] || 0)))
+  return { res, hidden, terms }
+}
+/* search on the map: results drop down under the field, picking one flies to its dot */
+function closeMres() { document.getElementById('mres')?.classList.add('hidden'); document.body.classList.remove('searching') }
+function drawMres() {
+  const mq = document.getElementById('mq') as HTMLInputElement, box = document.getElementById('mres')!
+  const q = mq.value.trim()
+  document.getElementById('mqx')!.classList.toggle('hidden', !mq.value)
+  if (!q || !rows.length) { closeMres(); return }
+  const { res } = searchRows(q, false)
+  document.body.classList.add('searching'); box.classList.remove('hidden')
+  box.innerHTML = res.length ? res.slice(0, 25).map(r => `<button data-id="${esc(r[I.id])}"><span class="mono">${esc((r[I.date] || '').slice(0, 4))}</span><span><b>${esc(r[I.fn] || r[I.title])}</b><span class="sub">${esc(r[I.fn] ? r[I.title] : placeLine(r))}</span></span></button>`).join('')
+    + (res.length > 25 ? `<button class="mall" id="mall">Show all ${res.length.toLocaleString('en')} matches as a list</button>` : '')
+    : '<p class="sub mnone">No cases match. Wingtale covers airline accidents from 1990 and other flights from 2000.</p>'
+  box.scrollTop = 0
+  box.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(b => b.onclick = () => {
+    const r = byId.get(b.dataset.id!)!; mq.blur(); mq.value = ''; drawMres(); peek(null)
+    if (!pass(r)) { GROUPS.forEach(g => { filt[g.key].clear(); store('wt-f-' + g.key, []) }); refreshMap(); syncBadges(); hint('Filters cleared to show this case') }
+    if (r[I.lat] == null) { location.hash = 'case/' + encodeURIComponent(r[I.id]); return }
+    select(r[I.id])
+  })
+  const all = document.getElementById('mall'); if (all) all.onclick = () => { listState.q = q; listState.shown = 50; mq.value = ''; closeMres(); location.hash = 'list' }
+}
+{ const mq = document.getElementById('mq') as HTMLInputElement
+  mq.oninput = drawMres; mq.onfocus = drawMres
+  mq.onkeydown = e => { if (e.key === 'Enter') mq.blur(); if (e.key === 'Escape') { mq.value = ''; drawMres(); mq.blur() } }
+  document.getElementById('mqx')!.onclick = () => { mq.value = ''; drawMres(); mq.focus() } }
+let pulseRaf = 0
+function pulse() {
+  cancelAnimationFrame(pulseRaf)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const t0 = performance.now()
+  const step = (t: number) => {
+    if (!selected) return
+    if (map.getLayer('sel-ring') && !document.getElementById('mapview')!.classList.contains('hidden')) {
+      const k = ((t - t0) % 1700) / 1700
+      map.setPaintProperty('sel-ring', 'circle-radius', 11 + k * 15); map.setPaintProperty('sel-ring', 'circle-stroke-opacity', 1 - k)
+    }
+    pulseRaf = requestAnimationFrame(step)
+  }
+  pulseRaf = requestAnimationFrame(step)
+}
+function fill() {
+  const { res, hidden, terms } = searchRows(listState.q, true)
   const sl = document.getElementById('sortlbl'); if (sl) sl.textContent = terms.length ? 'Best match first' : 'Newest first'
   document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> ${res.length === 1 ? 'case' : 'cases'}${nActive() ? ' · filtered' : ''}`
   const items = document.getElementById('items')!
@@ -444,10 +502,10 @@ function openFullMap(c: any) {
   el.innerHTML = `<div id="fsm"></div><button class="circ fsx" id="fsx" aria-label="Close map">${ic('close')}</button><span class="coord fsc">${esc(c.place || '')}${c.exact ? '' : ' · approximate position'}</span>`
   el.classList.remove('hidden')
   fsMap?.remove()
-  fsMap = new maplibregl.Map({ container: 'fsm', style: STYLE(false), center: [c.lng, c.lat], zoom: c.exact ? 12 : 9, attributionControl: false })
+  fsMap = new maplibregl.Map({ container: 'fsm', style: STYLE(dark), center: [c.lng, c.lat], zoom: c.exact ? 12 : 9, attributionControl: false })
   fsMap.on('style.load', () => {
     fsMap!.addSource('p', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } } })
-    fsMap!.addLayer({ id: 'r', type: 'circle', source: 'p', paint: { 'circle-radius': c.exact ? 18 : 44, 'circle-color': 'rgba(255,79,0,.12)', 'circle-stroke-width': 1.5, 'circle-stroke-color': '#111' } })
+    fsMap!.addLayer({ id: 'r', type: 'circle', source: 'p', paint: { 'circle-radius': c.exact ? 18 : 44, 'circle-color': 'rgba(255,79,0,.12)', 'circle-stroke-width': 1.5, 'circle-stroke-color': dark ? '#fff' : '#111' } })
     fsMap!.addLayer({ id: 'd', type: 'circle', source: 'p', paint: { 'circle-radius': 7, 'circle-color': '#FF4F00', 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } })
   })
   document.getElementById('fsx')!.onclick = closeFullMap
@@ -481,7 +539,7 @@ async function renderCase(id: string) {
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}${prelim ? '<span class="tag tag-outline">Preliminary</span>' : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     ${c.flight_name && !fold(c.headline).includes(fold(c.flight_name)) ? `<span class="fn">${esc(c.flight_name)}</span>` : ''}<h1>${esc(c.headline)}</h1>
     <span class="src">${c.nr ? 'Facts from public records · <a href="' + safeUrl(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' ' + kind}${!c.nr && c.url ? ` · <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
-    <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
+    <div class="toll"><div><b style="${c.fat ? 'color:var(--accent-text)' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<!\b(?:St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S))(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
     ${c.nr ? `<div class="nrbox"><b>${(c.date || '') >= '2024' ? 'Investigation still running' : 'No public final report'}</b><span>${(c.date || '') >= '2024' ? 'The final report is not published yet, so this page shows the basic facts only.' : 'No official report could be found online, so this page shows the basic facts only.'}</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Investigation authority website</a>` : ''}</div>` : ''}
     ${c.rimg && c.rimg.length ? `<section class="rgal"><h2>From the report</h2>${c.rimg.map((g: any) => `<figure><img src="${BASE}img/r/${encodeURIComponent(g.f)}" alt="${esc(g.cap)}" loading="lazy" width="${g.w}" height="${g.h}"><figcaption>${esc(g.cap)}</figcaption></figure>`).join('')}<span class="note">Images from the ${esc(c.auth?.[0] || 'official')} report${c.src === 'US' ? ', public domain' : ''}.</span></section>` : ''}
@@ -527,13 +585,13 @@ async function renderCase(id: string) {
   v.onscroll = () => document.getElementById('bar')?.classList.toggle('on', v.scrollTop > 240)
   mini?.remove(); mini = null
   if (c.lat != null) {
-    mini = new maplibregl.Map({ container: 'mini', style: STYLE(false), center: [c.lng, c.lat], zoom: c.exact ? 11 : 9, interactive: false, attributionControl: false })
+    mini = new maplibregl.Map({ container: 'mini', style: STYLE(dark), center: [c.lng, c.lat], zoom: c.exact ? 11 : 9, interactive: false, attributionControl: false })
     document.getElementById('mini')!.onclick = () => openFullMap(c)
     document.getElementById('mini')!.setAttribute('role', 'button')
     mini.on('error', () => { if (!mini?.isStyleLoaded() && !c.img) document.querySelector('.hero')?.classList.add('nomap') })
     mini.on('style.load', () => {
       mini!.addSource('p', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } } })
-      mini!.addLayer({ id: 'r', type: 'circle', source: 'p', paint: { 'circle-radius': c.exact ? 16 : 40, 'circle-color': 'rgba(255,79,0,.12)', 'circle-stroke-width': 1.5, 'circle-stroke-color': '#111' } })
+      mini!.addLayer({ id: 'r', type: 'circle', source: 'p', paint: { 'circle-radius': c.exact ? 16 : 40, 'circle-color': 'rgba(255,79,0,.12)', 'circle-stroke-width': 1.5, 'circle-stroke-color': dark ? '#fff' : '#111' } })
       mini!.addLayer({ id: 'd', type: 'circle', source: 'p', paint: { 'circle-radius': 6, 'circle-color': '#FF4F00', 'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } })
     })
   }
@@ -544,6 +602,7 @@ async function renderCase(id: string) {
 let tYear = 0, tTimer = 0
 function applyTime() {
   if (!map.getLayer('pins')) return
+  document.getElementById('lgCount')!.classList.toggle('hidden', !tYear)
   if (!tYear) { map.setFilter('pins', null); map.setPaintProperty('pins', 'circle-opacity', ['case', ['==', ['get', 'c'], 1], 0.95, dark ? 0.55 : 0.6]); map.setPaintProperty('pins', 'circle-stroke-opacity', 1); syncBadges(); return }
   map.setFilter('pins', ['<=', ['get', 'y'], tYear])
   map.setPaintProperty('pins', 'circle-opacity', ['case', ['==', ['get', 'y'], tYear], 1, ['>=', ['get', 'y'], tYear - 2], 0.55, 0.22])
@@ -593,27 +652,17 @@ function lensBars(list: Row[]) {
 }
 let airports: [string, string, number, number, string][] | null = null
 const km = (a: number, b: number, c: number, d: number) => { const R = 6371, t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) }
-const LICON: Record<number, string> = {
-  1: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18z"/><path d="M9 21l1-1.5M13 21l1-1.5"/>',
-  2: '<path d="M3 19l6-10 4 6 2-3 6 7z"/><path d="M14 5l3-1"/>',
-  3: '<path d="M12 4a8 8 0 1 0 8 8"/><path d="M12 8a4 4 0 1 0 4 4"/><path d="M20 4l-3 3"/>',
-  4: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
-  5: '<path d="M6 20V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v14z"/><path d="M6 11h9M15 9l3 2v6a1.5 1.5 0 0 0 3 0V9l-2-3"/>',
-  6: '<path d="M4 8l6 3M20 8l-6 3M12 13v7"/><circle cx="12" cy="11" r="1.5"/><path d="M4 16l4-1M20 16l-4-1"/>',
-  7: '<path d="M8 21l2-18h4l2 18"/><path d="M12 6v2M12 11v2M12 16v2"/>',
-  8: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
-}
-const licon = (id: number, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LICON[id] || ''}</svg>`
 const learnState = { shown: 40, air: true }
 function renderLearnList(kind: string, key: string) {
   const v = document.getElementById('storiesview')!
-  let title = '', sub = '', list: Row[] = [], icon = '', col = ''
-  if (kind === 'lens') { const L = LENSES.find(x => String(x[0]) === key); if (!L) { location.hash = 'learn'; return } title = L[1]; sub = L[2]; list = rows.filter(r => r[I.lens] === L[0]); icon = licon(L[0], 26); col = LCOL[L[0]] }
+  let title = '', sub = '', list: Row[] = [], col = ''
+  if (kind === 'lens') { const L = LENSES.find(x => String(x[0]) === key); if (!L) { location.hash = 'learn'; return } title = L[1]; sub = L[2]; list = rows.filter(r => r[I.lens] === L[0]); col = LCOL[L[0]] }
   if (kind === 'type') { if (!families().get(key)) { location.hash = 'learn'; return } title = key; sub = 'Accidents and incidents with this aircraft type'; list = (families().get(key) || []).filter(r => !r[I.nr]) }
   const shown = (learnState.air ? list.filter(r => r[I.sec] === 'c') : list.slice()).sort((a, b) => (b[I.long] || 0) - (a[I.long] || 0) || (b[I.img] || 0) - (a[I.img] || 0))
   const fat = shown.filter(r => r[I.inj] === 3).length
+  if (kind === 'type') store('wt-fam', key)
   v.innerHTML = `<div class="page learn"><div class="lhead"><button class="circ" id="lback" aria-label="Back to Learn">${ic('back')}</button></div>
-    ${icon ? `<span class="licon big" style="color:${col}">${icon}</span>` : ''}<h1 class="big" style="margin-top:8px">${esc(title)}</h1><p class="sub" style="margin-top:6px">${esc(sub)}</p>
+    <span class="kick" style="display:flex;align-items:center;gap:8px;margin-top:20px">${col ? `<i class="kdot" style="background:${col}"></i>What went wrong` : 'Aircraft type'}</span><h1 class="big" style="margin-top:6px">${esc(title)}</h1><p class="lede">${esc(sub)}</p>
     <div class="row nowrap" style="margin-top:16px"><div class="seg light" role="group"><button id="laAir" class="${learnState.air ? 'on' : ''}">Airlines</button><button id="laAll" class="${learnState.air ? '' : 'on'}">All flights</button></div></div>
     <p class="kpi"><b>${shown.length.toLocaleString('en')}</b> cases · <b>${pct(fat, shown.length)}</b> fatal</p>
     ${kind === 'type' ? lensBars(shown) : ''}
@@ -623,39 +672,39 @@ function renderLearnList(kind: string, key: string) {
   document.getElementById('laAll')!.onclick = () => { learnState.air = false; learnState.shown = 40; renderLearnList(kind, key) }
   const mo = document.getElementById('lmore'); if (mo) mo.onclick = () => { learnState.shown += 60; renderLearnList(kind, key) }
 }
+function famImg(L: Row[]) { const t = L.find(r => r[I.tp]); if (t) return `${BASE}img/t/${t[I.tp]}.jpg`; const p = L.find(r => r[I.img]); return p ? `${BASE}img/${encodeURIComponent(p[I.id])}.jpg` : '' }
 function renderLearn() {
   const v = document.getElementById('storiesview')!
   let hraw = location.hash.slice(1); try { hraw = decodeURIComponent(hraw) } catch { /* keep raw */ }
   const hh = hraw.split('/')
   if (hh[0] === 'learn' && hh[1] && hh[2]) { if (v.dataset.k !== hh.join('/')) { learnState.shown = 40; learnState.air = hh[1] !== 'type'; v.scrollTop = 0 } v.dataset.k = hh.join('/'); renderLearnList(hh[1], hh.slice(2).join('/')); return }
-  v.dataset.k = ''
+  if (v.dataset.k === 'home' && v.dataset.theme === String(dark)) return
+  v.dataset.k = 'home'; v.dataset.theme = String(dark)
   const base = rows.filter(r => !r[I.nr])
+  const stories = rows.filter(r => r[I.long] && r[I.img])
+  const day = Math.floor(Date.now() / 864e5)
+  const feat = stories.length ? stories[day % stories.length] : null
+  const more = stories.length > 3 ? [1, 2, 3].map(k => stories[(day * 7 + k * 31) % stories.length]).filter(r => r !== feat) : []
   const cards = LENSES.map(([id, l, d]) => { const L = base.filter(r => r[I.lens] === id), f = L.filter(r => r[I.inj] === 3).length
-    return `<button class="lcard" data-lens="${id}"><span class="licon" style="color:${LCOL[id]}">${licon(id)}</span><span class="t">${l}</span><span class="d">${d}</span><span class="n"><b>${L.length.toLocaleString('en')}</b><span class="cw"> cases</span> · <b>${pct(f, L.length)}</b> fatal</span></button>` }).join('')
+    const top = L.filter(r => r[I.img]).sort((a, b) => (b[I.long] || 0) - (a[I.long] || 0) || b[I.fat] - a[I.fat])[0]
+    return `<a class="lensc" href="#learn/lens/${id}">${top ? `<img src="${BASE}img/${encodeURIComponent(top[I.id])}.jpg" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span class="lb"><span class="ln"><i style="background:${LCOL[id]}"></i>${l}</span><span class="ld">${d}</span><span class="lnum">${L.length.toLocaleString('en')} cases · ${pct(f, L.length)} fatal</span></span></a>` }).join('')
   const PH = ['', 'On the ground', 'Takeoff', 'Climb', 'En route', 'Maneuvering', 'Approach', 'Landing']
   const phRows = [2, 3, 4, 5, 6, 7, 1].map(p => { const L = base.filter(r => r[I.ph] === p), f = L.filter(r => r[I.inj] === 3).length; return { p, n: L.length, f } })
   const maxN = Math.max(...phRows.map(x => x.n))
   const phase = phRows.map(x => `<div class="phrow"><span>${PH[x.p]}</span><div class="phb"><i style="width:${x.n * 100 / maxN}%"></i><i class="f" style="width:${x.f * 100 / maxN}%"></i></div><b>${pct(x.f, x.n)}</b></div>`).join('')
-  const fams = [...families().entries()].filter(([, L]) => L.length >= 15).sort((a, b) => b[1].length - a[1].length)
   const myFam = load<string>('wt-fam', '')
-  v.innerHTML = `<div class="page learn"><h1 class="big">Learn</h1><p class="sub" style="margin-top:8px">Patterns from ${base.length.toLocaleString('en')} investigated accidents. Pick a topic to read the cases behind it.</p>
-    <h2 class="lh">What went wrong</h2><div class="lgrid">${cards}</div>
-    <h2 class="lh">When it happens</h2><p class="sub">How many accidents happen in each phase of flight, and the share of them that killed someone.</p>
-    <div class="phlegend"><i></i>All accidents <i class="f"></i>Fatal</div>${phase}
-    <h2 class="lh">Your aircraft</h2><p class="sub">Choose the type you fly to see what has gone wrong with it.</p>
-    <select id="famsel" class="sel"><option value="">Choose an aircraft type</option>${fams.map(([f, L]) => `<option value="${esc(f)}"${f === myFam ? ' selected' : ''}>${esc(f)} (${L.length})</option>`).join('')}</select><div id="famout"></div>
-    <h2 class="lh">Around your airfield</h2><p class="sub">Enter the ICAO code of an airfield, for example LSZB or KSFO, to see accidents within 40 km.</p>
-    <div class="row nowrap"><label class="field" style="margin:0;flex:1"><input id="icao" maxlength="4" placeholder="ICAO code" aria-label="ICAO code" autocapitalize="characters" value="${esc(load<string>('wt-icao', ''))}"></label><button class="fbtn" id="icaogo" aria-label="Show accidents">${ic('search')}</button></div><div id="apout"></div></div>`
-  v.querySelectorAll<HTMLButtonElement>('[data-lens]').forEach(b => b.onclick = () => { location.hash = 'learn/lens/' + b.dataset.lens })
-  const famOut = () => {
-    const f = (document.getElementById('famsel') as HTMLSelectElement).value; store('wt-fam', f)
-    const o = document.getElementById('famout')!
-    if (!f) { o.innerHTML = ''; return }
-    const L = families().get(f)!.filter(r => !r[I.nr]), fat = L.filter(r => r[I.inj] === 3).length
-    const pick = L.filter(r => r[I.lens]).sort((a, b) => ((b[I.long] || 0) - (a[I.long] || 0)) || (b[I.img] - a[I.img]) || (b[I.inj] - a[I.inj]) || (b[I.date] > a[I.date] ? 1 : -1)).slice(0, 5)
-    o.innerHTML = `<p class="kpi"><b>${L.length}</b> cases · <b>${pct(fat, L.length)}</b> fatal</p>${lensBars(L)}<h3 class="lh3">Cases to read</h3>${pick.map(r => itemHtml(r)).join('')}<a class="more" href="#learn/type/${encodeURIComponent(f)}">Show all ${L.length} cases</a>`
-  }
-  ;(document.getElementById('famsel') as HTMLSelectElement).onchange = famOut; if (myFam) famOut()
+  const fams = [...families().entries()].filter(([, L]) => L.length >= 15).sort((a, b) => (b[0] === myFam ? 1 : 0) - (a[0] === myFam ? 1 : 0) || b[1].length - a[1].length)
+  const types = fams.map(([f, L]) => { const im = famImg(L); return `<a class="typec" href="#learn/type/${encodeURIComponent(f)}">${im ? `<img src="${im}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<b>${esc(f)}</b><span class="sub">${f === myFam ? 'Last viewed · ' : ''}${L.length} cases</span></a>` }).join('')
+  const story = (r: Row, big: boolean) => `<a class="${big ? 'feat' : 'feat small'}" href="#case/${encodeURIComponent(r[I.id])}"><img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy"><span class="fb"><span class="kick">${big ? 'Full story of the day' : 'Full story'}</span><span class="ft">${esc(r[I.fn] || r[I.title])}</span><span class="sub">${esc([r[I.ac], (r[I.date] || '').slice(0, 4), r[I.fat] ? r[I.fat] + ' killed' : 'no deaths'].filter(Boolean).join(' · '))}</span></span></a>`
+  v.innerHTML = `<div class="page learn"><h1 class="big">Learn</h1><p class="lede">What ${base.length.toLocaleString('en')} investigated accidents have in common, and the stories behind them.</p>
+    ${feat ? story(feat, true) : ''}
+    <h2 class="lh">What went wrong</h2><p class="sub">Eight causes. The colours match the dots on the map.</p><div class="hscroll">${cards}</div>
+    ${more.length ? `<h2 class="lh">More full stories</h2><p class="sub">${rows.filter(r => r[I.long]).length} accidents told from start to finish, with timeline and findings.</p><div class="hscroll">${more.map(r => story(r, false)).join('')}</div>` : ''}
+    <h2 class="lh">When it happens</h2><div class="panel"><p class="sub" style="margin:0 0 6px">Accidents by phase of flight, and the share that killed someone.</p>
+    <div class="phlegend"><i></i>All accidents <i class="f"></i>Fatal</div>${phase}</div>
+    <h2 class="lh">Your aircraft</h2><p class="sub">Pick the type you fly to see what has gone wrong with it.</p><div class="hscroll">${types}</div>
+    <h2 class="lh">Around your airfield</h2><div class="panel"><p class="sub" style="margin:0 0 12px">Enter an ICAO code such as LSZB or KSFO to see accidents within 40 km.</p>
+    <div class="aprow"><input id="icao" maxlength="4" placeholder="LSZB" aria-label="ICAO code of an airfield" autocapitalize="characters" autocomplete="off" value="${esc(load<string>('wt-icao', ''))}"><button class="cta" id="icaogo">Show accidents</button></div></div><div id="apout"></div></div>`
   const apGo = async () => {
     const code = (document.getElementById('icao') as HTMLInputElement).value.trim().toUpperCase(); const o = document.getElementById('apout')!
     if (code.length !== 4) { o.innerHTML = '<p class="sub">Please enter a four letter ICAO code.</p>'; return }
@@ -666,27 +715,82 @@ function renderLearn() {
     const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
     const L = near.map(x => x[0])
     o.innerHTML = `<p class="kpi"><b>${esc(ap[1])}</b><br><b>${L.length}</b> accidents within 40 km</p>${L.length ? lensBars(L.filter(r => !r[I.nr])) : ''}${near.slice(0, 8).map(([r, d]) => itemHtml(r).replace('<span class="sub">', `<span class="sub">${d < 1 ? 'At the airfield' : d.toFixed(0) + ' km away'} · `)).join('')}${L.length > 8 ? `<button class="more" id="apmap">Show all on the map</button>` : ''}`
-    const b = document.getElementById('apmap'); if (b) b.onclick = () => { setSec([]); location.hash = ''; if (dark) { setMode(false); store('wt-dark', true) } setTimeout(() => map.jumpTo({ center: [ap[3], ap[2]], zoom: 9 }), 300) }
+    const b = document.getElementById('apmap'); if (b) b.onclick = () => { setSec([]); location.hash = ''; if (globe) setGlobe(false); setTimeout(() => map.jumpTo({ center: [ap[3], ap[2]], zoom: 9 }), 300) }
   }
   document.getElementById('icaogo')!.onclick = apGo
-  ;(document.getElementById('icao') as HTMLInputElement).onkeydown = e => { if (e.key === 'Enter') apGo() }
+  ;(document.getElementById('icao') as HTMLInputElement).onkeydown = e => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); apGo() } }
   if (load<string>('wt-icao', '')) apGo()
 }
 
 /* ---------- you, stories ---------- */
+const DOCS: Record<string, [string, string]> = {
+  sources: ['Sources and licences', `<p>Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national investigation boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale.</p>
+    <p>Aircraft photos come from Wikimedia Commons under free licences. The photographer and the licence are named on each photo. Photos marked Same type or Similar aircraft show another aircraft, not the one involved. Images in the section From the report come from the investigation report itself.</p>
+    <p>Map data © OpenStreetMap contributors, served by OpenFreeMap. Airfield positions from OurAirports, public domain.</p>
+    <p>Wingtale is built with open source software, among it MapLibre GL JS (BSD 3-Clause), Capacitor (MIT) and the typefaces Inter, Inter Tight, JetBrains Mono and Source Serif 4 (SIL Open Font License 1.1).</p>`],
+  made: ['How Wingtale is made', `<p>Each case is summarised with the help of AI from the official report and checked against that report in further passes. The deadliest airline accidents and every full story were read case by case.</p>
+    <p>Mistakes can still happen, so the official report always has the final word. Every case links to it where it is public. Cases without a public report are marked and carry only the basic facts.</p>
+    <p>For private flights in Europe we leave out registrations, ages and flying hours, so that no private person can be identified.</p>
+    <p>If something is wrong, use Report a problem at the end of the case. We read every message.</p>`],
+  terms: ['Terms of use', `<p>Wingtale is a free learning tool about aviation safety. It is published by Fivian Digital, Leon Fivian, Switzerland.</p>
+    <p>The content is general information. It does not replace flight training, aircraft manuals, official publications or the investigation reports themselves, and it must not be used to plan or carry out a flight.</p>
+    <p>We take care to get the facts right, but we cannot guarantee that every case is complete, current and free of errors. To the extent the law allows, we accept no liability for damage that results from using the app.</p>
+    <p>Wingtale is not connected to any investigation authority, airline or manufacturer. Names and marks belong to their owners.</p>
+    <p>You may use the app for yourself and share single cases. Copying the database as a whole is not allowed. Photos keep the licence named on them.</p>
+    <p>Swiss law applies. The place of jurisdiction is the publisher's place of residence in Switzerland, unless the law gives you another one.</p>`],
+}
+function openDoc(k: string) {
+  const sh = document.getElementById('sheet')!, d = DOCS[k]
+  sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>${d[0]}</h2><button class="x" id="dcx" aria-label="Close">${ic('close')}</button></div><div class="doc">${d[1]}</div></div>`
+  sh.classList.remove('hidden'); document.getElementById('dcx')!.onclick = () => sh.classList.add('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') }
+}
 function renderYou() {
   const ids = [...saved].filter(i => byId.has(i)).reverse()
-  document.getElementById('youview')!.innerHTML = `<div class="page"><h1 class="big">You</h1><h2 style="font-family:var(--display);font-size:20px;margin:24px 0 8px">Saved</h2>
-    ${ids.length ? ids.map(i => { const r = byId.get(i)!; return `<a class="item" href="#case/${encodeURIComponent(i)}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1"><span class="t">${esc(r[I.title])}</span><br><span class="sub">${esc(placeLine(r))}</span></span></a>` }).join('')
-      : '<div class="empty">Nothing saved yet. Open a case and tap Save to keep it here.</div>'}
-    <h2 style="font-family:var(--display);font-size:20px;margin:32px 0 8px">Sources</h2>
-    <p class="sub">Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale. Aircraft photos come from Wikimedia Commons under free licences, with the photographer and licence named on each case. Map data © OpenStreetMap contributors, OpenFreeMap.</p>
-    <h2 style="font-family:var(--display);font-size:20px;margin:32px 0 8px">How Wingtale is made</h2>
-    <p class="sub">Each case is summarised by AI from the official report and checked against that report in a second pass. Mistakes can still happen, so the official report always has the final word. Cases without a public report are marked and carry only the basic facts. Wingtale is a learning tool and does not replace official training material.</p>
-    <div class="links"><a class="more" href="./privacy.html" target="_blank" rel="noopener">Privacy policy</a></div></div>`
+  const hap = load('wt-haptic', true)
+  document.getElementById('youview')!.innerHTML = `<div class="page you"><h1 class="big">You</h1>
+    <h2 class="lh">Saved</h2>
+    ${ids.length ? ids.map(i => itemHtml(byId.get(i)!)).join('')
+      : `<div class="panel empty2"><b>Nothing saved yet</b><span class="sub">Open a case and tap Save to keep it here.</span><a class="cta" href="#">Open the map</a></div>`}
+    <h2 class="lh">Appearance</h2>
+    <div class="setrow"><span>Theme</span><div class="seg light" role="group" aria-label="Theme"><button id="thL" class="${dark ? '' : 'on'}">Light</button><button id="thD" class="${dark ? 'on' : ''}">Dark</button></div></div>
+    ${Capacitor.isNativePlatform() ? `<div class="setrow"><span>Vibration on tap</span><div class="seg light" role="group" aria-label="Vibration"><button id="hpOn" class="${hap ? 'on' : ''}">On</button><button id="hpOff" class="${hap ? '' : 'on'}">Off</button></div></div>` : ''}
+    <h2 class="lh">About Wingtale</h2>
+    <div class="rows"><button class="rowlink" data-doc="made">How Wingtale is made${ic('chev', 18)}</button><button class="rowlink" data-doc="sources">Sources and licences${ic('chev', 18)}</button><button class="rowlink" data-doc="terms">Terms of use${ic('chev', 18)}</button><a class="rowlink" href="./privacy.html" target="_blank" rel="noopener">Privacy policy${ic('chev', 18)}</a><a class="rowlink" href="mailto:wingtaleapp@gmail.com">Contact us${ic('chev', 18)}</a><button class="rowlink" id="reonb">Show the introduction again${ic('chev', 18)}</button></div>
+    <p class="sub ver">Wingtale 2.0 · ${rows.length.toLocaleString('en')} cases · Made in Switzerland by Fivian Digital</p></div>`
+  document.getElementById('thL')!.onclick = () => { if (dark) { setTheme(false); renderYou() } }
+  document.getElementById('thD')!.onclick = () => { if (!dark) { setTheme(true); renderYou() } }
+  const on = document.getElementById('hpOn'), off = document.getElementById('hpOff')
+  if (on && off) { on.onclick = () => { store('wt-haptic', true); renderYou(); buzz(true) }; off.onclick = () => { store('wt-haptic', false); renderYou() } }
+  document.querySelectorAll<HTMLButtonElement>('#youview [data-doc]').forEach(b => b.onclick = () => openDoc(b.dataset.doc!))
+  document.getElementById('reonb')!.onclick = () => onboarding()
 }
-function renderStories() {
-  document.getElementById('storiesview')!.innerHTML = `<div class="page"><h1 class="big">Stories</h1><p class="sub" style="margin-top:8px">The accidents that changed flying, chapter by chapter. The first stories are being written.</p></div>`
+/* ---------- first launch ---------- */
+function onboarding() {
+  const el = document.createElement('div'); el.className = 'onb'; document.body.appendChild(el)
+  let step = 0, pick = filt.sec.size ? 'c' : 'all'
+  const n = rows.length ? (Math.floor(rows.length / 1000) * 1000).toLocaleString('en') : '11,000'
+  const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+  const done = () => { store('wt-onb', true); if (pick === 'all') setSec([]); else setSec(['c']); el.classList.add('out'); setTimeout(() => el.remove(), 320); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 700) }
+  const draw = () => {
+    const prog = `<div class="oprog"><i style="width:${(step + 1) * 100 / 3}%"></i></div>`
+    if (step === 0) el.innerHTML = `<div class="oin"><div class="otop"><span class="wm">Wingtale</span><button class="oskip" id="oskip">Skip</button></div>
+      <figure class="oimg"><img src="${BASE}img/fr-cc93d9f1bdd6.jpg" alt="An Air France Airbus A330 on the runway"><figcaption>Photo Pawel Kierzkowski · CC BY-SA 3.0</figcaption></figure>
+      <div class="otxt"><h1>Air accidents, clearly told</h1><p>More than ${n} accidents from official investigation reports on one map. What happened, why it happened, and what pilots can take from it.</p></div>
+      <div class="ofoot"><button class="cta" id="onext">Get started${arrow}</button></div></div>`
+    if (step === 1) el.innerHTML = `<div class="oin"><div class="otop"><button class="circ" id="oback" aria-label="Back">${ic('back')}</button>${prog}</div>
+      <div class="otxt"><h1>What brings you here?</h1><p>This sets what the map shows first. You can change it any time under Filter.</p>
+      ${[['c', 'Airline accidents', 'The big cases from 1990 until today'], ['all', 'I fly small aircraft', 'Light aircraft, gliders and helicopters included']].map(([k, t, d]) => `<button class="oopt${pick === k ? ' on' : ''}" data-k="${k}"><span class="omark">${pick === k ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : ''}</span><span><b>${t}</b><span class="sub">${d}</span></span></button>`).join('')}</div>
+      <div class="ofoot"><button class="cta" id="onext">Continue${arrow}</button></div></div>`
+    if (step === 2) el.innerHTML = `<div class="oin"><div class="otop"><button class="circ" id="oback" aria-label="Back">${ic('back')}</button>${prog}</div>
+      <div class="otxt"><h1>Free, and still growing</h1><p>Everything in Wingtale is free right now.</p>
+      <ul class="olist"><li><b>289 full stories</b><span class="sub">The best known accidents from start to finish, with timeline and findings</span></li><li><b>New cases all the time</b><span class="sub">Fresh reports and older accidents are added with every update</span></li><li><b>Wingtale Plus comes later</b><span class="sub">More full stories for readers who want to go deeper. The map and the cases stay free</span></li></ul></div>
+      <div class="ofoot"><button class="cta" id="onext">Open the map${arrow}</button></div></div>`
+    const nx = document.getElementById('onext')!; nx.onclick = () => { buzz(); if (step === 2) done(); else { step++; draw() } }
+    const bk = document.getElementById('oback'); if (bk) bk.onclick = () => { step--; draw() }
+    const sk = document.getElementById('oskip'); if (sk) sk.onclick = done
+    el.querySelectorAll<HTMLButtonElement>('.oopt').forEach(b => b.onclick = () => { pick = b.dataset.k!; buzz(); draw() })
+  }
+  draw()
 }
 
 /* ---------- routing ---------- */
@@ -696,9 +800,10 @@ function route() {
   const view = h.startsWith('case/') ? 'case' : h === 'list' ? 'list' : h === 'you' ? 'you' : h.startsWith('learn') || h === 'stories' ? 'stories' : 'map'
   for (const s of ['listview', 'caseview', 'youview', 'storiesview']) document.getElementById(s)!.classList.toggle('hidden', !s.startsWith(view))
   document.getElementById('mapview')!.classList.toggle('hidden', view !== 'map')
-  document.body.classList.toggle('dark', dark && view === 'map')
-  if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: dark && view === 'map' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
-  if (meta) meta.content = dark && view === 'map' ? '#0A0D12' : '#FFFFFF'
+  document.body.classList.toggle('dark', dark)
+  if (Capacitor.getPlatform() === 'ios') SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
+  if (meta) meta.content = dark ? '#0E1116' : '#FFFFFF'
+  if (view !== 'map') closeMres()
   document.querySelector('nav.tabs')!.classList.toggle('hidden', view === 'case')
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.t === (view === 'list' ? 'map' : view === 'stories' ? 'learn' : view)))
   if (!rows.length) { if (view === 'list' || view === 'case') { const el = document.getElementById(view + 'view')!; delete el.dataset.built; el.innerHTML = '<div class="loading">Loading cases</div>' } return }
@@ -709,9 +814,11 @@ function route() {
   if (view === 'map') map.resize()
 }
 let inApp = 0
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('nav.tabs a, .chip, .lchip, .fbtn, .readbtn, .cta, .seg button, .lensc, .typec, .feat, .rowlink, .more, .circ')) buzz() }, true)
 window.addEventListener('hashchange', () => { inApp++; closeFullMap(); const sh = document.getElementById('sheet')!; if (!sh.classList.contains('hidden')) closeSheet(); route() })
 if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
   if (fsMap) { closeFullMap(); return }
+  if (document.body.classList.contains('searching')) { const mq = document.getElementById('mq') as HTMLInputElement; mq.value = ''; drawMres(); mq.blur(); return }
   const sh = document.getElementById('sheet')!
   if (!sh.classList.contains('hidden')) { closeSheet(); return }
   if (!location.hash || location.hash === '#') {
@@ -724,9 +831,13 @@ const meta = document.querySelector('meta[name=theme-color]') as HTMLMetaElement
 document.addEventListener('focusin', e => { if ((e.target as HTMLElement).matches('input')) document.body.classList.add('typing') })
 document.addEventListener('focusout', () => document.body.classList.remove('typing'))
 
-setMode(dark, false)
+document.body.classList.toggle('dark', dark)
+const introT0 = performance.now()
+function endIntro(then?: () => void) {
+  const el = document.getElementById('intro'); if (!el) { then?.(); return }
+  setTimeout(() => { el.classList.add('out'); buzz(true); setTimeout(() => { el.remove(); then?.() }, 380) }, Math.max(0, 1500 - (performance.now() - introT0)))
+}
 function loadIndex() {
-document.getElementById('lgCount')!.textContent = 'Loading 11,000 cases'
 fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => {
   rows = d.rows; countries = d.countries
   rows.forEach(r => byId.set(r[I.id], r))
@@ -734,12 +845,12 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   top = rows.map(r => ' ' + fold(r[I.title]).replace(/[^a-z0-9]+/g, ' '))
   kwh = rows.map(r => ' ' + fold(r[I.kw] || '').replace(/[^a-z0-9]+/g, ' '))
   syncBadges()
-  if (oldUser) setTimeout(welcomeBack, 600)
-  else if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 1200) }
+  endIntro(() => { if (oldUser) { store('wt-onb', true); welcomeBack() } else if (!load('wt-onb', false) && !location.hash.slice(1)) onboarding() })
   if (map.isStyleLoaded()) decorate()
   setupTime()
   setTimeout(route)
 }).catch(() => {
+  endIntro()
   document.getElementById('lgCount')!.textContent = 'Could not load cases'
   for (const id of ['listview', 'caseview']) document.getElementById(id)!.innerHTML = '<div class="loading">The cases could not be loaded. Check your connection.<br><br><button class="more" onclick="location.reload()">Try again</button></div>'
 })
