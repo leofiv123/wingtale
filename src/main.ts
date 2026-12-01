@@ -29,7 +29,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
 
 type Row = any[]
-const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17, lens: 18, ph: 19, long: 20 }
+const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17, lens: 18, ph: 19, long: 20, tp: 21 }
 const BASE = import.meta.env.BASE_URL
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const ICON = {
@@ -113,7 +113,7 @@ function decorate() {
 let styleOk = false
 const FALLBACK = (d: boolean) => ({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': d ? '#141820' : '#F7F3EA' } }] }) as any
 map.on('style.load', () => { styleOk = true; decorate() })
-map.on('error', e => { if (!styleOk && !(map as any)._wtFallback) { (map as any)._wtFallback = true; map.setStyle(FALLBACK(dark)); hint('The map is offline. All cases are still available.') } else if (!styleOk) console.warn(e) })
+map.on('error', e => { if (!styleOk && !(map as any)._wtFallback) { (map as any)._wtFallback = true; map.setStyle(FALLBACK(dark)); hint('The map needs internet. Cases, search and stories work offline.', 7000) } else if (!styleOk) console.warn(e) })
 map.on('idle', () => { if (rows.length && !map.getLayer('pins')) decorate() })
 map.on('click', e => {
   if (!map.getLayer('pins')) return
@@ -154,7 +154,7 @@ function welcomeBack() {
     <div class="sheet-foot"><button class="cta" id="wbgo">Los geht’s</button></div></div>`
   sh.classList.remove('hidden')
   document.getElementById('wbx')!.onclick = closeSheet
-  document.getElementById('wbgo')!.onclick = closeSheet
+  document.getElementById('wbgo')!.onclick = () => { closeSheet(); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 600) }
   sh.onclick = e => { if (e.target === sh) closeSheet() }
 }
 function hint(t: string, ms = 4000) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), ms) }
@@ -348,7 +348,7 @@ function related(r: Row) {
   return `<section class="rel"><h2>Read next</h2><span class="note">${why}</span>${out.map(x => itemHtml(x)).join('')}</section>`
 }
 function itemHtml(r: Row) {
-  return `<a class="item${r[I.img] ? ' has-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px">${r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''}<span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' <span class="nrtag">No report</span>' : ''}${r[I.long] ? ' <span class="nrtag story">Full story</span>' : ''}</span></span>${r[I.img] ? `<img class="thumb" src="${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg" alt="" loading="lazy" decoding="async">` : ''}</a>`
+  return `<a class="item${r[I.img] || r[I.tp] ? ' has-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px">${r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''}<span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' <span class="nrtag">No report</span>' : ''}${r[I.long] ? ' <span class="nrtag story">Full story</span>' : ''}</span></span>${r[I.img] ? `<img class="thumb" src="${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg" alt="" loading="lazy" decoding="async">` : r[I.tp] ? `<img class="thumb" src="${BASE}img/t/${r[I.tp]}_t.jpg" alt="" loading="lazy" decoding="async">` : ''}</a>`
 }
 function onThisDay() {
   const now = new Date()
@@ -431,8 +431,8 @@ function openFeedback(caseId: string, title: string) {
       send.textContent = 'Sending'; (send as HTMLButtonElement).disabled = true
       try {
         const r = await fetch(SB_URL, { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ case_id: caseId, kind, message: msg }) })
-        draw(r.ok ? 'sent' : 'err')
-      } catch { draw('err') }
+        if (r.ok) draw('sent'); else { draw('err'); const t = document.getElementById('fbm') as HTMLTextAreaElement | null; if (t) t.value = msg }
+      } catch { draw('err'); const t = document.getElementById('fbm') as HTMLTextAreaElement | null; if (t) t.value = msg }
     }
   }
   draw(); sh.classList.remove('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') }
@@ -474,7 +474,7 @@ async function renderCase(id: string) {
   const W: Record<string, string> = { VMC: 'Good visibility (VMC)', IMC: 'Instrument conditions (IMC)' }
   const facts: [string, string | number | null, boolean?][] = [['Aircraft', c.aircraft], ['Category', cat ? cat.replace('Airplane single engine', 'Single engine airplane').replace('Airplane multi engine', 'Multi engine airplane') : null], ['Registration', c.reg, true], ['Operation', c.op ? c.op.replace('_', ' ').replace(/^./, (s: string) => s.toUpperCase()) : null],
     ['Weather', W[c.weather] || null], ['Pilot age', c.age], ['Pilot flying hours', c.hours ? c.hours.toLocaleString('en') : null], ['Investigated by', c.nr ? null : c.auth?.[1]]]
-  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-label="Save">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero${c.img ? ' photo' : c.lat == null ? ' nomap' : ''}">${c.img ? `<img class="hphoto" src="${BASE}img/${encodeURIComponent(id)}.jpg" alt="${esc((c.img.exact ? 'The aircraft involved, ' : 'The same aircraft type, ') + (c.aircraft || ''))}"><a class="credit" href="${safeUrl(c.img.page)}" target="_blank" rel="noopener">${c.img.exact ? 'This aircraft' : 'Same type'} · Photo ${esc(c.img.artist)} · ${esc(c.img.license)}</a>` : '<div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span>'}
+  v.innerHTML = `<header class="bar" id="bar"><button class="circ" id="cb2" aria-label="Back">${ic('back')}</button><span>${esc(c.reg || fmtDate(c.date))}</span><button class="circ" id="sv2" aria-label="Save">${ic('save', 18, isSaved ? 'currentColor' : 'none')}</button></header><div class="hero${c.img ? ' photo' : c.lat == null ? ' nomap' : ''}">${c.img ? `<img class="hphoto" src="${BASE}img/${c.img.src ? c.img.src : encodeURIComponent(id)}.jpg" alt="${esc((c.img.exact ? 'The aircraft involved, ' : c.img.broad ? 'A similar aircraft, not the one involved, ' : 'The same aircraft type, not the one involved, ') + (c.aircraft || ''))}"><a class="credit" href="${safeUrl(c.img.page)}" target="_blank" rel="noopener">${c.img.exact ? 'This aircraft' : c.img.broad ? 'Similar aircraft' : 'Same type'} · Photo ${esc(c.img.artist)} · ${esc(c.img.license)}</a>` : '<div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span>'}
     <div class="btns"><button class="circ" id="cb" aria-label="Back">${ic('back')}</button><button class="pill" id="sv" aria-pressed="${isSaved}">${ic('save', 18, isSaved ? 'currentColor' : 'none')}${isSaved ? 'Saved' : 'Save'}</button></div>
     ${c.lat != null && !c.img ? `<span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span>` : ''}</div>
   <article class="case"><div>
@@ -484,6 +484,7 @@ async function renderCase(id: string) {
     <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<!\b(?:St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S))(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
     ${c.nr ? `<div class="nrbox"><b>${(c.date || '') >= '2024' ? 'Investigation still running' : 'No public final report'}</b><span>${(c.date || '') >= '2024' ? 'The final report is not published yet, so this page shows the basic facts only.' : 'No official report could be found online, so this page shows the basic facts only.'}</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Investigation authority website</a>` : ''}</div>` : ''}
+    ${c.rimg && c.rimg.length ? `<section class="rgal"><h2>From the report</h2>${c.rimg.map((g: any) => `<figure><img src="${BASE}img/r/${encodeURIComponent(g.f)}" alt="${esc(g.cap)}" loading="lazy" width="${g.w}" height="${g.h}"><figcaption>${esc(g.cap)}</figcaption></figure>`).join('')}<span class="note">Images from the ${esc(c.auth?.[0] || 'official')} report${c.src === 'US' ? ', public domain' : ''}.</span></section>` : ''}
     ${c.wiki_sum ? `<section><h2>Public summary</h2><p>${esc(c.wiki_sum)}</p><span class="note">From <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">Wikipedia</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, not from an official report</span></section>` : ''}
     ${/hijack|shot down|missile|bomb exploded|bomb had exploded/i.test(c.summary || '') ? '' : profile(c.phase)}
     ${c.img && c.lat != null ? `<section><h2>Where it happened</h2><div class="minibox"><div id="mini" aria-label="Map of the accident site. Tap to open."></div><span class="expand">Tap to explore</span><span class="coord">${Math.abs(c.lat).toFixed(3)}° ${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lng).toFixed(3)}° ${c.lng >= 0 ? 'E' : 'W'} · ${c.exact ? 'site from report' : 'approximate'}</span></div></section>` : ''}
@@ -608,7 +609,7 @@ function renderLearnList(kind: string, key: string) {
   const v = document.getElementById('storiesview')!
   let title = '', sub = '', list: Row[] = [], icon = '', col = ''
   if (kind === 'lens') { const L = LENSES.find(x => String(x[0]) === key); if (!L) { location.hash = 'learn'; return } title = L[1]; sub = L[2]; list = rows.filter(r => r[I.lens] === L[0]); icon = licon(L[0], 26); col = LCOL[L[0]] }
-  if (kind === 'type') { title = key; sub = 'Accidents and incidents with this aircraft type'; list = (families().get(key) || []).filter(r => !r[I.nr]) }
+  if (kind === 'type') { if (!families().get(key)) { location.hash = 'learn'; return } title = key; sub = 'Accidents and incidents with this aircraft type'; list = (families().get(key) || []).filter(r => !r[I.nr]) }
   const shown = (learnState.air ? list.filter(r => r[I.sec] === 'c') : list.slice()).sort((a, b) => (b[I.long] || 0) - (a[I.long] || 0) || (b[I.img] || 0) - (a[I.img] || 0))
   const fat = shown.filter(r => r[I.inj] === 3).length
   v.innerHTML = `<div class="page learn"><div class="lhead"><button class="circ" id="lback" aria-label="Back to Learn">${ic('back')}</button></div>
@@ -626,7 +627,7 @@ function renderLearn() {
   const v = document.getElementById('storiesview')!
   let hraw = location.hash.slice(1); try { hraw = decodeURIComponent(hraw) } catch { /* keep raw */ }
   const hh = hraw.split('/')
-  if (hh[0] === 'learn' && hh[1] && hh[2]) { if (v.dataset.k !== hh.join('/')) { learnState.shown = 40; v.scrollTop = 0 } v.dataset.k = hh.join('/'); renderLearnList(hh[1], hh.slice(2).join('/')); return }
+  if (hh[0] === 'learn' && hh[1] && hh[2]) { if (v.dataset.k !== hh.join('/')) { learnState.shown = 40; learnState.air = hh[1] !== 'type'; v.scrollTop = 0 } v.dataset.k = hh.join('/'); renderLearnList(hh[1], hh.slice(2).join('/')); return }
   v.dataset.k = ''
   const base = rows.filter(r => !r[I.nr])
   const cards = LENSES.map(([id, l, d]) => { const L = base.filter(r => r[I.lens] === id), f = L.filter(r => r[I.inj] === 3).length
@@ -725,7 +726,7 @@ document.addEventListener('focusout', () => document.body.classList.remove('typi
 
 setMode(dark, false)
 function loadIndex() {
-document.getElementById('lgCount')!.textContent = 'Loading cases'
+document.getElementById('lgCount')!.textContent = 'Loading 11,000 cases'
 fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => {
   rows = d.rows; countries = d.countries
   rows.forEach(r => byId.set(r[I.id], r))

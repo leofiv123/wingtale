@@ -20,7 +20,8 @@
   "exact": false
  },
  "dach-4bd05827-4d9": {
-  "place": "Ecuvillens"
+  "place": "Ecuvillens",
+  "cause": "midair"
  },
  "fr-cc93d9f1bdd6": {
   "lat": 3.07,
@@ -368,7 +369,7 @@
  "nr-799e7b17541b": {
   "cause": "loss_of_control",
   "phase": "cruise",
-  "summary": "The Tupolev Tu-154 was flying from Khabarovsk to Novosibirsk at night. The aircraft slowly rolled into a bank because of a fuel imbalance, the crew did not notice in time and it entered a spiral dive. It crashed into Bo-Dzhausa mountain. All 98 people on board died."
+  "summary": "The Tupolev Tu-154 was flying at night from Yuzhno-Sakhalinsk to Khabarovsk, the first leg of a longer trip on to Novosibirsk. During the flight the crew transferred fuel between the wing tanks in a non standard way, which left the right side much heavier. The autopilot held the aircraft level for a long time, but when the imbalance became too great it could no longer hold it, and the aircraft slowly rolled to the right without the crew noticing. It entered a spiral dive and crashed into Bo-Dzhausa mountain in the Sikhote-Alin range. All 98 people on board died."
  },
  "nr-700d7b11ed6a": {
   "cause": "cfit",
@@ -397,8 +398,8 @@
   "cause": "takeoff_error",
   "phase": "takeoff",
   "place": "Khorog Airport, Tajikistan",
-  "headline": "Tajikistan Airlines Yak-40 overloaded with 81 people crashes on takeoff at Khorog",
-  "summary": "The Yakovlev Yak-40, built for about 28 passengers, was taking off from Khorog for Dushanbe with 81 people on board during the civil war, when many tried to flee the region. Badly overloaded, it ran off the runway, hit the bank of the Panj River and fell into it. 82 people died, including one on the ground."
+  "headline": "Tajikistan Airlines Yak-40 overloaded with 86 people crashes on takeoff at Khorog",
+  "summary": "The Yakovlev Yak-40, built for about 28 passengers, was taking off from Khorog for Dushanbe with 86 people on board during the civil war, when many tried to flee the region. Armed men forced the crew to take extra passengers and to take off. Badly overloaded, the aircraft could not get airborne, ran off the runway, hit obstacles and fell into the Panj River. 82 people died and 4 survived."
  },
  "nr-6cb15ad96e81": {
   "cause": "landing_error",
@@ -408,7 +409,7 @@
  "nr-2c2bb376f958": {
   "cause": "takeoff_error",
   "phase": "takeoff",
-  "summary": "The Tupolev Tu-154M was taking off from Quito for Havana. A problem with the controls made the crew abort the takeoff late, and the aircraft ran off the end of the runway, through the airport fence and into a field and a street. 70 of the 91 people on board and 10 people on the ground died."
+  "summary": "The Tupolev Tu-154M was taking off from Quito for Havana. At rotation speed the nose would not lift, so the crew rejected the takeoff late. The aircraft ran off the end of the runway, through the airport wall and into a football field and houses, and caught fire. 70 of the 91 people on board and 10 people on the ground died."
  },
  "nr-a93be814009b": {
   "phase": "cruise",
@@ -417,7 +418,8 @@
  "nr-f44539a88772": {
   "cause": "weather",
   "phase": "approach",
-  "summary": "The Boeing 727 was approaching Urmia from Tehran at night in heavy snow. After a missed approach it crashed near the village of Tarmani and broke into pieces. 77 of the 105 people on board died."
+  "summary": "The Boeing 727 was approaching Urmia from Tehran in heavy snow and poor visibility. The crew began a go around to return to Tehran, and soon afterwards the aircraft crashed near the village of Tarmani, about 15 km from the airport, and broke into pieces. Investigators found that icing made both engines flame out and that navigation and procedural mistakes by the crew contributed. 78 of the 105 people on board died.",
+  "fat": 78
  },
  "nr-06fcc4a23370": {
   "cause": "pilot_decision",
@@ -546,7 +548,7 @@
   "phase": "cruise",
   "place": "Atlantic Ocean, about 180 miles southeast of Cape Race, Newfoundland, Canada",
   "headline": "Faucett Perú Boeing 727 runs out of fuel and ditches in the Atlantic off Newfoundland",
-  "summary": "The Boeing 727 was being ferried from Malta to Lima for its new operator Faucett Perú, with a planned refuelling stop at Gander in Newfoundland. Gander was closed by fog and the crew did not have enough fuel to reach another airport. The aircraft ran out of fuel and came down in the Atlantic Ocean about 180 miles southeast of Cape Race. All 16 people on board died."
+  "summary": "The Boeing 727 was being ferried from Malta to Lima for Faucett Perú, with stops planned at Keflavík in Iceland, Gander in Newfoundland and Miami. On the leg from Keflavík to Gander the crew made navigation errors and the aircraft ended up far off course. It ran out of fuel and came down in the Atlantic Ocean about 180 miles southeast of Cape Race. No trace of the aircraft or the 16 people on board was ever found."
  },
  "w-582635631022": {
   "headline": "Merpati Nusantara Airlines Flight 9760D Twin Otter crashes near Oksibil, Indonesia"
@@ -588,7 +590,7 @@
   "cause": "spatial_disorientation",
   "phase": "climb",
   "headline": "Knight Air Flight 816 Bandeirante crashes after takeoff from Leeds Bradford, England",
-  "summary": "The Embraer Bandeirante operated by Knight Air took off from Leeds Bradford Airport for Aberdeen in cloud and turbulence. Shortly after takeoff the captain's artificial horizon failed, and the crew lost control of the aircraft in cloud. It broke up in a steep dive and crashed near Dunkeswick. All 12 people on board died.",
+  "summary": "The Embraer Bandeirante operated by Knight Air took off from Leeds Bradford Airport for Aberdeen in low cloud shortly after a thunderstorm. Soon after takeoff one or both artificial horizons failed, and the crew lost control of the aircraft in cloud. It entered a spiral dive, partly broke up in the air and crashed on Dunkeswick Moor. All 12 people on board died.",
   "cc": "GB"
  },
  "nr-e11aa8f79dc8": {
@@ -700,7 +702,7 @@
   "place": "Willenhall, Coventry, England",
   "cause": "cfit",
   "phase": "approach",
-  "summary": "The Boeing 737 freighter was approaching Coventry Airport in England in poor visibility at the end of a short positioning flight. The crew continued the radar guided approach below the minimum altitude without seeing the runway, and the aircraft struck an electricity pylon and crashed short of the runway near Willenhall. All five people on board died.",
+  "summary": "The Boeing 737 freighter, leased by Air Algérie, was flying from Amsterdam to Coventry Airport in England to collect livestock for export, with three crew and two stock handlers on board. In poor visibility the crew continued the approach well below the minimum descent height without seeing the runway. The aircraft struck an electricity pylon and crashed into woodland near Willenhall, short of the runway. All five people on board died. The investigators also named fatigue and missing altitude cross checks and callouts as factors.",
   "cc": "GB",
   "lat": 52.392,
   "lng": -1.462,
@@ -1130,5 +1132,639 @@
  },
  "us-ANC95FAMS1": {
   "cause": null
+ },
+ "dach-23eba13f-282": {
+  "summary": "Three C-42 B ultralight aircraft were flying in formation during a flight demonstration at Dittingen in the canton of Basel-Landschaft. During the display two of them collided in the air and both crashed. The pilot of one aircraft activated its ballistic rescue parachute and was not injured, while the pilot of the other was killed, and parts of that aircraft fell onto a house and started a fire. This preliminary report opens the investigation and does not yet state a cause."
+ },
+ "dach-8c1eb1fc-96d": {
+  "summary": "A Rockwell Commander 114A came to rest on a farm field in the municipality of Krenstetten, in the Amstetten district of Lower Austria, with damage to both wingtips. The Austrian Federal Safety Investigation Authority examined the flight, the pilot, the aircraft and its maintenance, and the weather, including the route forecasts used for flights under visual flight rules.",
+  "lesson": "Checking the route forecasts for visual flight carefully before departure helps a pilot decide early whether the flight can be completed safely."
+ },
+ "dach-b2b650cf-50c": {
+  "headline": "Socata M.S. 893 E crashes at Grafenau-Lichteneck, Germany",
+  "summary": "A privately operated M.S. 893 E, a four seat light aircraft, took off from the Elsenthal-Grafenau airfield on a private visual flight. Witnesses saw it fly low over the eastern part of Grafenau, turn back toward the southwest and then abruptly turn left into a steep descent. It struck an embankment and the pilot was killed. The BFU found no technical defects and had indications that the crash was a deliberate act."
+ },
+ "dach-6383f7a9-ea5": {
+  "aircraft": "Ozone Mojo 4 S paraglider and AgustaWestland AW109SP"
+ },
+ "dach-67e34db5-091": {
+  "aircraft": "Gradient Golden 4 paraglider and Eurocopter EC 120 B"
+ },
+ "dach-c4f35b32-477": {
+  "lesson": "Mountain terrain leaves a glider little room for error close to the slopes, so keep a margin that allows a turn away at any time."
+ },
+ "dach-d7cb8e3e-462": {
+  "summary": "An airline pilot and flight instructor took off from runway 16 at Speyer for the first flight of a restored YAK-11, a former fighter pilot trainer fitted with a 1400 hp radial engine. He had only taxied the aircraft and practised aborted takeoff runs on it. After liftoff only the left main landing gear retracted and an exhaust trail was visible; in a left turn the pilot radioed that he was returning, after which the engine twice roared briefly with black exhaust clouds, the bank reached about 70 degrees and the aircraft rolled inverted into a near vertical dive. It struck the ground about 2.1 km from the start point some 40 seconds after liftoff and caught fire, killing the pilot, and the summary investigation report sets out the facts without stating a cause."
+ },
+ "dach-4493ffbc-72c": {
+  "pc": "While intending to circumvent Sitterdorf airfield widely to the east, the PC-21 leader misjudged the turn, so the two-ship formation continued in level low flight at about 270 kt only around 2 km east of the airfield, where the just-departed Turbo Porter approached them at nearly the same altitude. Against the low-contrast background, the Turbo Porter with its small frontal silhouette became recognizable too late for both military pilots, leaving no time for an evasive manoeuvre. A timely warning from a compatible collision warning device on board the two PC-21 would have allowed the dangerous approach to be avoided."
+ },
+ "dach-0712c5c3-4df": {
+  "_delete": true
+ },
+ "dach-ac4dcad8-1ec": {
+  "lesson": "Cable car wires cross many Alpine valleys and are very hard to see from the air, so keep well above them when flying low in the mountains."
+ },
+ "dach-d1e26c21-0ca": {
+  "lesson": "A helicopter that lifts off unexpectedly from a confined pad can roll over within seconds, so keep firm control until it is settled and secured on the ground."
+ },
+ "dach-e0751f74-5aa": {
+  "pc": "The two aircraft approached runway 03 via different traffic circuits on opposite sides of the runway, which carries an increased risk. Because no blind transmissions from the Piper pilot were recorded shortly before the dangerous approach and his other calls were partly hard to understand, the Robin pilot could not know that the Piper was also approaching runway 03. The Robin pilot was dazzled by the afternoon sun against snow covered slopes and, possibly turning onto final in a continuous 180 degree turn, could not see the extended final, while the high wing Piper's view upward and to the right was further restricted by the side slip."
+ },
+ "dach-d0fd566e-3bb": {
+  "pc": "The fact that the Airbus A320 increased engine thrust at the moment when the Piper was directly behind the airliner led to the serious incident. The driver of the follow me vehicle evidently underestimated the danger posed by the engine jet blast in this situation."
+ },
+ "dach-07302d0d-32a": {
+  "fat": 0
+ },
+ "dach-aef0ede2-314": {
+  "fat": 0
+ },
+ "dach-1a2cada2-b15": {
+  "fat": 0
+ },
+ "dach-064384a1-e17": {
+  "fat": 0
+ },
+ "dach-fa6b156c-8e8": {
+  "fat": 0
+ },
+ "dach-469faae7-551": {
+  "summary": "A private pilot was returning with a passenger from Rome to Buttwil in a Reims F152, a French built Cessna 152, and set off from Lugano toward the Alps after judging the weather mainly from webcam pictures. The official forecasts showed the passes from the south in cloud, and near Airolo he judged the Gotthard Pass too risky, so he spontaneously turned up the Val Bedretto toward the Nufenen Pass without having planned that route. Unable to climb high enough, he turned back low at the head of the valley, circled as the cloud base kept dropping, and entered cloud without any instrument flying experience. After a Mayday call the aircraft hit snow covered ground near Paltano, leaving the passenger slightly injured, the pilot unhurt and the aircraft heavily damaged. Investigators found the pilot was not sufficiently aware of the weather and did not use the mountain flying technique of key points that always keeps a safe turn back open."
+ },
+ "dach-5c17a5b7-4b1": {
+  "pc": "While taxiing, the pilot told the other pilot he was going to retract the flaps but confused the flap switch with the landing gear switch. This is probably due to the fact that the cockpit ergonomics of the Lancair 320 and the Lancair 360 differ notably in the arrangement of these switches. It is not understandable that the pilot intervened while vacating the active runway without any time pressure, since taxiing in this phase takes priority with no other actions."
+ },
+ "dach-014bbc28-1c5": {
+  "lesson": "Departures from mountain work sites keep a helicopter close to terrain, so the climb out needs full attention until the helicopter is well clear of the ground."
+ },
+ "dach-c6d8d571-be6": {
+  "summary": "A private pilot took off from runway 33 at Mosbach Lohrbach airfield in his homebuilt Jodel D92, a small wooden aircraft with a 39 hp converted Volkswagen engine, in clear and hot weather with the aircraft close to its maximum takeoff mass. The duty airfield operations officer saw the aircraft pulled off the runway too early at too low a speed, after which it flew in a mushy, unstable way. Just before the edge of a forest about 1,000 m on, roughly 20 m above the treetops, it turned right, reached about 60 degrees of bank and then dropped away as the bank kept increasing. It hit the ground steeply nose down about 1,400 m from the start of the runway, killing the pilot, and the BFU found no defects in the flight controls but published a factual report without stating a cause."
+ },
+ "dach-c46c8073-761": {
+  "lesson": "Flying close to high ground in the mountains leaves little room for error, so keep a margin that allows turning away at any time."
+ },
+ "dach-2867b966-cf7": {
+  "lesson": "Crossing a mountain pass at low height leaves little margin, so reach a safe crossing altitude before the aircraft gets close to the pass."
+ },
+ "dach-3fc24b02-94e": {
+  "lesson": "Crossing an Alpine pass calls for enough height to turn back if conditions at the pass turn out worse than expected."
+ },
+ "dach-c8e3ebed-15f": {
+  "pc": "The two aircraft were on converging flight paths at almost the same altitude toward the Willisau beacon. The S208 pilot was distracted by operating the engine controls at the moment of the dangerous approach, so airspace surveillance was not given the necessary priority, and the FIS controller in radio contact with the Tecnam did not issue a timely warning of the developing conflict."
+ },
+ "dach-f8b4c175-a6e": {
+  "pc": "The flare was insufficient, so that the aircraft must have touched down on the grass runway at excessive speed in a level attitude. As a result, the aircraft was able to lift off again after rolling over a bump in the ground and struck the runway again, this time hard, damaging the nose landing gear."
+ },
+ "dach-7307a23a-2b1": {
+  "pc": "The case shows that a collision was avoided only by chance, as the Hawk pilot recognised the Archer only seconds before the closest point of approach. The way the two aircraft converged in the mountains gave both pilots only short, theoretical time windows to perceive the other aircraft in good time, and for both pilots the view outside was restricted by the instrument panel and cabin structure."
+ },
+ "dach-b14bd739-95d": {
+  "pc": "Despite the dimensions of the drone, estimated at a few kilograms, early visual detection in flight is difficult to impossible. It was therefore pure chance that the aircraft did not collide with the drone at this altitude."
+ },
+ "dach-86d307ae-277": {
+  "cause": "midair"
+ },
+ "dach-4abec012-f1a": {
+  "cause": "midair"
+ },
+ "dach-7259b23d-1bb": {
+  "cause": "midair"
+ },
+ "dach-4205eff0-8e3": {
+  "cause": "midair"
+ },
+ "dach-34859158-2d6": {
+  "cause": "midair"
+ },
+ "dach-dbc972ca-504": {
+  "cause": "midair"
+ },
+ "dach-9e2f8822-770": {
+  "cause": "midair"
+ },
+ "dach-c06b8ba9-577": {
+  "cause": "midair"
+ },
+ "dach-62f59cf7-d5b": {
+  "cause": "midair"
+ },
+ "dach-38aca063-2f8": {
+  "cause": "midair"
+ },
+ "dach-2f11052e-977": {
+  "cause": "midair"
+ },
+ "dach-d98b60ea-2fd": {
+  "cause": "midair"
+ },
+ "dach-4e0a87e4-76d": {
+  "cause": "midair"
+ },
+ "dach-087999c3-6de": {
+  "cause": "midair"
+ },
+ "dach-d5aacd50-b33": {
+  "cause": "midair"
+ },
+ "dach-edb4b41a-e62": {
+  "cause": "midair"
+ },
+ "dach-d4e4da13-33d": {
+  "cause": "midair"
+ },
+ "dach-5257c0e2-bed": {
+  "cause": "midair"
+ },
+ "dach-3ff53fc3-7c5": {
+  "cause": "midair"
+ },
+ "dach-76a7ec7c-0c5": {
+  "cause": "midair"
+ },
+ "dach-c84e1990-d00": {
+  "cause": "midair"
+ },
+ "dach-5645f385-09d": {
+  "cause": "midair"
+ },
+ "dach-608cfc78-639": {
+  "cause": "midair"
+ },
+ "dach-f6a8169b-f51": {
+  "cause": "midair"
+ },
+ "dach-3ecfd5e4-d79": {
+  "cause": "midair"
+ },
+ "dach-61456740-a93": {
+  "cause": "midair"
+ },
+ "dach-8a6af303-5e2": {
+  "cause": "midair"
+ },
+ "dach-8d3fda83-b52": {
+  "cause": "midair"
+ },
+ "dach-5fd7293c-0e7": {
+  "cause": "midair"
+ },
+ "dach-705e96a9-a12": {
+  "cause": "weather"
+ },
+ "dach-895c52c4-c5b": {
+  "cause": "weather"
+ },
+ "dach-9e20284d-be7": {
+  "cause": "weather"
+ },
+ "dach-4c6d450e-b44": {
+  "cause": "systems_failure"
+ },
+ "dach-307637b4-24f": {
+  "cause": "systems_failure"
+ },
+ "dach-b4a36f64-6e8": {
+  "cause": "maintenance"
+ },
+ "dach-81065f30-d21": {
+  "cause": "weather"
+ },
+ "dach-c194a3ea-7de": {
+  "cause": null
+ },
+ "dach-9a6bcda3-6b5": {
+  "cause": null
+ },
+ "dach-65ca65a6-28e": {
+  "cause": null
+ },
+ "dach-097f4365-4a1": {
+  "cause": null
+ },
+ "dach-3a64ea3c-2bf": {
+  "cause": null
+ },
+ "dach-01e58bef-9a8": {
+  "cause": null
+ },
+ "dach-a03b4314-e9a": {
+  "cause": null
+ },
+ "dach-024312f6-f14": {
+  "cause": null
+ },
+ "dach-c8684c8c-845": {
+  "cause": null
+ },
+ "dach-5dbd2a48-b79": {
+  "cause": null
+ },
+ "dach-60c4f3f5-bfd": {
+  "cause": null,
+  "lesson": "Forested hills offer few places for a forced landing, so keeping enough height and a planned escape route matters on any flight over them."
+ },
+ "dach-2726bd21-75c": {
+  "cause": null
+ },
+ "dach-db523287-b98": {
+  "cause": null
+ },
+ "dach-9798c879-22e": {
+  "cause": null
+ },
+ "dach-580782c8-b9c": {
+  "cause": null
+ },
+ "dach-ec877f80-865": {
+  "cause": null
+ },
+ "dach-93ef1e75-e12": {
+  "cause": null
+ },
+ "dach-55f904a5-ece": {
+  "cause": null,
+  "lesson": "Visual approaches in fast jets to smaller airfields leave little margin, so careful preparation, accurate visibility information and a readiness to break off the approach matter."
+ },
+ "dach-d336a7e2-6c0": {
+  "cause": null
+ },
+ "dach-3f0dedf3-4a0": {
+  "cause": null
+ },
+ "dach-573b4178-c3a": {
+  "cause": null
+ },
+ "dach-bf5187c8-ab5": {
+  "cause": null
+ },
+ "dach-d44e34cc-984": {
+  "cause": null
+ },
+ "dach-91cce3c8-24f": {
+  "cause": null
+ },
+ "dach-579a9d92-1f0": {
+  "cause": null
+ },
+ "dach-4c200b92-315": {
+  "cause": null
+ },
+ "dach-9d788320-7ea": {
+  "cause": null
+ },
+ "dach-5143b73f-0ee": {
+  "cause": null
+ },
+ "dach-20798678-527": {
+  "cause": null
+ },
+ "dach-aed79483-ba9": {
+  "pc": "The incident is due to the crew continuing their approach down to the decision altitude of 1870 ft, as a result of not complying with the provisions governing a training flight. Contributing factors were a lack of clarity in the wording of the flight plan data and a lack of situational awareness on the part of both the controller and the crew."
+ },
+ "dach-d8214054-ad3": {
+  "summary": "During an air show at Radolfzell Stahringen, a private pilot was flying a club Robin DR 400/180 R on his sixth sightseeing flight of the day, with one passenger in the front seat and two children in the back. After takeoff from grass runway 01 the aircraft did not gain height, flew a tight left turn back toward the airfield at treetop height, then rolled to the right, lost its right wing in trees and hit a meadow upside down. The front seat passenger was killed and the pilot died of his injuries in hospital, while the two children survived with serious and minor injuries. The BFU found the ignition key set to the left magneto (one of the engine's two ignition systems), so the engine could not give full power, and with the aircraft about 3 percent over its maximum takeoff mass the reduced power led to a stall, a loss of wing lift, during the low turn back."
+ },
+ "dach-514ddb23-ca9": {
+  "summary": "Two private pilots, the new owner of the Mooney and the man who had sold it to him, were flying practice circuits (laps around the airfield) at Rosenthal Field Plössen near Speichersdorf on a hazy afternoon. On the downwind leg of a circuit, the stretch flown parallel to the runway, they reported that visibility had worsened and turned back to land on the opposite runway. Witnesses saw the aircraft come out of cloud in a steep left turn before it hit a meadow, and both men were killed. Investigators found the pilot decided to land despite poor visual conditions and that the descent was not stopped in time because both pilots lacked visual reference and situational awareness."
+ },
+ "dach-4a8d40f0-c20": {
+  "summary": "Two pilots were flying an amateur built Jabiru J430 in the evening from Dinslaken back to Oehna under visual flight rules. Over the Solling hills the aircraft entered instrument weather conditions, meaning cloud with no outside view, went out of control, and its structure was overloaded during the recovery so that it broke up over Mühlenberg. Both pilots were killed. The BFU found the pilot was not qualified for instrument flight, the aircraft was equipped only for visual flight, both were under time pressure, and missing elevator trim tabs allowed higher loads in the pullout."
+ },
+ "dach-fbe911f0-c78": {
+  "summary": "An airline transport pilot was flying his third short sightseeing flight in a row with three passengers at Hölleberg airfield, where the approach to runway 26 is known for downdrafts. On final he flew into a light rain shower after setting the carburettor heat, which warms the engine intake air to prevent ice forming, back to cold, and in the last part of the approach he felt and heard the engine lose power, with no response when he pushed the throttle forward. The Cessna touched vegetation and came to rest on a sloping meadow about 240 m east of the runway end, and all four people on board were slightly injured. The BFU report gives the facts only without stating a cause, noting that the humid air in the shower favoured carburettor icing and that only seven litres of fuel were found in the two wing tanks."
+ },
+ "dach-5f38eadf-048": {
+  "summary": "An airline transport pilot and flight instructor took off alone in his Bölkow 207 from the grass strip at Moosburg auf der Kippe, bound for Mühldorf am Inn, after dropping off two passengers and refuelling. Witnesses saw the airplane lift off at mid runway in a three point attitude, meaning with its tail still low as if all three wheels were on the ground. It then flew at 2 to 3 m with a high nose attitude and yawing, without gaining speed or height, before hitting trees and bushes at the end of the runway and catching fire, killing the pilot. The autopsy found a severely enlarged heart, coronary artery sclerosis and a previously placed stent, and the BFU concluded that a presumed disturbance of the pilot's consciousness left the airplane uncontrolled after liftoff."
+ },
+ "dach-3b91e0ec-50c": {
+  "summary": "A private pilot and a passenger were flying a Cessna FR 172 J back from Biberach to the small grass airfield of Herten-Rheinfelden in good weather. The approach was flown too fast, and the aircraft first touched down at the halfway marker of the short runway, floated up again and then touched down nose wheel first beyond the runway end. The aircraft flipped over and came to rest upside down, and the pilot and his passenger were both killed. Investigators found that the approach speed was too high, the flare (the final levelling off before touchdown) failed and the pilot did not go around (abort the landing and climb away)."
+ },
+ "dach-816f27cb-9ae": {
+  "summary": "A pilot was flying a proficiency check with a class rating instructor in a homebuilt two seater. After a low pass over the Hangensteinerhof glider field they turned into the circuit, where the instructor had in the past cut the engine power so the pilot could practise gliding back to the runway. Witnesses heard the engine go quiet, after which the aircraft dropped over the left wing, turned about twice and crashed onto a barn, which burned down. Both men were killed, and investigators concluded that the crew very probably lost control during the exercise and stalled, meaning the wings lost lift, too low to recover."
+ },
+ "dach-4eeb7c58-a3d": {
+  "summary": "An Eurocopter AS 350 B3 helicopter was on a commercial work flight with a pilot, two flight assistants and three passengers, among them relatives of one assistant and the customer of a transport job. While landing at the site of Ober Erlen near Matt in the canton of Glarus, the helicopter struck the ground with a high rate of descent and high forward speed and was destroyed. Five of the six people on board were seriously injured and one passenger was unhurt. The investigators could not establish the cause with certainty and judged that it most probably lay in operational aspects of how the flight was conducted."
+ },
+ "dach-2da5ff4b-be0": {
+  "lesson": "A spin at low height leaves almost no room to recover, so keep a clear speed margin whenever flying close to the ground."
+ },
+ "dach-8182a9fe-704": {
+  "lesson": "A fire warning with a turbine temperature far in the red right after takeoff calls for shutting down the engine by the checklist and returning at once, even if the warning goes out by itself."
+ },
+ "dach-cafafb9d-1c1": {
+  "lesson": "Cruising at only about 1,400 ft leaves little height to recover if control is lost for any reason."
+ },
+ "dach-d6a6c411-6a5": {
+  "cause": "midair",
+  "pc": "The situation was defused by the evasive manoeuvre of the Speed Canard pilot, so that a probable collision was prevented at the last moment, while the Cessna pilot only recognised the Speed Canard during its evasive manoeuvre despite active airspace monitoring. The way the two aircraft converged gave both pilots only short, theoretical time windows to see the other aircraft in time, with the Cessna pilot's view restricted by the instrument panel and cabin structure and the Speed Canard pilot's forward view restricted by the canard elevator."
+ },
+ "dach-5b1cc549-b6f": {
+  "cause": "midair"
+ },
+ "dach-6328f5e6-fda": {
+  "cause": "midair"
+ },
+ "dach-e23d66ff-96d": {
+  "cause": "midair"
+ },
+ "dach-ff372d7c-5f1": {
+  "cause": "midair"
+ },
+ "dach-f79fa0f8-16d": {
+  "cause": "midair",
+  "fat": 0
+ },
+ "dach-0ffdc8df-a24": {
+  "cause": "midair",
+  "pc": "According to the pilot of the Votec, the right earpiece of his headset was broken. Because of the loud engine noise he could not clearly understand the two position reports of the Robin, which contributed significantly to the serious incident. Both pilots assumed the other would give way, and since the Powerflarm in the Votec had not yet been installed, neither pilot could be warned early of the developing near collision."
+ },
+ "dach-c7582880-dc8": {
+  "cause": "midair"
+ },
+ "dach-7eff844a-914": {
+  "cause": "midair"
+ },
+ "dach-cc3a2de5-f7b": {
+  "cause": "midair"
+ },
+ "dach-b309e11a-549": {
+  "cause": "midair",
+  "fat": 0
+ },
+ "dach-6afc3cde-136": {
+  "cause": "midair"
+ },
+ "dach-c4ab34c4-203": {
+  "cause": "midair"
+ },
+ "dach-12cdaa10-aa4": {
+  "cause": "midair"
+ },
+ "dach-2cc7bd9e-2a7": {
+  "cause": "midair",
+  "pc": "The serious incident, in which two aircraft came dangerously close, is attributable on the one hand to the TB21 crew not recognising the oncoming aircraft and not being supported by technical aids, and on the other hand to the DA 40 crew, although warned by an active traffic awareness system, recognising the oncoming aircraft too late despite increased lookout. In addition, the TB21 crew relied on traffic information from the flight information service, which like the Locarno aerodrome control was unable for capacity reasons to warn of the other aircraft."
+ },
+ "dach-fe495d34-755": {
+  "cause": "midair"
+ },
+ "dach-1d120acb-11a": {
+  "cause": "midair"
+ },
+ "dach-c506fc4c-1ba": {
+  "cause": "midair"
+ },
+ "dach-39da89cc-d95": {
+  "cause": "midair"
+ },
+ "dach-27d02d33-af4": {
+  "cause": "midair",
+  "fat": 0
+ },
+ "dach-9f507741-c53": {
+  "cause": "midair"
+ },
+ "dach-bb34c5e3-40a": {
+  "cause": "midair"
+ },
+ "dach-49411ff4-68a": {
+  "cause": "midair"
+ },
+ "dach-e41dd010-b60": {
+  "cause": "midair"
+ },
+ "dach-a39a5db2-019": {
+  "cause": "midair"
+ },
+ "dach-a33283ad-fbb": {
+  "cause": "midair"
+ },
+ "dach-e5cf4708-2fb": {
+  "cause": "midair"
+ },
+ "dach-d0cd46e5-0c6": {
+  "cause": "midair"
+ },
+ "dach-3b463f26-f66": {
+  "cause": "midair"
+ },
+ "dach-7f472fa7-41d": {
+  "cause": "midair"
+ },
+ "dach-f20a9ed7-b4e": {
+  "cause": "midair"
+ },
+ "dach-611614f8-1e1": {
+  "cause": "midair"
+ },
+ "dach-2974987d-904": {
+  "cause": "midair",
+  "fat": 0
+ },
+ "dach-fbb0e787-9e7": {
+  "cause": "midair",
+  "fat": 0
+ },
+ "dach-db84f436-3d8": {
+  "cause": "midair",
+  "summary": "A private pilot with two passengers was flying a club Cessna F 172P on a sightseeing flight from Dortmund and had just finished a turn around central Bochum. A Robin DR400/180R flown by an airline pilot with one passenger was heading from Ithwiesen to Essen/Mülheim on an opposite course, and its pilot saw the Cessna only about 3 seconds before the closest point and turned sharply away, with low sun limiting his view. Radar showed the two aircraft came within about 0.08 NM, or 148 m, at the same height, and neither collision warning system gave a timely alert. Both pilots were talking to Langen Information, whose flight information officer was busy with new callers and did not notice the conflict, and the BFU report gives the facts only."
+ },
+ "dach-35f584f4-dec": {
+  "cause": "midair",
+  "cc": "DE"
+ },
+ "dach-d2ff3176-168": {
+  "cause": "midair",
+  "fat": 0
+ },
+ "dach-21a6b781-21b": {
+  "fat": 0
+ },
+ "dach-0a93448b-016": {
+  "fat": 0
+ },
+ "dach-01bfa45b-707": {
+  "fat": 0
+ },
+ "dach-0059e4d7-707": {
+  "fat": 0,
+  "pc": "With the considerably slower Sonaca ahead of him, the Mooney pilot maintained his heading in the initial climb instead of following the departure route, thereby shortening the flight path and increasing the closure on the Sonaca. The horizontal and vertical distance at the moment of closest approach suggests that the pilot of the faster Mooney underestimated the rapid closure on the aircraft flying ahead."
+ },
+ "dach-4a9cd1e0-ae0": {
+  "fat": 0,
+  "cause": "weather"
+ },
+ "dach-d0bd8d6e-acb": {
+  "cause": null
+ },
+ "dach-890af356-2d0": {
+  "cause": null
+ },
+ "dach-c232fa7a-182": {
+  "cause": null,
+  "summary": "A Cirrus SR22T, a single engine piston airplane, was involved in an accident on the afternoon of 21 December 2019 at the Knappenbühelweg near Fischhorn in the municipality of Bruck an der Großglocknerstraße in Salzburg, Austria. The Austrian Federal Safety Investigation Authority (SUB) investigated the accident and examined the flight, the pilot's training, the aircraft and its maintenance. The investigation looked in detail at the weather, including the pilot's weather briefing and the conditions on earlier flights to Zell am See. Investigators also analysed the onboard data module, a memory unit that records flight data, together with the instrument approach procedures for the area."
+ },
+ "dach-3dca19e7-fe3": {
+  "cause": null
+ },
+ "dach-f097ada6-4f9": {
+  "cause": null
+ },
+ "dach-28df77aa-581": {
+  "cause": null
+ },
+ "dach-e2c3ed56-687": {
+  "cause": null
+ },
+ "dach-a71765e7-05f": {
+  "cause": null
+ },
+ "dach-ed4d24c4-f27": {
+  "cause": null
+ },
+ "dach-e383cd7e-59f": {
+  "cause": null
+ },
+ "dach-f1d63c5b-4b1": {
+  "cause": "engine_failure"
+ },
+ "dach-d150e480-69e": {
+  "cause": null
+ },
+ "dach-5c522f37-1a6": {
+  "cause": null
+ },
+ "dach-28e8091d-fc8": {
+  "cause": null
+ },
+ "dach-a5b8237e-228": {
+  "cause": null,
+  "summary": "A Cessna P210N, a small propeller aircraft, crashed on 11 November 2021 at about 07:50 local time. The accident site was about 1,800 metres east of the runway 23 threshold of Hohenems airfield in Vorarlberg, Austria. The Austrian Federal Safety Investigation Authority investigated the accident. Its examination covered the flight weather, airfield and webcam observations, the wreckage and the autopilot selector panel, the cockpit unit used to choose autopilot modes."
+ },
+ "dach-c032e16e-7d1": {
+  "cause": null
+ },
+ "dach-ae8c6814-ef9": {
+  "cause": null
+ },
+ "dach-b7759ce9-451": {
+  "cause": null
+ },
+ "dach-d8237c59-f42": {
+  "cause": null
+ },
+ "dach-7e0f96ab-7dd": {
+  "cause": null
+ },
+ "dach-6031d5ec-145": {
+  "cause": null
+ },
+ "dach-fced946f-8c0": {
+  "cause": null
+ },
+ "dach-7576c6a9-12f": {
+  "cause": null
+ },
+ "dach-a682e276-8eb": {
+  "cause": null
+ },
+ "dach-57cb8388-de7": {
+  "cause": null
+ },
+ "dach-c05258fa-33b": {
+  "cause": null,
+  "lesson": "Local flights over the steep wooded slopes of the Jura need a generous height margin above the terrain."
+ },
+ "dach-d001012a-346": {
+  "cause": null
+ },
+ "dach-3059fd55-825": {
+  "cause": null,
+  "lesson": "A low final approach leaves very little height to recover from any upset, so speed and height margins on final matter most."
+ },
+ "dach-849b9492-dd4": {
+  "cause": null
+ },
+ "dach-9e4aa8b4-c4b": {
+  "cause": null
+ },
+ "dach-9e4042d7-d48": {
+  "cause": null
+ },
+ "dach-fe3882e0-d30": {
+  "cause": null
+ },
+ "dach-1f0fc1d0-d91": {
+  "cause": null,
+  "summary": "On 25 November 2023 at about 10:49 local time, a Rockwell Commander 112B light aircraft crashed on the Kasberg near the Sepp Huber hut in the municipality of Grünau im Almtal, Upper Austria. Parts of the aircraft, including the tail section and the landing gear, were found near a reservoir. The Austrian Federal Safety Investigation Authority (SUB) examined the wreckage and reconstructed the aircraft in its investigation hangar. The investigation also covered the flight preparation, the weather and the pilot's qualifications."
+ },
+ "dach-85064313-a58": {
+  "cause": null
+ },
+ "dach-86f61e85-971": {
+  "cause": null
+ },
+ "dach-98912b59-ec6": {
+  "cause": null
+ },
+ "dach-2b5b0381-9ae": {
+  "cause": null
+ },
+ "dach-5449dd99-2b2": {
+  "cause": null
+ },
+ "dach-8ab41ad1-630": {
+  "cause": null
+ },
+ "dach-94209cb7-d53": {
+  "cause": null
+ },
+ "dach-dc7dfd5a-0bd": {
+  "cause": null
+ },
+ "dach-d1027ffe-f87": {
+  "cause": null
+ },
+ "dach-db87f0e9-579": {
+  "cause": null
+ },
+ "dach-e8d45cea-3b5": {
+  "cause": "collision_with_object"
+ },
+ "dach-f487e0d3-0fa": {
+  "cause": "weather"
+ },
+ "dach-1fd8e44e-932": {
+  "cause": "weather"
+ },
+ "dach-f94dbb3f-68e": {
+  "cause": "collision_with_object"
+ },
+ "dach-3deb7953-792": {
+  "cause": "loss_of_control"
+ },
+ "dach-ad6cf796-2ef": {
+  "cause": "landing_error"
+ },
+ "dach-b37486a2-3da": {
+  "cause": "loss_of_control"
+ },
+ "dach-cbaa834d-91e": {
+  "pc": "The aeroplane collided with the helicopter while taxiing because the pilot misjudged the distance to the aircraft parked on the stands and paid too little attention to monitoring the clearance between his aeroplane and the helicopter. Taxiing between the stands across Sector Blue, crossing its safety line, showed little safety awareness and contributed to the serious incident."
+ },
+ "dach-c2fe1c11-965": {
+  "summary": "A private pilot with little flying experience and a medical restriction to daytime flying took off from Landshut in a chartered Cessna 172 about 20 minutes before sunset, heading for Kulmbach. He had been told by phone that low cloud made an arrival at Kulmbach unlikely that afternoon, and witnesses saw him board without an outside check of the aircraft. Near Pegnitz, as darkness fell and with rain and low cloud, the aircraft flew at low height, circled and changed direction several times before it hit rising ground near the Kleiner Kulm hill, killing the pilot. The BFU found that he flew into hilly terrain because of marginal weather, with contributing factors being his decision to continue past dusk, not diverting to and landing at a suitable alternate airfield, and his low flying experience."
+ },
+ "dach-eb828659-744": {
+  "pc": "The medical crew member prepared the patient in the horizontal net in accordance with the standard operating procedures. The patient sitting up during the winch recovery came as a surprise to him. The reaction of the hoist operator, who then carefully paid out the winch, and of the pilot, who immediately flew to the transfer site, was safety conscious and defused the situation."
+ },
+ "dach-02c4dd55-b47": {
+  "summary": "The owner of a Bücker Bü 131B Jungmann biplane was flying from Langenthal with a friend, the aircraft's former owner, who no longer held a valid medical certificate. To prepare himself for the approach and landing, the pilot briefly handed the controls to the passenger, who increased engine power, descended and then pulled the aircraft up sharply until it stalled almost upside down and entered a spin, an uncontrolled spiralling descent after a stall. The pilot had no aerobatic training and was not familiar with spin recovery, so he could not stop the spin, and the aircraft hit the ground and was destroyed. The passenger was killed and the pilot was seriously injured."
+ },
+ "dach-34746a64-52c": {
+  "lesson": "A retractable landing gear that collapses during the takeoff run is a reminder to confirm the gear selector position and gear safety locks before every takeoff."
+ },
+ "dach-c52fe545-8a8": {
+  "lesson": "Even when no technical or operational cause can be found, a nose gear that folds on landing shows why gear legs and their locks deserve close attention at every inspection."
  }
 }

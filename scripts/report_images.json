@@ -1,0 +1,84 @@
+{
+ "us-DCA13MA120": [
+  {
+   "f": "us-DCA13MA120_0.jpg",
+   "cap": "The burned aircraft beside runway 28L at San Francisco.",
+   "w": 975,
+   "h": 526
+  },
+  {
+   "f": "us-DCA13MA120_1.jpg",
+   "cap": "View along the final approach to runway 28L and the seawall the aircraft struck.",
+   "w": 1027,
+   "h": 800
+  }
+ ],
+ "us-DCA18MA142": [
+  {
+   "f": "us-DCA18MA142_0.jpg",
+   "cap": "The left engine after the fan blade failure, with the inlet and fan cowl gone.",
+   "w": 1200,
+   "h": 921
+  },
+  {
+   "f": "us-DCA18MA142_1.jpg",
+   "cap": "The left engine and the broken window at row 14, struck by a piece of the fan cowl.",
+   "w": 1200,
+   "h": 903
+  },
+  {
+   "f": "us-DCA18MA142_2.jpg",
+   "cap": "The main parts of the CFM56 engine named in the report.",
+   "w": 1200,
+   "h": 924
+  }
+ ],
+ "us-DCA19MA086": [
+  {
+   "f": "us-DCA19MA086_0.jpg",
+   "cap": "Speed, pitch and descent rate in the last 32 seconds, with words from the cockpit recording.",
+   "w": 1200,
+   "h": 1052
+  },
+  {
+   "f": "us-DCA19MA086_1.jpg",
+   "cap": "The accident site in the shallow water of Trinity Bay.",
+   "w": 1200,
+   "h": 631
+  },
+  {
+   "f": "us-DCA19MA086_2.jpg",
+   "cap": "A Boeing 767 freighter like the accident aircraft.",
+   "w": 1200,
+   "h": 583
+  }
+ ],
+ "us-DCA17IA148": [
+  {
+   "f": "us-DCA17IA148_0.jpg",
+   "cap": "San Francisco airport layout with runway 28R and taxiway C.",
+   "w": 1200,
+   "h": 1200
+  },
+  {
+   "f": "us-DCA17IA148_1.jpg",
+   "cap": "Ground radar display showing Air Canada 759 lined up with taxiway C, where four aircraft were waiting.",
+   "w": 1137,
+   "h": 745
+  },
+  {
+   "f": "us-DCA17IA148_2.jpg",
+   "cap": "The lights the crew saw at night, with runway 28R on the left and the lit taxiway C to its right.",
+   "w": 1200,
+   "h": 754
+  }
+ ],
+ "us-DCA09MA027": [
+  {
+   "f": "us-DCA09MA027_0.jpg",
+   "cap": "The Q400 primary flight display with the low speed cue the crew had available.",
+   "w": 852,
+   "h": 650
+  }
+ ]
+}

@@ -201,7 +201,7 @@ for c in cases:
             t = re.sub(r'\{\{(?:cvt|convert)\|([\d.,]+)\|([A-Za-z]+)[^{}]*\}\}', r'\1 \2', c[k])
             c[k] = re.sub(r'\s*\{\{[^{}]*\}\}', '', t).strip()
     for k in ('summary', 'lesson'):
-        if c.get(k): c[k] = re.sub(r'\bactually ', '', c[k]); c[k] = re.sub(r'\b(an? |the )?(\d{2})[- ]year[- ]old ', lambda m: 'a ' if (m.group(1) or '') in ('a ', 'an ') else (m.group(1) or ''), c[k]); c[k] = re.sub(r',? aged \d{2},?', '', c[k])
+        if c.get(k): c[k] = re.sub(r'\bactually ', '', c[k]); c[k] = re.sub(r'\b(an? |the )?(\d{2})[- ]year[- ]old ', lambda m: 'a ' if (m.group(1) or '') in ('a ', 'an ') else (m.group(1) or ''), c[k]); c[k] = re.sub(r',? \(?aged \d{1,2}(?:,? (?:and|&) \d{1,2})?\)?,?', '', c[k])
 # cross source duplicates: same registration within one day, keep the strongest record
 def _prio(c):
     lead = {'US': 'US', 'GB': 'UK', 'FR': 'FR', 'AU': 'AU', 'CH': 'CH', 'DE': 'DE', 'AT': 'AT'}.get(c.get('cc'))
@@ -257,7 +257,10 @@ for c in cases:
                 c[k] = re.sub(r',? (who had|with|having) (about |around |some |only |nearly |almost |over |just )?[\d,.]+ (total )?(flight )?hours( of (total )?(flying|flight)( time| experience)?| in total| total)?(?= |,|\.)', '', c[k])
                 c[k] = re.sub(r'\b[Aa]n (?=pilot|private|student|flight instructor)', lambda m: m.group(0)[0] + ' ', c[k])
                 c[k] = re.sub(r'\b(registered|registration) [A-Z]{1,2}-[A-Z0-9]{3,5}\b,? ?', '', c[k])
-                c[k] = re.sub(r',? ?\b(HB|D|OE|F|G|I|EC|PH|OO|SP|OK|9A|S5|OY|LN|SE|EI|CS|SX|HA)-[A-Z0-9]{3,5}\b', '', c[k])
+                RG = r'(?:HB|D|OE|F|G|I|EC|PH|OO|SP|OK|9A|S5|OY|LN|SE|EI|CS|SX|HA|OM|YR|LZ|ES|YL|LY|OH)-[A-Z0-9]{3,5}\b'
+                c[k] = re.sub(r'\b(the|of|by|and|with|between|from|to|on|in|that|which|whose)\s+' + RG, lambda m: m.group(1) + (' aircraft' if m.group(1).lower() == 'the' else ' the other aircraft'), c[k])
+                c[k] = re.sub(r'\b' + RG + r'\s+(?=(?:was|had|took|landed|collided|crashed|flew|struck|hit|made|did|were|is)\b)', 'the aircraft ', c[k])
+                c[k] = re.sub(r',? ?\b' + RG, '', c[k])
     # no pilot age or hours anywhere in the app
     c['age'] = None; c['hours'] = None
 import html as _html, unicodedata as _ud
@@ -407,6 +410,20 @@ for c in cases:
     im = IMGS.get(c['id'])
     if im and os.path.exists(os.path.join(OUT, '..', 'img', c['id'] + '.jpg')):
         c['img'] = {k: im.get(k) for k in ('artist', 'license', 'license_url', 'page', 'exact', 'w', 'h')}
+import importlib.util as _ilu
+_sp = _ilu.spec_from_file_location('type_rules', os.path.join(os.path.dirname(__file__), 'type_rules.py')); _tr = _ilu.module_from_spec(_sp); _sp.loader.exec_module(_tr)
+TIMG = json.load(open(os.path.join(os.path.dirname(__file__), 'type_images.json')))
+def type_key(ac):
+    a = (ac or '').lower()
+    for k, p, q in _tr.TYPES:
+        if re.search(p, a): return k
+for c in cases:
+    if not c.get('img'):
+        k = type_key(c.get('aircraft'))
+        if k in TIMG: c['img'] = dict(TIMG[k], exact=False, src='t/' + k); c['tp'] = k
+RIMG = json.load(open(os.path.join(os.path.dirname(__file__), 'report_images.json'))) if os.path.exists(os.path.join(os.path.dirname(__file__), 'report_images.json')) else {}
+for c in cases:
+    if c['id'] in RIMG: c['rimg'] = RIMG[c['id']]
 LENS = {'weather': 1, 'cfit': 2, 'loss_of_control': 3, 'stall': 3, 'spatial_disorientation': 3, 'engine_failure': 4, 'systems_failure': 4, 'propeller_failure': 4, 'structural_failure': 4, 'landing_gear': 4, 'maintenance': 4,
         'fuel_starvation': 5, 'fuel_exhaustion': 5, 'fuel_contamination': 5, 'midair': 6, 'collision_with_object': 6, 'landing_error': 7, 'takeoff_error': 7, 'pilot_decision': 8, 'impairment': 8, 'navigation_error': 8}
 PHASE = {'ground': 1, 'takeoff': 2, 'climb': 3, 'cruise': 4, 'maneuvering': 5, 'approach': 6, 'landing': 7}
@@ -423,8 +440,10 @@ for c in cases:
             json.dump(lv, open(os.path.join(OUT, 'long', c['id'] + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
             c['long'] = 1
 AUTH_SHORT = {'Court of Inquiry': 'Court of Inquiry', 'Aircraft Accident Investigation Committee': 'Accident Investigation Committee', 'Safety Investigation Board, CAA Pakistan': 'CAA Pakistan', 'Iran CAO': 'Iran CAO', 'Malaysian ICAO Annex 13': 'Malaysian Safety Investigation Team', 'Swiss Federal Aircraft Accidents Inquiry': 'Swiss Aircraft Accident Inquiry Board', 'AIPB Nigeria': 'AIPB Nigeria'}
-def short_auth(n):
-    n = (n or 'Investigation board').split(' (')[0]
+AUTH_CC = {'FR': 'BEA', 'US': 'NTSB', 'RU': 'MAK', 'KZ': 'MAK', 'ID': 'KNKT', 'CH': 'SUST', 'DE': 'BFU', 'GB': 'AAIB', 'CA': 'TSB', 'AU': 'ATSB', 'BR': 'CENIPA', 'IN': 'AAIB India', 'ES': 'CIAIAC', 'IT': 'ANSV', 'JP': 'JTSB', 'KR': 'ARAIB', 'CN': 'CAAC', 'TW': 'ASC', 'NL': 'DSB', 'AT': 'SUB'}
+def short_auth(n, cc=None):
+    if not n and cc in AUTH_CC: return AUTH_CC[cc]
+    n = (n or 'Official').split(' (')[0]
     if len(n) <= 40: return n
     for k, v in AUTH_SHORT.items():
         if n.startswith(k): return v
@@ -438,9 +457,9 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0, lens(c), PHASE.get(c.get('phase'), 0), 1 if c.get('long') else 0])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') and not c.get('tp') else 0, lens(c), PHASE.get(c.get('phase'), 0), 1 if c.get('long') else 0, c.get('tp') or ''])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
-    d['auth'] = AUTH.get(c['src']) or (short_auth(c.get('auth_name')), c.get('auth_name') or 'National investigation authority')
+    d['auth'] = AUTH.get(c['src']) or (short_auth(c.get('auth_name'), c.get('cc')), c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))
     chunks.setdefault(h, {})[c['id']] = d
 
