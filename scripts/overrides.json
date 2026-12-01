@@ -56,7 +56,9 @@
   "exact": false
  },
  "nr-e8aff3b8aa07": {
-  "fat": 116
+  "fat": 116,
+  "cause": "engine_failure",
+  "phase": "climb"
  },
  "nr-87d5c146db34": {
   "fat": 51,
@@ -64,7 +66,14 @@
   "place": "Tribhuvan International Airport, Kathmandu, Nepal",
   "aircraft": "Bombardier Dash 8 Q400",
   "cc": "NP",
-  "headline": "US-Bangla Airlines Flight 211, Bombardier Dash 8 Q400"
+  "headline": "US-Bangla Airlines Flight 211 Dash 8 Q400 crashes on landing at Kathmandu",
+  "reg": "S2-AGU",
+  "lat": 27.697,
+  "lng": 85.359,
+  "exact": false,
+  "cause": "landing_error",
+  "phase": "landing",
+  "summary": "The Bombardier Dash 8 Q400 was arriving at Kathmandu from Dhaka. During the visual approach the crew lost track of their position relative to the runway and flew an irregular circling path close to the ground. The aircraft touched down off the runway alignment, left the runway, broke apart and caught fire. 51 of the 71 people on board died. Nepal's investigators found that the captain was under heavy stress and that the crew lost situational awareness."
  },
  "nr-d4636defee67": {
   "_delete": true
@@ -88,5 +97,308 @@
   "summary": "Crossair flight 3597 was a scheduled night flight from Berlin-Tegel to Zurich, operated with an Avro 146-RJ100 regional jet. The crew had prepared to land on runway 14 and learned late in the flight that they would fly a VOR/DME approach to runway 28 instead. This is a non-precision approach, which uses radio beacons for lateral guidance without an electronic glide path, so the crew must not descend below a published minimum descent altitude (MDA) unless they can see the runway or its lights. The commander continued the descent below this altitude without that visual contact, and the aircraft struck wooded hills near Bassersdorf, killing 24 of the 33 people on board. Investigators also found a rushed approach, an incomplete briefing and gear and flaps set later than company procedures required.",
   "pc": "The accident is attributable to a controlled flight into terrain, because on the final approach the flight crew deliberately descended below the minimum descent altitude of the VOR/DME approach to runway 28 without having the necessary visual contact with the approach lights or the runway.",
   "lesson": "On a non-precision approach the minimum descent altitude is a hard floor. If the runway or its lights are not in sight there, level off and go around, whatever the time pressure."
+ },
+ "nr-8bc61a4fbd4d": {
+  "headline": "Jeju Air Flight 2216 Boeing 737-800 belly lands and hits embankment at Muan",
+  "aircraft": "Boeing 737-800",
+  "reg": "HL8088",
+  "place": "Muan International Airport, South Korea",
+  "cc": "KR",
+  "lat": 34.991,
+  "lng": 126.383,
+  "exact": false,
+  "cause": "collision_with_object",
+  "phase": "landing",
+  "summary": "The Boeing 737-800 was arriving at Muan International Airport from Bangkok. During the approach the crew reported a bird strike and went around. The aircraft then touched down on its belly without the landing gear extended, ran past the end of the runway and hit a concrete embankment holding the localizer antennas. It broke apart and caught fire. 179 of the 181 people on board died, two cabin crew survived. The investigation is still ongoing."
+ },
+ "nr-fe05d751ba2e": {
+  "headline": "Afriqiyah Airways Flight 771 Airbus A330 crashes short of the runway at Tripoli",
+  "aircraft": "Airbus A330-200",
+  "reg": "5A-ONG",
+  "place": "Tripoli International Airport, Libya",
+  "cc": "LY",
+  "lat": 32.663,
+  "lng": 13.159,
+  "exact": false,
+  "cause": "spatial_disorientation",
+  "phase": "approach",
+  "summary": "The Airbus A330 was approaching Tripoli at dawn after a flight from Johannesburg. In poor visibility the crew did not see the runway and started a go around. During the go around the aircraft descended instead of climbing and hit the ground short of the runway. 103 of the 104 people on board died, a young boy was the only survivor. Libya's investigators found that the crew had become disoriented and that their control inputs during the go around were not coordinated."
+ },
+ "nr-176af317cf79": {
+  "headline": "Turkish Airlines Flight 634 Avro RJ100 crashes on approach in fog at Diyarbakır",
+  "aircraft": "Avro RJ100",
+  "reg": "TC-THG",
+  "place": "Diyarbakır Airport, Turkey",
+  "cc": "TR",
+  "lat": 37.894,
+  "lng": 40.201,
+  "exact": false,
+  "cause": "cfit",
+  "phase": "approach",
+  "summary": "The Avro RJ100 was arriving at Diyarbakır from Istanbul at night in dense fog. The crew continued the approach below the minimum altitude without seeing the runway. The aircraft hit the ground short of the runway and caught fire. 75 of the 80 people on board died."
+ },
+ "nr-cbce27e08702": {
+  "headline": "ValuJet Flight 592 DC-9 catches fire and crashes into the Everglades",
+  "aircraft": "McDonnell Douglas DC-9-32",
+  "reg": "N904VJ",
+  "place": "Everglades, Florida, United States",
+  "cc": "US",
+  "lat": 25.913,
+  "lng": -80.578,
+  "exact": false,
+  "cause": "maintenance",
+  "phase": "climb",
+  "summary": "Minutes after takeoff from Miami the crew of the DC-9 reported smoke in the cabin. Expired chemical oxygen generators had been loaded into the cargo hold without safety caps. They started a fire that spread through the aircraft and damaged its controls. The aircraft crashed into the Florida Everglades and all 110 people on board died. The accident led to stricter rules for hazardous cargo and to fire detection and suppression in cargo holds."
+ },
+ "nr-6e8039a640fe": {
+  "headline": "American Airlines Flight 11 is hijacked and flown into the World Trade Center",
+  "aircraft": "Boeing 767-223ER",
+  "reg": "N334AA",
+  "place": "World Trade Center, New York, United States",
+  "cc": "US",
+  "lat": 40.7127,
+  "lng": -74.0134,
+  "exact": false,
+  "phase": "cruise",
+  "summary": "On 11 September 2001 terrorists hijacked the Boeing 767 on its flight from Boston to Los Angeles. They deliberately flew it into the North Tower of the World Trade Center in New York. All 92 people on board died, together with many people in the tower. The attacks led to locked and reinforced cockpit doors and new security screening worldwide."
+ },
+ "nr-d2fcddb08070": {
+  "headline": "United Airlines Flight 175 is hijacked and flown into the World Trade Center",
+  "aircraft": "Boeing 767-222",
+  "reg": "N612UA",
+  "place": "World Trade Center, New York, United States",
+  "cc": "US",
+  "lat": 40.7115,
+  "lng": -74.0134,
+  "exact": false,
+  "phase": "cruise",
+  "summary": "On 11 September 2001 terrorists hijacked the Boeing 767 on its flight from Boston to Los Angeles. They deliberately flew it into the South Tower of the World Trade Center in New York. All 65 people on board died, together with many people in the tower."
+ },
+ "nr-d0c5a733d6db": {
+  "headline": "American Airlines Flight 77 is hijacked and flown into the Pentagon",
+  "aircraft": "Boeing 757-223",
+  "reg": "N644AA",
+  "place": "The Pentagon, Arlington, Virginia, United States",
+  "cc": "US",
+  "lat": 38.8719,
+  "lng": -77.0563,
+  "exact": false,
+  "phase": "cruise",
+  "summary": "On 11 September 2001 terrorists hijacked the Boeing 757 on its flight from Washington Dulles to Los Angeles. They deliberately flew it into the Pentagon. All 64 people on board and 125 people in the building died."
+ },
+ "nr-b4dcbabfc388": {
+  "headline": "Metrojet Flight 9268 Airbus A321 breaks up over the Sinai after a bomb explodes",
+  "aircraft": "Airbus A321-231",
+  "reg": "EI-ETJ",
+  "place": "Sinai Peninsula, Egypt",
+  "cc": "EG",
+  "lat": 30.17,
+  "lng": 34.17,
+  "exact": false,
+  "phase": "cruise",
+  "summary": "The Airbus A321 was flying from Sharm el Sheikh to St Petersburg with Russian holidaymakers. About 23 minutes after takeoff it broke up at cruising altitude over the Sinai Peninsula. Russian investigators concluded that a bomb had exploded on board. All 224 people on board died."
+ },
+ "nr-0b39ebd3b723": {
+  "headline": "Air Inter Flight 148 Airbus A320 flies into a mountain near Strasbourg",
+  "aircraft": "Airbus A320-111",
+  "reg": "F-GGED",
+  "place": "Mont Sainte-Odile, near Strasbourg, France",
+  "cc": "FR",
+  "lat": 48.428,
+  "lng": 7.379,
+  "exact": false,
+  "cause": "cfit",
+  "phase": "approach",
+  "summary": "The Airbus A320 was on a night approach to Strasbourg from Lyon. It descended far too steeply and flew into the slopes of Mont Sainte-Odile. Investigators found the most likely cause was that the crew set a descent rate of 3,300 feet per minute when they meant a 3.3 degree flight path, because both used the same selector and display. 87 of the 96 people on board died. Airbus changed the display so the two modes look clearly different."
+ },
+ "w-418e1de74d08": {
+  "cause": "structural_failure"
+ },
+ "nr-d7056a81b493": {
+  "cause": "systems_failure",
+  "phase": "climb"
+ },
+ "nr-0c8de71e3f9e": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-b9589ae1f96c": {
+  "cause": "takeoff_error",
+  "phase": "takeoff"
+ },
+ "nr-eb8a62f05967": {
+  "cause": "loss_of_control",
+  "phase": "approach"
+ },
+ "nr-4e486347b7c3": {
+  "phase": "climb"
+ },
+ "nr-b846e9175d0c": {
+  "cause": "systems_failure",
+  "phase": "climb"
+ },
+ "nr-53d728b30622": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-96a60c57f053": {
+  "cause": "maintenance",
+  "phase": "climb"
+ },
+ "nr-38d06e519957": {
+  "cause": "midair",
+  "phase": "approach"
+ },
+ "nr-a19f501350f0": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-182da14289cc": {
+  "cause": "stall",
+  "phase": "approach"
+ },
+ "nr-072d1e07072e": {
+  "cause": "loss_of_control",
+  "phase": "approach"
+ },
+ "nr-a121b4ca6e09": {
+  "cause": "midair",
+  "phase": "climb"
+ },
+ "nr-c9009b814531": {
+  "phase": "cruise"
+ },
+ "nr-106e37a40db9": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-07bcf496b48a": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-87b268714cca": {
+  "cause": "systems_failure",
+  "phase": "climb"
+ },
+ "nr-af220262e263": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-f26d6f460a5e": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-7aa8bc4bfa21": {
+  "cause": "spatial_disorientation",
+  "phase": "climb"
+ },
+ "nr-852eb122b2a4": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-ca68125e54d9": {
+  "phase": "approach"
+ },
+ "nr-56243ec2355b": {
+  "cause": "loss_of_control",
+  "phase": "climb"
+ },
+ "nr-1b7fcac6bd2f": {
+  "cause": "takeoff_error",
+  "phase": "takeoff"
+ },
+ "nr-54de77b830aa": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-dcd1f9933396": {
+  "phase": "cruise"
+ },
+ "nr-c74cb06d4663": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-f5a795d432ed": {
+  "cause": "loss_of_control",
+  "phase": "approach"
+ },
+ "nr-e3a2409ecc51": {
+  "cause": "systems_failure",
+  "phase": "takeoff"
+ },
+ "nr-799e7b17541b": {
+  "cause": "cfit",
+  "phase": "cruise"
+ },
+ "nr-700d7b11ed6a": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-5a2dcc7b226b": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-b257165fa167": {
+  "cause": "weather",
+  "phase": "takeoff"
+ },
+ "nr-cddc5f0344fe": {
+  "cause": "takeoff_error",
+  "phase": "takeoff"
+ },
+ "nr-8c9f82fc7ef8": {
+  "cause": "takeoff_error",
+  "phase": "takeoff"
+ },
+ "nr-6cb15ad96e81": {
+  "cause": "landing_error",
+  "phase": "landing"
+ },
+ "nr-2c2bb376f958": {
+  "cause": "takeoff_error",
+  "phase": "takeoff"
+ },
+ "nr-a93be814009b": {
+  "phase": "cruise"
+ },
+ "nr-f44539a88772": {
+  "cause": "weather",
+  "phase": "approach"
+ },
+ "nr-06fcc4a23370": {
+  "cause": "pilot_decision",
+  "phase": "cruise"
+ },
+ "nr-fedf3cdab21f": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-7d92b17d2e4c": {
+  "cause": "loss_of_control",
+  "phase": "cruise"
+ },
+ "nr-886ef41448b3": {
+  "cause": "weather",
+  "phase": "landing"
+ },
+ "nr-f41051abd5be": {
+  "cause": "engine_failure",
+  "phase": "takeoff"
+ },
+ "nr-e5e648498938": {
+  "cause": "engine_failure",
+  "phase": "approach"
+ },
+ "nr-b09edaab0493": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-6e4e19fb190a": {
+  "cause": "cfit",
+  "phase": "approach"
+ },
+ "nr-fbdf52fa8864": {
+  "cause": "cfit",
+  "phase": "approach"
  }
 }

@@ -254,6 +254,37 @@ for c in cases:
                 c[k] = re.sub(r',? ?\b(HB|D|OE|F|G|I|EC|PH|OO|SP|OK|9A|S5|OY|LN|SE|EI|CS|SX|HA)-[A-Z0-9]{3,5}\b', '', c[k])
     # no pilot age or hours anywhere in the app
     c['age'] = None; c['hours'] = None
+import html as _html
+def _guess(c):
+    t = ' '.join(str(c.get(k) or '') for k in ('headline', 'summary', 'wiki_sum')).lower()
+    if not c.get('cause'):
+        for pat, ca in ((r'shot down|missile|hijack|bomb|terror', None), (r'mid-?air|collided with an? (aircraft|helicopter|plane)|airprox|near[- ]miss|near[- ]collision', 'midair'),
+                        (r'fuel (starvation|exhaustion)|ran out of fuel|out of fuel', 'fuel_exhaustion'), (r'into (a |the )?(mountain|hill|terrain|hillside|ridge)|controlled flight into terrain|cfit', 'cfit'),
+                        (r'overran|overshot the runway|runway excursion|veered off the runway|ran off the (end of the )?runway', 'landing_error'), (r'\bicing\b|thunderstorm|wind ?shear|severe turbulence', 'weather'),
+                        (r'engine fail|lost an engine|engine fire|engine (separated|exploded)', 'engine_failure')):
+            if re.search(pat, t):
+                if ca: c['cause'] = ca
+                break
+    if not c.get('phase'):
+        for pat, ph in ((r'after take-?off|during take-?off|on take-?off|shortly after departing|climb', 'takeoff'), (r'on (final )?approach|during (the )?approach|short of the runway', 'approach'), (r'on landing|during landing|touch(ed)? down', 'landing'), (r'cruis', 'cruise')):
+            if re.search(pat, t): c['phase'] = ph; break
+for c in cases:
+    if c.get('nr') or (c['src'] in ('CH', 'DE', 'AT') and not c.get('cause')): _guess(c)
+    for k in ('summary', 'headline', 'lesson', 'pc', 'kw', 'wiki_sum', 'place'):
+        v = c.get(k)
+        if not v or not isinstance(v, str): continue
+        v = _html.unescape(_html.unescape(v)).replace('\xa0', ' ')
+        v = re.sub(r'\{\{(?:efn|refn)\|.*?(?:\}\}|(?=\s(?:was|were)\s))', '', v)
+        while '{{' in v:
+            v2 = re.sub(r'\{\{[^{}]*\}\}', '', v)
+            if v2 == v: v = v.replace('{{', ''); break
+            v = v2
+        v = re.sub(r'\b(\w+) \1\b', lambda m: m.group(0) if m.group(1).lower() in ('that', 'had', 'is') else m.group(1), v)
+        v = re.sub(r'\b(an?) (An)\b', r'\1 \2', v)
+        v = re.sub(r'\.{2,}(?!\.)', '.', v); v = re.sub(r'\s+([.,])', r'\1', v); v = re.sub(r'\bA aircraft\b', 'An aircraft', v)
+        v = re.sub(r'^An? aircraft operated by (.+?) was involved\.\s*', r'The aircraft was operated by \1. ', v)
+        c[k] = re.sub(r'\s{2,}', ' ', v).strip()
+    if c.get('headline'): c['headline'] = re.sub(r'^((?:\S+ ){1,4}[Ff]light \d+[A-Z]?), (?=[A-Z])', r'\1 ', c['headline'])
 def _sent(t):
     letters = [ch for ch in t if ch.isalpha()]
     if len(letters) < 20 or sum(ch.isupper() for ch in letters) / len(letters) < 0.6: return t
@@ -284,7 +315,19 @@ for n in nots:
     if not n.get('name') or not n.get('date'): continue
     dn = int(n.get('deaths') or 0)
     regs = set(n.get('reg') or []) if isinstance(n.get('reg'), list) else set()
-    cand = [c for c in by_date.get(n['date'][:7], []) if _dd(c.get('date'), n['date']) <= 1 and (not n.get('country') or not c.get('cc') or n['country'] == c['cc'] or c['sector'] == 'c') and (abs((c.get('fat') or 0) - dn) <= max(2, dn * .1) or (regs and c.get('reg') and any(r in c['reg'] for r in regs)))]
+    opw = [w for w in re.findall(r'[A-Za-zÀ-ÿ]{4,}', (n.get('operator') or '') + ' ' + n['name'].split(' Flight')[0]) if w.lower() not in ('airlines', 'airways', 'flight', 'international', 'behalf', 'aviation', 'express', 'connection', 'crash', 'collision')]
+    def _ok(c):
+        if _dd(c.get('date'), n['date']) > 1: return False
+        if regs and c.get('reg') and any(r in c['reg'] for r in regs): return True
+        txt = ' '.join(str(c.get(k) or '') for k in ('headline', 'summary', 'operator', 'wiki_sum')).lower()
+        ok_op = any(w.lower() in txt for w in opw)
+        ok_cc = bool(n.get('country')) and n['country'] == c.get('cc')
+        ok_fat = dn > 0 and abs((c.get('fat') or 0) - dn) <= max(2, dn * .1)
+        fno = re.search(r'Flight (\d+[A-Z]?)', n['name'])
+        if re.sub(r'\s*\(.*\)', '', n['name']).lower() in txt: return True
+        if fno and re.search(r'\bflight ' + fno.group(1).lower() + r'\b', txt) and (ok_op or ok_cc): return True
+        return (ok_fat and (ok_cc or ok_op)) or (ok_op and (ok_cc or ok_fat))
+    cand = [c for c in by_date.get(n['date'][:7], []) if _ok(c)]
     if len(cand) != 1: continue
     c = cand[0]
     if c.get('flight_name'): continue
@@ -292,13 +335,19 @@ for n in nots:
     if not re.search(r'\bFlight\b|\bcollision\b', name, re.I): continue
     c['flight_name'] = name
     c['wiki_title'] = n.get('wikipedia') or n['name']
-    kw = [name, n.get('operator') or '']
+    kw = [name, re.sub(r'\{\{.*', '', n.get('operator') or '').strip()]
     m = re.match(r'(.+?) Flight (\d+[A-Z]?)', name)
     if m:
         code = IATA.get(m.group(1)) or IATA.get((n.get('operator') or '').split(' on behalf')[0])
         if code: kw += [code + m.group(2), code + ' ' + m.group(2)]
     c['kw'] = ' '.join(k for k in kw if k)
     nm_hit += 1
+for c in cases:
+    if c.get('flight_name') or c['sector'] != 'c': continue
+    m = re.match(r"^((?:[A-Z][\w'.&-]*\s){1,4}[Ff]light \d{1,4}[A-Z]?)\b", c['headline'])
+    if m:
+        c['flight_name'] = m.group(1)[0].upper() + m.group(1)[1:].replace(' flight ', ' Flight ')
+        c['kw'] = ((c.get('kw') or '') + ' ' + c['flight_name']).strip(); nm_hit += 1
 print('flight names matched', nm_hit)
 json.dump({c['id']: [c['wiki_title'], c.get('reg') or '', c.get('aircraft') or '', c.get('flight_name')] for c in cases if c.get('wiki_title')}, open('/tmp/wiki_targets.json', 'w'), ensure_ascii=False)
 IMGS = json.load(open(os.path.join(os.path.dirname(__file__), 'images.json'))) if os.path.exists(os.path.join(os.path.dirname(__file__), 'images.json')) else {}
@@ -330,7 +379,7 @@ for c in cases:
     lat = round(c['lat'], 4) if c.get('lat') is not None else None
     lng = round(c['lng'], 4) if c.get('lng') is not None else None
     index.append([c['id'], lat, lng, c.get('date'), INJ.get(c.get('injury'), -1), c.get('fat') or 0, c['headline'],
-                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0, 0 if c.get('nr') else lens(c), PHASE.get(c.get('phase'), 0), 1 if c.get('long') else 0])
+                  c.get('place'), c.get('cc'), c.get('aircraft'), c.get('reg'), c.get('cat'), h, c['sector'], 1 if c.get('nr') else 0, c.get('kw') or '', c.get('flight_name') or '', 1 if c.get('img') else 0, lens(c), PHASE.get(c.get('phase'), 0), 1 if c.get('long') else 0])
     d = {k: v for k, v in c.items() if v is not None and k not in ('chunk',)}
     d['auth'] = AUTH.get(c['src']) or ((c.get('auth_name') or 'Investigation board').split(' (')[0][:40], c.get('auth_name') or 'National investigation authority')
     d['country'] = CC.get(c.get('cc'), c.get('cc'))

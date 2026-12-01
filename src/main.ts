@@ -190,15 +190,18 @@ function peek(r: Row | null) {
     <span class="pfoot">${r[I.lens] ? `<span class="ltag"><i style="background:${LCOL[r[I.lens]]}"></i>${LENSES[r[I.lens] - 1][1]}</span>` : r[I.nr] ? '<span class="ltag">No public report</span>' : '<span></span>'}<span class="readbtn">Read ${ic('back', 16)}</span></span>`
   p.classList.remove('hidden'); wirePeek()
 }
-function fmtDate(d: string | null) { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${dd}.${m}.${y}` }
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+function fmtDate(d: string | null) { if (!d) return ''; const [y, m, dd] = d.split('-'); return m && dd ? `${+dd} ${MON[+m - 1]} ${y}` : y }
 const RN = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }) } catch { return null } })()
-const cname = (cc?: string) => countries[cc || ''] || (cc && RN ? (() => { try { return RN.of(cc) || '' } catch { return '' } })() : '')
+const CFIX: Record<string, string> = { CD: 'DR Congo', CG: 'Congo', KP: 'North Korea', KR: 'South Korea', MM: 'Myanmar', CI: 'Ivory Coast', MK: 'North Macedonia', PS: 'Palestine', TW: 'Taiwan', HK: 'Hong Kong', MO: 'Macau' }
+const cname = (cc?: string) => CFIX[cc || ''] || countries[cc || ''] || (cc && RN ? (() => { try { return RN.of(cc) || '' } catch { return '' } })() : '')
 function placeLine(r: Row) {
   const c = cname(r[I.cc]); const pl = (r[I.place] || '').trim()
   if (!c) return pl
   if (!pl) return c
   if (/atlantic|pacific|ocean|\bsea\b|channel|\boff\b|waypoint/i.test(pl)) return pl
-  return pl.toLowerCase().includes(c.toLowerCase()) ? pl : `${pl}, ${c}`
+  const lp = pl.toLowerCase()
+  return lp.includes(c.toLowerCase()) || (/congo|korea|ivory|côte|macedonia|burma|myanmar/i.test(lp) && /congo|korea|ivory|macedonia|myanmar/i.test(c)) ? pl : `${pl}, ${c}`
 }
 
 /* ---------- list ---------- */
@@ -242,6 +245,7 @@ function drawLegend() {
   const on = filt.lens
   el.innerHTML = [...LENSES, [0, 'Other', ''] as [number, string, string]].map(([id, l]) => `<button class="lchip${on.size && !on.has(String(id)) ? ' off' : ''}${on.has(String(id)) ? ' on' : ''}" data-l="${id}" aria-pressed="${on.has(String(id))}"><i style="background:${LCOL[id]}"></i>${l}</button>`).join('')
     + (on.size ? '<button class="lchip clear" data-l="x">Show all</button>' : '')
+    + '<span class="lchip nrkey" aria-hidden="true"><i></i>No report yet</span>'
   el.querySelectorAll<HTMLButtonElement>('[data-l]').forEach(b => b.onclick = () => {
     const k = b.dataset.l!
     if (k === 'x') on.clear(); else if (on.has(k)) on.delete(k); else on.add(k)
@@ -289,7 +293,7 @@ function renderList() {
     v.dataset.built = '1'
     v.innerHTML = `<div class="page"><div class="head"><h1 class="big">Cases</h1></div>
       <div class="row nowrap" style="margin-top:16px"><label class="field" style="margin:0;flex:1">${ic('search')}<input id="q" type="search" placeholder="Flight, aircraft or place" aria-label="Search cases" autocomplete="off" enterkeyhint="search"><button class="circ hidden" id="qx" aria-label="Clear search" style="box-shadow:none">${ic('close', 18)}</button></label><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
-      <div id="otd"></div><div class="count"><span id="cnt"></span><span class="sort">Newest first</span></div><div id="items"></div></div>`
+      <div id="otd"></div><div class="count"><span id="cnt"></span><span class="sort" id="sortlbl">Newest first</span></div><div id="items"></div></div>`
     const q = document.getElementById('q') as HTMLInputElement
     q.onkeydown = e => { if (e.key === 'Enter') q.blur() }
     q.oninput = () => { listState.q = q.value.trim(); listState.shown = 50; document.getElementById('qx')!.classList.toggle('hidden', !q.value); fill() }
@@ -309,17 +313,20 @@ function fill() {
     if (terms.length && terms.every(t => kwh[k].includes(t))) first.push(r); else if (terms.length && terms.every(t => top[k].includes(t))) best.push(r); else res.push(r)
   }
   res = first.concat(best, res)
+  const sl = document.getElementById('sortlbl'); if (sl) sl.textContent = terms.length ? 'Best match first' : 'Newest first'
   document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> ${res.length === 1 ? 'case' : 'cases'}${nActive() ? ' · filtered' : ''}`
   const items = document.getElementById('items')!
   const od = document.getElementById('otd'); if (od) od.innerHTML = terms.length || nActive() ? '' : onThisDay()
   if (!res.length) {
-    items.innerHTML = `<div class="empty">No cases match. Wingtale covers airline accidents from 1990 and other flights from 2000.${hidden ? `<br><br><button class="more" id="showall">Show ${hidden} ${hidden === 1 ? 'match' : 'matches'} in All flights</button>` : ' Try fewer words or change the filter.'}</div>`
+    items.innerHTML = `<div class="empty">No cases match. Wingtale covers airline accidents from 1990 and other flights from 2000, so older accidents like Tenerife 1977 are not in it yet.${hidden ? `<br><br><button class="more" id="showall">Show ${hidden} ${hidden === 1 ? 'match' : 'matches'} in All flights</button>` : ' Try fewer words or change the filter.'}</div>`
     const b = document.getElementById('showall'); if (b) b.onclick = () => setSec([])
     return
   }
   items.innerHTML = res.slice(0, listState.shown).map(r => itemHtml(r)).join('')
     + (res.length > listState.shown ? `<button class="more" id="more">Show more</button>` : '')
+    + (hidden && terms.length ? `<button class="more" id="showall">Show ${hidden} more ${hidden === 1 ? 'match' : 'matches'} in All flights</button>` : '')
   const m = document.getElementById('more'); if (m) m.onclick = () => { listState.shown += 100; fill() }
+  const sa = document.getElementById('showall'); if (sa) sa.onclick = () => setSec([])
 }
 
 function family(ac?: string) {
@@ -346,7 +353,7 @@ function onThisDay() {
     const d = new Date(now.getTime() - off * 864e5), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     const c = rows.filter(r => !r[I.nr] && r[I.sec] === 'c' && (r[I.date] || '').slice(5) === md && (r[I.date] || '').slice(0, 4) < String(now.getFullYear()))
     if (c.length) { const r = c.sort((a, b) => (b[I.img] || 0) - (a[I.img] || 0) || (b[I.fat] || 0) - (a[I.fat] || 0))[0]; const y = now.getFullYear() - +r[I.date].slice(0, 4)
-      return `<a class="otd${r[I.img] ? ' with-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}">${r[I.img] ? `<img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy">` : ''}<span class="k">${off ? 'This week' : 'On this day'} · ${y} ${y === 1 ? 'year' : 'years'} ago</span><span class="t">${esc(r[I.fn] || r[I.title])}</span>${r[I.fn] ? `<span class="sub">${esc(r[I.title])}</span>` : ''}</a>` }
+      return `<a class="otd${r[I.img] ? ' with-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}">${r[I.img] ? `<img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy">` : ''}<span class="k">${off ? 'This week' : 'On this day'} · ${y} ${y === 1 ? 'year' : 'years'} ago</span><span class="t">${esc(r[I.fn] || r[I.title])}</span>${r[I.fn] ? `<span class="sub">${esc(r[I.title].startsWith(r[I.fn]) ? r[I.title].slice(r[I.fn].length).replace(/^[\s,]+/, '').replace(/^./, (s: string) => s.toUpperCase()) : r[I.title])}</span>` : ''}</a>` }
   }
   return ''
 }
@@ -471,7 +478,7 @@ async function renderCase(id: string) {
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}${prelim ? '<span class="tag tag-outline">Preliminary</span>' : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     ${c.flight_name && !fold(c.headline).includes(fold(c.flight_name)) ? `<span class="fn">${esc(c.flight_name)}</span>` : ''}<h1>${esc(c.headline)}</h1>
     ${c.nr ? `<div class="nrbox"><b>No public final report</b><span>We list this accident so the database is complete, but no official investigation report is published online. Below are only the basic facts. There is no Wingtale analysis, cause or takeaway for this case.</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Official report page, not reachable for us</a>` : ''}</div>` : ''}
-    <span class="src">${c.nr ? 'Facts from public records · <a href="' + esc(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' ' + kind}${!c.nr && c.url ? ` · <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
+    <span class="src">${c.nr ? 'Facts from public records · <a href="' + safeUrl(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' ' + kind}${!c.nr && c.url ? ` · <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
     <div class="toll"><div><b style="${c.fat ? 'color:#B83A00' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
     <section><h2>What happened</h2>${(c.summary || '').split(/(?<!\b(?:St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S))(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
     ${c.wiki_sum ? `<section><h2>Public summary</h2><p>${esc(c.wiki_sum)}</p><span class="note">From <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">Wikipedia</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, not from an official report</span></section>` : ''}
@@ -537,7 +544,7 @@ function applyTime() {
   map.setFilter('pins', ['<=', ['get', 'y'], tYear])
   map.setPaintProperty('pins', 'circle-opacity', ['case', ['==', ['get', 'y'], tYear], 1, ['>=', ['get', 'y'], tYear - 2], 0.55, 0.22])
   map.setPaintProperty('pins', 'circle-stroke-opacity', ['case', ['==', ['get', 'y'], tYear], 1, ['>=', ['get', 'y'], tYear - 2], 0.55, 0.22])
-  document.getElementById('lgCount')!.textContent = `${rows.filter(r => pass(r) && +(r[I.date] || '0').slice(0, 4) === tYear).length} in ${tYear} · ${rows.filter(r => pass(r) && +(r[I.date] || '0').slice(0, 4) <= tYear).length.toLocaleString('en')} since 1990`
+  document.getElementById('lgCount')!.textContent = `${tYear} · ${rows.filter(r => pass(r) && +(r[I.date] || '0').slice(0, 4) === tYear).length} accidents`
   document.getElementById('tyear')!.textContent = String(tYear)
 }
 document.getElementById('osmi')!.onclick = () => document.getElementById('osm')!.classList.toggle('hidden')
@@ -578,7 +585,7 @@ function families() {
 const pct = (a: number, b: number) => b ? Math.round(a * 100 / b) + '%' : ''
 function lensBars(list: Row[]) {
   const cs = LENSES.map(([id]) => list.filter(r => r[I.lens] === id).length), n = Math.max(1, ...cs)
-  return LENSES.map(([, l], k) => cs[k] ? `<div class="lbar"><span>${l}</span><i style="width:${Math.max(3, cs[k] * 100 / n)}%"></i><b>${cs[k]}</b></div>` : '').join('')
+  return LENSES.map(([id, l], k) => cs[k] ? `<div class="lbar"><span>${l}</span><i style="width:${Math.max(3, cs[k] * 100 / n)}%;background:${LCOL[id]}"></i><b>${cs[k]}</b></div>` : '').join('')
 }
 let airports: [string, string, number, number, string][] | null = null
 const km = (a: number, b: number, c: number, d: number) => { const R = 6371, t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) }
@@ -593,13 +600,13 @@ const LICON: Record<number, string> = {
   8: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
 }
 const licon = (id: number, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LICON[id] || ''}</svg>`
-const learnState = { shown: 40, air: false }
+const learnState = { shown: 40, air: true }
 function renderLearnList(kind: string, key: string) {
   const v = document.getElementById('storiesview')!
   let title = '', sub = '', list: Row[] = [], icon = '', col = ''
   if (kind === 'lens') { const L = LENSES.find(x => String(x[0]) === key); if (!L) { location.hash = 'learn'; return } title = L[1]; sub = L[2]; list = rows.filter(r => r[I.lens] === L[0]); icon = licon(L[0], 26); col = LCOL[L[0]] }
   if (kind === 'type') { title = key; sub = 'Accidents and incidents with this aircraft type'; list = (families().get(key) || []).filter(r => !r[I.nr]) }
-  const shown = learnState.air ? list.filter(r => r[I.sec] === 'c') : list
+  const shown = (learnState.air ? list.filter(r => r[I.sec] === 'c') : list.slice()).sort((a, b) => (b[I.long] || 0) - (a[I.long] || 0) || (b[I.img] || 0) - (a[I.img] || 0))
   const fat = shown.filter(r => r[I.inj] === 3).length
   v.innerHTML = `<div class="page learn"><div class="lhead"><button class="circ" id="lback" aria-label="Back to Learn">${ic('back')}</button></div>
     ${icon ? `<span class="licon big" style="color:${col}">${icon}</span>` : ''}<h1 class="big" style="margin-top:8px">${esc(title)}</h1><p class="sub" style="margin-top:6px">${esc(sub)}</p>
@@ -614,7 +621,8 @@ function renderLearnList(kind: string, key: string) {
 }
 function renderLearn() {
   const v = document.getElementById('storiesview')!
-  const hh = decodeURIComponent(location.hash.slice(1)).split('/')
+  let hraw = location.hash.slice(1); try { hraw = decodeURIComponent(hraw) } catch { /* keep raw */ }
+  const hh = hraw.split('/')
   if (hh[0] === 'learn' && hh[1] && hh[2]) { if (v.dataset.k !== hh.join('/')) { learnState.shown = 40; v.scrollTop = 0 } v.dataset.k = hh.join('/'); renderLearnList(hh[1], hh.slice(2).join('/')); return }
   v.dataset.k = ''
   const base = rows.filter(r => !r[I.nr])
@@ -654,7 +662,7 @@ function renderLearn() {
     const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
     const L = near.map(x => x[0])
     o.innerHTML = `<p class="kpi"><b>${esc(ap[1])}</b><br><b>${L.length}</b> accidents within 40 km</p>${L.length ? lensBars(L.filter(r => !r[I.nr])) : ''}${near.slice(0, 8).map(([r, d]) => itemHtml(r).replace('<span class="sub">', `<span class="sub">${d.toFixed(0)} km away · `)).join('')}${L.length > 8 ? `<button class="more" id="apmap">Show all on the map</button>` : ''}`
-    const b = document.getElementById('apmap'); if (b) b.onclick = () => { setSec([]); location.hash = ''; if (dark) setMode(false); setTimeout(() => map.jumpTo({ center: [ap[3], ap[2]], zoom: 9 }), 300) }
+    const b = document.getElementById('apmap'); if (b) b.onclick = () => { setSec([]); location.hash = ''; if (dark) { setMode(false); store('wt-dark', true) } setTimeout(() => map.jumpTo({ center: [ap[3], ap[2]], zoom: 9 }), 300) }
   }
   document.getElementById('icaogo')!.onclick = apGo
   ;(document.getElementById('icao') as HTMLInputElement).onkeydown = e => { if (e.key === 'Enter') apGo() }

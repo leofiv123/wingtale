@@ -298,3 +298,24 @@ body:not(.dark) .osmi { background: rgba(0,0,0,.25); }
 .nrtag.story { color: #B83A00; box-shadow: inset 0 0 0 1px #FFB898; }
 .welcome p { margin: 14px 0 0; font-size: 17px; line-height: 1.5; }
 .welcome p:first-child { margin-top: 8px; font-weight: 600; }
+/* final QA fixes */
+.minibox .expand, .hero .expand { top: 12px; bottom: auto; right: 12px; }
+.lchip.nrkey { box-shadow: none; background: transparent; color: inherit; opacity: .8; }
+.dark .lchip.nrkey { background: transparent; box-shadow: none; }
+.lchip.nrkey i { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.dark .fpill { background: rgba(27,31,39,.92); color: #E6EAF0; box-shadow: 0 0 0 1px #2A303B; }
+.dark .fpill .badge { background: #FF4F00; color: #fff; }
+.lcard .n { font: 600 13px Inter, system-ui, sans-serif; white-space: nowrap; }
+.killed { white-space: nowrap; }
+.legend-row { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.osmi { width: 44px; height: 44px; left: 4px; background: transparent !important; display: grid; place-items: center; padding: 0; }
+.osmi::before { content: 'i'; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.45); color: #fff; }
+.dark .osmi::before { background: rgba(255,255,255,.22); }
+.osmi { font-size: 0; }
+.osmi::before { font: italic 700 12px Georgia, serif; }
+#storiesview { padding-bottom: 40px; }
+.peek .meta, .hero .credit, .nrtag { font-family: Inter, system-ui, sans-serif; }
+.dark .sheet { background: rgba(0,0,0,.6); }
+.hero .expand { top: auto; bottom: 16px; right: 16px; }
+.hero .coord { bottom: 60px; }
+.hero.nomap .expand { display: none; }

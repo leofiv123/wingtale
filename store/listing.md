@@ -11,7 +11,7 @@ Wingtale Air Accident Reports
 **Full description**
 Wingtale turns official air accident investigation reports into short, clear stories you can read in a few minutes.
 
-Spin the globe and tap any orange dot to see what happened there. Every case shows the flight, the aircraft, the phase of flight, the official cause and a takeaway for pilots. Where a public report exists, you can open the original with one tap.
+Spin the globe and tap any dot to see what happened there. Every case shows the flight, the aircraft, the phase of flight, the official cause and a takeaway for pilots. Where a public report exists, you can open the original with one tap.
 
 What you will find
 • More than 11,000 accidents and serious incidents, from airline crashes since 1990 to general aviation since 2000
@@ -52,3 +52,11 @@ Pilot Casebook is now Wingtale. A new world map with more than 11,000 accidents 
 
 German (de-DE / de-CH, add as extra language in both stores)
 Pilot Casebook heisst jetzt Wingtale. Neue Weltkarte mit über 11'000 Unfällen aus offiziellen Berichten, Fotos der Flugzeuge, Suche nach Flugnummer, Lernbereich und Zeitachse. Alle Fälle aus der Schweiz, Deutschland und Österreich sind weiterhin drin, die Texte sind neu auf Englisch.
+
+## Assets
+- store/shots: 5 phone screenshots 1320x2868, used for both Play and the App Store 6.9" iPhone slot
+- store/shots_ipad: 5 iPad screenshots 2064x2752 for the 13" iPad slot
+- store/play_feature_1024x500.png: Play feature graphic
+- Support URL https://wingtaleapp.com, support email wingtaleapp@gmail.com
+- Privacy policy https://wingtaleapp.com/privacy.html (once HTTPS is live)
+- App Review note: The full case database, photos and long stories ship inside the app and work offline without an account. Only the map tiles and the optional report form need a connection.
