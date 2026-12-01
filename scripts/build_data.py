@@ -39,6 +39,7 @@ def clean_place(p, cc):
     p = re.sub(r',\s*,', ',', p).strip(' ,')
     p = re.sub(r'\bMc([a-z])', lambda m: 'Mc' + m.group(1).upper(), p)
     p = re.sub(r'\b(nahe|bei|in der Nähe von|près de|à proximité de|vicino a)\b', 'near', p)
+    p = re.sub(r'\b(?:[A-Z]{1,2}-)?\d{4,5}\s+(?=[A-ZÄÖÜ][a-zäöü])', '', p)
     p = re.sub(r',?\s*' + LOCAL + r'\s*$', '', p).strip(' ,/')
     return p
 AUTH = {'US': ('NTSB', 'National Transportation Safety Board, USA'), 'CH': ('SUST', 'Swiss Transportation Safety Investigation Board'),
@@ -189,6 +190,8 @@ for c in cases:
     if c.get('age') is not None and not (14 <= c['age'] <= 95): c['age'] = None
     if c.get('hours') is not None and not (0 < c['hours'] < 40000): c['hours'] = None
 cases = [c for c in cases if c.get('headline') and (c.get('date') or '') >= ('1990' if c.get('sector') == 'c' else '2000')]
+for c in cases:
+    if c['sector'] == 'c' and c.get('cat') in ('helicopter', 'balloon', 'other', 'airship', 'gyrocopter'): c['sector'] = 'o'
 OVR = json.load(open(os.path.join(os.path.dirname(__file__), 'overrides.json')))
 cases = [c for c in cases if not OVR.get(c['id'], {}).get('_delete')]
 for c in cases:
@@ -254,7 +257,8 @@ for c in cases:
                 c[k] = re.sub(r',? ?\b(HB|D|OE|F|G|I|EC|PH|OO|SP|OK|9A|S5|OY|LN|SE|EI|CS|SX|HA)-[A-Z0-9]{3,5}\b', '', c[k])
     # no pilot age or hours anywhere in the app
     c['age'] = None; c['hours'] = None
-import html as _html
+import html as _html, unicodedata as _ud
+def fold(x): return _ud.normalize('NFKD', x or '').encode('ascii', 'ignore').decode().lower()
 def _guess(c):
     t = ' '.join(str(c.get(k) or '') for k in ('headline', 'summary', 'wiki_sum')).lower()
     if not c.get('cause'):
@@ -279,12 +283,31 @@ for c in cases:
             v2 = re.sub(r'\{\{[^{}]*\}\}', '', v)
             if v2 == v: v = v.replace('{{', ''); break
             v = v2
-        v = re.sub(r'\b(\w+) \1\b', lambda m: m.group(0) if m.group(1).lower() in ('that', 'had', 'is') else m.group(1), v)
-        v = re.sub(r'\b(an?) (An)\b', r'\1 \2', v)
+        v = re.sub(r'happened at In-air;? ?near', 'happened in flight near', v)
+        if k != 'place': v = re.sub(r'\b(the|a|an|in|on|of|to|and|at|for|with|by|was|were|from) \1\b', r'\1', v)
         v = re.sub(r'\.{2,}(?!\.)', '.', v); v = re.sub(r'\s+([.,])', r'\1', v); v = re.sub(r'\bA aircraft\b', 'An aircraft', v)
         v = re.sub(r'^An? aircraft operated by (.+?) was involved\.\s*', r'The aircraft was operated by \1. ', v)
         c[k] = re.sub(r'\s{2,}', ' ', v).strip()
-    if c.get('headline'): c['headline'] = re.sub(r'^((?:\S+ ){1,4}[Ff]light \d+[A-Z]?), (?=[A-Z])', r'\1 ', c['headline'])
+    if c.get('nr') and not OVR.get(c['id'], {}).get('headline') and c.get('headline'):
+        base = c['headline'].split(',')[0].strip()
+        base = re.sub(r'\s+(crash|accident|disaster|shootdown|bombing|incident)$', '', base, flags=re.I)
+        t = ' '.join(str(c.get(k) or '') for k in ('summary', 'wiki_sum')).lower()
+        if re.search(r'collision', base, re.I): verb = ''
+        elif re.search(r'shot down|missile', t): verb = 'is shot down'
+        elif c.get('cause') == 'midair': verb = 'collides in midair'
+        elif (c.get('fat') or 0) > 0: verb = 'crashes' + {'takeoff': ' after takeoff', 'climb': ' after takeoff', 'approach': ' on approach', 'landing': ' on landing', 'cruise': ' en route'}.get(c.get('phase'), '')
+        elif re.search(r'diverted|emergency landing|landed safely|returned to|in-?air', t + ' ' + (c.get('place') or '').lower()): verb = 'serious incident'
+        else: verb = 'accident'
+        pl = re.sub(r'^in-?air;?\s*', '', (c.get('place') or '').split(',')[0].split(';')[-1].strip(), flags=re.I)
+        pl = re.sub(r'^\d[\d.,]*\s*(km|kilometers|kilometres|miles|mi|nm)\b.*?\b(from|of)\s+', 'near ', pl, flags=re.I)
+        ac = c.get('aircraft') or ''
+        acw = fold(ac).split(' ')[0] if ac else ''
+        dup = acw in fold(base) or any(w in fold(base) for w in fold(ac).split(' ') if re.search(r'\d', w))
+        h = base + (' ' + ac if ac and verb and not dup else '') + (' ' + verb if verb else '')
+        if pl and fold(re.sub(r'^(near|off|over|in|at)\s+', '', pl, flags=re.I)) not in fold(h):
+            if re.match(r'(?i)^(near|off|over|in|at)\b', pl): h += ' ' + pl[0].lower() + pl[1:]
+            else: h += (' at ' if re.search(r'airport|aerodrome|airfield', pl, re.I) else ' near ') + pl
+        c['headline'] = h
 def _sent(t):
     letters = [ch for ch in t if ch.isalpha()]
     if len(letters) < 20 or sum(ch.isupper() for ch in letters) / len(letters) < 0.6: return t
@@ -346,7 +369,13 @@ for c in cases:
     if c.get('flight_name') or c['sector'] != 'c': continue
     m = re.match(r"^((?:[A-Z][\w'.&-]*\s){1,4}[Ff]light \d{1,4}[A-Z]?)\b", c['headline'])
     if m:
-        c['flight_name'] = m.group(1)[0].upper() + m.group(1)[1:].replace(' flight ', ' Flight ')
+        fnm = m.group(1)[0].upper() + m.group(1)[1:].replace(' flight ', ' Flight ')
+        fnm = re.sub(r'^(Delta Airlines|Delta) Flight', 'Delta Air Lines Flight', fnm)
+        for a_, b_ in (('United Air Lines', 'United Airlines'), ('United', 'United Airlines'), ('Southwest', 'Southwest Airlines'), ('Continental', 'Continental Airlines'), ('Northwest', 'Northwest Airlines'), ('Frontier', 'Frontier Airlines'), ('Egypt Air', 'EgyptAir'), ('US Air', 'USAir'), ('U.S. Air', 'USAir'), ('Air Tran', 'AirTran Airways'), ('Airtran Airways', 'AirTran Airways'), ('Airtran', 'AirTran Airways'), ('Commutair', 'CommutAir'), ('Skywest', 'SkyWest'), ('Envoy Airlines', 'Envoy Air'), ('Swiss Air', 'Swiss')):
+            if fnm.startswith(a_ + ' Flight'): fnm = b_ + fnm[len(a_):]; break
+        if c['id'] in ('us-NYC98FA092', 'us-SEA96FA061', 'us-CHI01LA082', 'us-SEA08FA135'): continue
+        fnm = re.sub(r'^Swiss Flight 17K$', 'Swiss Flight 17', fnm)
+        c['flight_name'] = fnm
         c['kw'] = ((c.get('kw') or '') + ' ' + c['flight_name']).strip(); nm_hit += 1
 print('flight names matched', nm_hit)
 json.dump({c['id']: [c['wiki_title'], c.get('reg') or '', c.get('aircraft') or '', c.get('flight_name')] for c in cases if c.get('wiki_title')}, open('/tmp/wiki_targets.json', 'w'), ensure_ascii=False)

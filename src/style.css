@@ -319,3 +319,9 @@ body:not(.dark) .osmi { background: rgba(0,0,0,.25); }
 .hero .expand { top: auto; bottom: 16px; right: 16px; }
 .hero .coord { bottom: 60px; }
 .hero.nomap .expand { display: none; }
+@media (max-width: 400px) { .lcard .n { white-space: normal; } }
+.lchip.nrkey { background: rgba(255,255,255,.92); box-shadow: var(--float); opacity: 1; }
+.dark .lchip.nrkey { background: rgba(27,31,39,.92); box-shadow: 0 0 0 1px #2A303B; }
+.lchip { position: relative; }
+.lchip::after { content: ''; position: absolute; inset: -6px 0; }
+@media (min-width: 900px) { .topbar { max-width: 560px; } .lchip { height: 36px; } }

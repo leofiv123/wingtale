@@ -216,7 +216,9 @@
  },
  "nr-d7056a81b493": {
   "cause": "systems_failure",
-  "phase": "climb"
+  "phase": "approach",
+  "headline": "Nigeria Airways Flight 2120 DC-8 catches fire and crashes returning to Jeddah",
+  "summary": "The Douglas DC-8, operated by Nationair Canada for Nigeria Airways, took off from Jeddah with pilgrims bound for Sokoto. Two main gear tyres were underinflated, overheated during the takeoff run and failed. After the gear was retracted the hot wheels set the wheel well on fire. The fire spread into the cabin and burned through control systems while the crew tried to return. The aircraft crashed short of the runway and all 261 people on board died."
  },
  "nr-0c8de71e3f9e": {
   "cause": "cfit",
@@ -231,7 +233,9 @@
   "phase": "approach"
  },
  "nr-4e486347b7c3": {
-  "phase": "climb"
+  "phase": "climb",
+  "headline": "Ukraine International Airlines Flight 752 Boeing 737 is shot down after takeoff from Tehran",
+  "summary": "The Boeing 737-800 took off from Tehran Imam Khomeini Airport for Kyiv during a period of military tension. Minutes after takeoff it was hit by two surface to air missiles fired by Iran's Revolutionary Guard, which had mistaken it for a threat. The aircraft crashed and caught fire, and all 176 people on board died."
  },
  "nr-b846e9175d0c": {
   "cause": "systems_failure",
@@ -400,5 +404,27 @@
  "nr-fbdf52fa8864": {
   "cause": "cfit",
   "phase": "approach"
+ },
+ "nr-c6695e4c1f62": {
+  "cause": "weather"
+ },
+ "nr-fc227c6a3c54": {
+  "cause": "weather"
+ },
+ "nr-99cd461daca6": {
+  "cause": "engine_failure",
+  "phase": "cruise"
+ },
+ "nr-907bb0984e9b": {
+  "cause": "collision_with_object",
+  "phase": "takeoff"
+ },
+ "w-d6437e87a1a2": {
+  "phase": "climb"
+ },
+ "w-c83ca53db559": {
+  "lat": 46.991,
+  "lng": 15.44,
+  "exact": false
  }
 }

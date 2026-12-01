@@ -84,7 +84,7 @@ app.innerHTML = `
 
 /* ---------- map ---------- */
 const STYLE = (d: boolean) => `https://tiles.openfreemap.org/styles/${d ? 'dark' : 'positron'}`
-const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [-40, 40] : [8.2, 46.8], zoom: dark ? (innerWidth < 500 ? 0.9 : 1.4) : 4.5, attributionControl: false })
+const map = new maplibregl.Map({ container: 'map', style: STYLE(dark), center: dark ? [-15, 35] : [8.2, 46.8], zoom: dark ? Math.max(0.9, Math.log2(Math.min(innerWidth, innerHeight) / 512) + 1.3) : 4.5, attributionControl: false })
 
 let selected: string | null = null
 
@@ -215,7 +215,7 @@ const LENSES: [number, string, string][] = [
 const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
   { key: 'mine', label: 'Yours', opts: [['s', 'Saved cases', r => saved.has(r[I.id])]] },
   { key: 'rep', label: 'Report', opts: [['y', 'With official report', r => !r[I.nr]], ['n', 'No public report', r => !!r[I.nr]]] },
-  { key: 'sec', label: 'Flying', opts: [['c', 'Airlines and commercial', r => r[I.sec] === 'c'], ['g', 'General aviation', r => r[I.sec] === 'g'], ['o', 'Aerial work and other', r => r[I.sec] === 'o']] },
+  { key: 'sec', label: 'Flying', opts: [['c', 'Airlines and charter', r => r[I.sec] === 'c'], ['g', 'General aviation', r => r[I.sec] === 'g'], ['o', 'Commercial helicopters, aerial work and other', r => r[I.sec] === 'o']] },
   { key: 'lens', label: 'What went wrong', opts: [...LENSES.map(([id, l]) => [String(id), l, (r: Row) => r[I.lens] === id] as Opt), ['0', 'Other or unknown', (r: Row) => !r[I.lens]] as Opt] },
   { key: 'out', label: 'Outcome', opts: [['f', 'Fatal', r => r[I.inj] === 3], ['n', 'No deaths', r => r[I.inj] >= 0 && r[I.inj] !== 3]] },
   { key: 'cat', label: 'Aircraft', opts: [['a', 'Airplane', r => (r[I.cat] || '').startsWith('airplane')], ['h', 'Helicopter', r => r[I.cat] === 'helicopter'],
@@ -243,9 +243,8 @@ function setSec(v: string[]) { filt.sec = new Set(v); store('wt-f-sec', v); refr
 function drawLegend() {
   const el = document.getElementById('legend'); if (!el) return
   const on = filt.lens
-  el.innerHTML = [...LENSES, [0, 'Other', ''] as [number, string, string]].map(([id, l]) => `<button class="lchip${on.size && !on.has(String(id)) ? ' off' : ''}${on.has(String(id)) ? ' on' : ''}" data-l="${id}" aria-pressed="${on.has(String(id))}"><i style="background:${LCOL[id]}"></i>${l}</button>`).join('')
+  el.innerHTML = '<span class="lchip nrkey" aria-hidden="true"><i></i>No report yet</span>' + [...LENSES, [0, 'Other', ''] as [number, string, string]].map(([id, l]) => `<button class="lchip${on.size && !on.has(String(id)) ? ' off' : ''}${on.has(String(id)) ? ' on' : ''}" data-l="${id}" aria-pressed="${on.has(String(id))}"><i style="background:${LCOL[id]}"></i>${l}</button>`).join('')
     + (on.size ? '<button class="lchip clear" data-l="x">Show all</button>' : '')
-    + '<span class="lchip nrkey" aria-hidden="true"><i></i>No report yet</span>'
   el.querySelectorAll<HTMLButtonElement>('[data-l]').forEach(b => b.onclick = () => {
     const k = b.dataset.l!
     if (k === 'x') on.clear(); else if (on.has(k)) on.delete(k); else on.add(k)
