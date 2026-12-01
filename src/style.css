@@ -636,3 +636,8 @@ body.searching .legend-row, body.searching .side, body.searching #lgCount, body.
 .pw .pwo .pp { font-size: 17px; }
 .fn { font: 600 13px/1.3 Inter, system-ui, sans-serif; color: var(--accent-text); }
 .case .fn { font: 600 15px/1.3 var(--display); }
+/* case photo is never cropped: the hero takes the photo's own proportions */
+@media (max-width: 640px) {
+  .hero.photo { height: auto; padding-bottom: 24px; }
+  .hero.photo .hphoto { position: static; display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; }
+}
