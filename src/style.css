@@ -428,7 +428,7 @@ body.searching .legend-row, body.searching .side, body.searching #lgCount, body.
 .oprog { flex: 1; height: 6px; border-radius: 6px; background: var(--field); overflow: hidden; }
 .oprog i { display: block; height: 100%; background: var(--ink); border-radius: 6px; transition: width .25s ease; }
 .oimg { position: relative; margin: 16px 0 0; border-radius: 28px; overflow: hidden; }
-.oimg img { display: block; width: 100%; height: min(300px, 36vh); object-fit: cover; background: var(--sand); }
+.oimg img { display: block; width: 100%; height: auto; aspect-ratio: 800 / 528; object-fit: cover; background: var(--sand); }
 .oimg figcaption { position: absolute; right: 10px; bottom: 8px; padding: 3px 8px; border-radius: 6px; background: rgba(0,0,0,.55); color: #fff; font-size: 11px; }
 .otxt { flex: 1; padding-top: 28px; display: flex; flex-direction: column; gap: 14px; }
 .otxt h1 { margin: 0; font: 600 38px/1.1 var(--display); letter-spacing: -0.02em; text-wrap: balance; }

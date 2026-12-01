@@ -12,17 +12,23 @@
 <body>
 <style>
 #intro{position:fixed;inset:0;z-index:100;background:#0A0D12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .35s ease,transform .35s ease}
+#intro::before{content:'';position:absolute;left:50%;top:50%;width:min(150vw,96vh);height:min(150vw,96vh);background:url(./intro-dots.jpg) center/contain no-repeat;opacity:0;transform:translate(-50%,-50%) scale(1.12);animation:wtglobe 1.6s ease-out forwards}
+#intro::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 52%,rgba(10,13,18,.92) 0,rgba(10,13,18,.72) 26%,rgba(10,13,18,.15) 60%)}
+#intro>*{position:relative;z-index:1}
+@keyframes wtglobe{to{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
 #intro.out{opacity:0;transform:translateY(-14px);pointer-events:none}
 #intro svg{width:min(78vw,340px);height:auto;overflow:visible}
 #intro .arc{fill:none;stroke:#FF4F00;stroke-width:2;stroke-linecap:round;stroke-dasharray:1 7}
-#intro .cover{fill:none;stroke:#0A0D12;stroke-width:6;stroke-dasharray:420;stroke-dashoffset:0;animation:wtdraw 1.1s cubic-bezier(.4,0,.2,1) .1s forwards}
+#intro .arc{stroke-dasharray:420;stroke-dashoffset:420;animation:wtdraw2 1.1s cubic-bezier(.4,0,.2,1) .1s forwards}
+#intro .cover{display:none;fill:none;stroke:#0A0D12;stroke-width:6;stroke-dasharray:420;stroke-dashoffset:0;animation:wtdraw 1.1s cubic-bezier(.4,0,.2,1) .1s forwards}
 #intro .end{fill:#FF4F00;opacity:0;animation:wtpop .3s ease 1.1s forwards}
 #intro b{font:600 30px/1 'Inter Tight',system-ui,sans-serif;letter-spacing:-.02em;color:#fff;opacity:0;animation:wtup .45s ease .55s forwards}
 #intro span{font:500 14px/1.3 Inter,system-ui,sans-serif;color:#9AA3B2;opacity:0;animation:wtup .45s ease .75s forwards}
+@keyframes wtdraw2{to{stroke-dashoffset:0}}
 @keyframes wtdraw{to{stroke-dashoffset:-420}}
 @keyframes wtpop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 @keyframes wtup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion: reduce){#intro *{animation:none!important;opacity:1!important}#intro .cover{display:none}}
+@media (prefers-reduced-motion: reduce){#intro *,#intro::before{animation:none!important;opacity:1!important}#intro .arc{stroke-dashoffset:0}#intro .cover{display:none}}
 </style>
 <div id="intro" aria-hidden="true">
 <svg viewBox="0 0 340 120"><path id="wtarc" class="arc" d="M20 100 Q170 -30 320 100"/><path class="cover" d="M20 100 Q170 -30 320 100"/>
