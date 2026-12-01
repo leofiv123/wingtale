@@ -49,3 +49,6 @@ Same as the Google Play full description.
 
 ## What's new in 2.0 (both stores)
 Pilot Casebook is now Wingtale. A new world map with more than 11,000 accidents from official reports worldwide, aircraft photos, search by flight number, a Learn section and a timeline.
+
+German (de-DE / de-CH, add as extra language in both stores)
+Pilot Casebook heisst jetzt Wingtale. Neue Weltkarte mit über 11'000 Unfällen aus offiziellen Berichten, Fotos der Flugzeuge, Suche nach Flugnummer, Lernbereich und Zeitachse. Alle Fälle aus der Schweiz, Deutschland und Österreich sind weiterhin drin, die Texte sind neu auf Englisch.

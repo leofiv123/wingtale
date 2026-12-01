@@ -48,6 +48,13 @@ const ic = (n: keyof typeof ICON, size = 20, fill = 'none') => `<svg width="${si
 let rows: Row[] = []
 let countries: Record<string, string> = {}
 const chunkCache = new Map<number, Record<string, any>>()
+// Users updating from the old German Pilot Casebook app still have its data in storage
+const oldUser = (() => { try {
+  if (localStorage.getItem('wt-seen')) return false
+  let old = false
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !k.startsWith('wt-')) old = true }
+  localStorage.setItem('wt-seen', '1'); return old
+} catch { return false } })()
 const saved = new Set<string>(load('wt-saved', []))
 let dark = load('wt-dark', true)
 function load<T>(k: string, d: T): T { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d } }
@@ -133,6 +140,21 @@ document.getElementById('bloc')!.onclick = () => {
     if (dark) setMode(false)
     map.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 8 })
   }, err => { b.classList.remove('busy'); hint(err.code === 1 ? 'Location is off. Allow it in your phone settings.' : 'Your location could not be found. Try again outside or later.') }, { enableHighAccuracy: false, maximumAge: 600000, timeout: 10000 })
+}
+function welcomeBack() {
+  const sh = document.getElementById('sheet')!
+  sh.innerHTML = `<div class="sheet-in" lang="de"><div class="head"><h2>Schön, dass du noch da bist</h2><button class="x" id="wbx" aria-label="Schliessen">${ic('close')}</button></div>
+    <div class="welcome">
+      <p>Pilot Casebook heisst jetzt Wingtale. Wir haben die App komplett neu gebaut.</p>
+      <p>Auf der Weltkarte findest du jetzt über ${(Math.floor(rows.length / 1000) * 1000).toLocaleString('de-CH')} Unfälle. Viele haben ein Foto, die grossen Fälle zusätzlich eine ausführliche Geschichte mit Zeitablauf.</p>
+      <p>Alle Fälle aus der Schweiz, Deutschland und Österreich sind weiterhin drin. Die Texte sind neu auf Englisch, damit Piloten auf der ganzen Welt mitlesen können.</p>
+      <p>Fehlt dir etwas oder stimmt ein Fall nicht? Unter jedem Fall gibt es den Knopf „Report a problem“. Wir lesen jede Nachricht.</p>
+    </div>
+    <div class="sheet-foot"><button class="cta" id="wbgo">Los geht’s</button></div></div>`
+  sh.classList.remove('hidden')
+  document.getElementById('wbx')!.onclick = closeSheet
+  document.getElementById('wbgo')!.onclick = closeSheet
+  sh.onclick = e => { if (e.target === sh) closeSheet() }
 }
 function hint(t: string) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), 4000) }
 document.getElementById('tAir')!.onclick = () => setSec(['c'])
@@ -700,7 +722,8 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   top = rows.map(r => ' ' + fold(r[I.title]).replace(/[^a-z0-9]+/g, ' '))
   kwh = rows.map(r => ' ' + fold(r[I.kw] || '').replace(/[^a-z0-9]+/g, ' '))
   syncBadges()
-  if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Tap a dot to read what happened'), 1200) }
+  if (oldUser) setTimeout(welcomeBack, 600)
+  else if (!load('wt-hinted', false)) { store('wt-hinted', true); setTimeout(() => hint('Tap a dot to read what happened'), 1200) }
   if (map.isStyleLoaded()) decorate()
   setupTime()
   setTimeout(route)
