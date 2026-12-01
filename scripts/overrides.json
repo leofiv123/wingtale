@@ -977,5 +977,158 @@
  },
  "us-DCA24FA164": {
   "headline": "Swiss flight 17 Airbus A330 rejects takeoff at JFK as four jets cross its runway"
+ },
+ "nr-8faffbf2db24": {
+  "headline": "Swiftair Flight 5960 Boeing 737 freighter crashes into a house on approach to Vilnius",
+  "phase": "approach",
+  "summary": "The Boeing 737-400 freighter, flown by Swiftair for DHL from Leipzig, was approaching Vilnius before dawn when it descended short of the runway and struck a house in the Liepkalnis neighbourhood, about a kilometre and a half from the airport. One of the four crew members died and the other three were injured. The Lithuanian investigation is still running."
+ },
+ "nr-a62cbbf8fd26": {
+  "headline": "Free Airlines Let L-410 crashes into a swamp after takeoff from Kamina",
+  "aircraft": "Let L-410UVP",
+  "place": "Kamina, DR Congo",
+  "phase": "takeoff",
+  "summary": "The Let L-410 twin turboprop crashed into a swamp shortly after taking off from Kamina Airport in the Democratic Republic of the Congo. One passenger died and at least 12 other people on board were injured. No official investigation report could be found."
+ },
+ "nr-938011bfd17f": {
+  "headline": "TAM Flight 9755 Fokker 100 engine fails and breaks cabin windows, one passenger dies",
+  "phase": "cruise",
+  "cause": "engine_failure",
+  "summary": "The Fokker 100 was flying from Recife to Campinas when its right engine failed at cruise altitude and threw out debris that broke several cabin windows. The cabin lost pressure and a passenger seated next to a broken window was partly pulled out of the aircraft and died. The crew made an emergency descent and landed at Belo Horizonte."
+ },
+ "nr-470c9e5d6973": {
+  "headline": "Thai Airways Flight 114 Boeing 737-400 center fuel tank explodes at the gate in Bangkok",
+  "phase": "ground",
+  "cause": "systems_failure",
+  "summary": "The Boeing 737-400 was parked at the gate at Bangkok Don Mueang, about to board passengers for Chiang Mai, when its nearly empty center fuel tank exploded and the aircraft caught fire. One flight attendant died and several crew members were injured. Investigators found that fuel vapour in the warm, almost empty tank was ignited, most likely by a center tank fuel pump that was running dry."
+ },
+ "nr-e75d924fd95f": {
+  "headline": "Air Botswana ATR 42 is deliberately crashed into parked aircraft at Gaborone",
+  "summary": "An Air Botswana captain took off alone in an empty ATR 42 from Sir Seretse Khama International Airport and circled over Gaborone for about two hours. He then flew the aircraft at high speed into two other Air Botswana ATR 42s parked on the apron, destroying all three aircraft. He was the only person killed."
+ },
+ "nr-5d8a53a07dfc": {
+  "headline": "Air Littoral Flight 701A ATR 42 overruns the runway at Florence",
+  "place": "Florence Peretola Airport, Florence, Italy",
+  "phase": "landing",
+  "cause": "landing_error",
+  "summary": "The ATR 42-500 from Nice landed on runway 23 at Florence, which has a long displaced threshold. It touched down far beyond the threshold at much higher speed than normal, ran off the end of the runway, went through the perimeter fence and came to rest in a ditch beside the motorway. The instructor captain died of his injuries four days later and many of the 16 other occupants were hurt. The approach was flown too fast and too steep, and a cockpit warning was ignored."
+ },
+ "nr-e52937b36610": {
+  "headline": "TAM Flight 283 Fokker 100 is damaged by a bomb in the cabin over São Paulo state",
+  "phase": "cruise",
+  "summary": "During the flight from Vitória to São Paulo Congonhas, a bomb exploded in the passenger cabin of the Fokker 100 and tore a hole in the fuselage. One passenger was blown out of the aircraft and died. The crew landed the damaged aircraft safely."
+ },
+ "nr-d591358165b6": {
+  "headline": "Inter Austral Flight 2306 CASA CN-235 loses a flight attendant when the rear door opens in flight",
+  "place": "Sierras Grandes, Córdoba, Argentina",
+  "summary": "About 16 minutes after takeoff from Córdoba for Mendoza, at about 13,000 feet, the rear door of the CASA CN-235 opened in flight. A flight attendant who was preparing the service near the door was pulled out of the aircraft and died. The door warning did not activate, and the pilots only noticed when a passenger alerted them. The crew returned to Córdoba and landed safely with the other 28 people on board. The door locking mechanism had reportedly failed several times before.",
+  "reg": "LV-VHM",
+  "cause": "systems_failure",
+  "phase": "climb",
+  "lat": -31.6,
+  "lng": -64.8,
+  "exact": false
+ },
+ "us-DCA98MA015": {
+  "headline": "United Airlines flight 826 Boeing 747 hits severe clear air turbulence over the Pacific",
+  "cause": "weather",
+  "phase": "cruise"
+ },
+ "w-91c6ee1bd040": {
+  "cause": "collision_with_object"
+ },
+ "us-ATL04LA153": {
+  "cc": "VG",
+  "place": "Near Beef Island, British Virgin Islands"
+ },
+ "us-DEN01FA094": {
+  "place": "Steamboat Springs, CO"
+ },
+ "us-WPR13LA045": {
+  "headline": "Star Marianas Air Piper PA-32 loses power after takeoff and stalls in a turn back on Saipan"
+ },
+ "us-ANC13FA054": {
+  "headline": "Pacific Wings De Havilland Beaver DHC-2 stalls while avoiding trees near Petersburg, AK"
+ },
+ "us-ANC11FA107": {
+  "headline": "Paklook Air De Havilland DHC-3T hits tree after low go around near Kodiak, Alaska"
+ },
+ "us-ANC10FA064": {
+  "headline": "Pacific Airways De Havilland DHC-2 Beaver hits trees in gusty winds near Ketchikan, AK"
+ },
+ "us-NYC08FA218": {
+  "headline": "Wiggins Airways De Havilland DHC-6 crashes on takeoff at Hyannis with control lock in place"
+ },
+ "au-ao-2011-033": {
+  "cause": null
+ },
+ "au-ao-2008-072": {
+  "cause": null
+ },
+ "us-DFW07LA155": {
+  "cause": null
+ },
+ "uk-48edbaf448ad": {
+  "cause": null
+ },
+ "us-DEN01FA157": {
+  "cause": null
+ },
+ "us-MIA01FA107": {
+  "cause": null
+ },
+ "us-MIA00FA208": {
+  "cause": null
+ },
+ "w-89f3b1034cfb": {
+  "cause": null
+ },
+ "us-FTW99FA201": {
+  "cause": null
+ },
+ "us-ANC99FA074": {
+  "cause": null
+ },
+ "us-MIA99LA026": {
+  "cause": null
+ },
+ "us-NYC97LA064": {
+  "cause": null
+ },
+ "us-MIA95LA215": {
+  "cause": null
+ },
+ "us-MIA95LA144": {
+  "cause": null
+ },
+ "us-NYC03LA046": {
+  "cause": null
+ },
+ "us-BFO94LA002": {
+  "cause": null
+ },
+ "us-SEA93FA046": {
+  "cause": null
+ },
+ "us-ANC92FA083": {
+  "cause": null
+ },
+ "us-CHI93FA129": {
+  "cause": null
+ },
+ "us-NYC93LA040": {
+  "cause": null
+ },
+ "us-CHI92LA250": {
+  "cause": null
+ },
+ "us-ANC92FA106": {
+  "cause": null
+ },
+ "us-NYC92LA005": {
+  "cause": null
+ },
+ "us-ANC95FAMS1": {
+  "cause": null
  }
 }

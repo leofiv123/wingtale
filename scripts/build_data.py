@@ -284,6 +284,7 @@ for c in cases:
     for k in ('summary', 'headline', 'lesson', 'pc', 'kw', 'wiki_sum', 'place'):
         v = c.get(k)
         if not v or not isinstance(v, str): continue
+        v = re.sub(r'\bMcdonnell\b', 'McDonnell', v); v = re.sub(r'\bDehavilland\b', 'De Havilland', v); v = v.replace('South Arero', 'South Aero')
         v = _html.unescape(_html.unescape(v)).replace('\xa0', ' ')
         v = re.sub(r'\{\{(?:efn|refn)\|.*?(?:\}\}|(?=\s(?:was|were)\s))', '', v)
         while '{{' in v:
