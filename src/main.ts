@@ -47,6 +47,7 @@ const ICON = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   locate: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  stats: '<path d="M6 20v-7M12 20V4M18 20v-10"/>', plus: '<path d="M12 5v14M5 12h14"/>',
 }
 const ic = (n: keyof typeof ICON, size = 20, fill = 'none') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${ICON[n]}</svg>`
 
@@ -74,6 +75,7 @@ app.innerHTML = `
     <div class="row nowrap"><label class="search" id="msearch">${ic('search')}<input id="mq" type="search" placeholder="Search flight, aircraft, place" aria-label="Search cases" autocomplete="off" enterkeyhint="search"><button class="mqx hidden" id="mqx" type="button" aria-label="Clear search">${ic('close', 18)}</button></label><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
     <div class="mres hidden" id="mres"></div>
     <div class="legend-row" id="legend" role="group" aria-label="Colour by what went wrong"></div>
+    <div class="cset hidden" id="cset" role="status"></div>
     <span class="count hidden" id="lgCount"></span>
   </div>
   <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
@@ -87,7 +89,8 @@ app.innerHTML = `
 <div class="screen hidden" id="caseview"></div>
 <div class="screen hidden" id="youview"></div>
 <div class="screen hidden" id="storiesview"></div>
-<nav class="tabs" aria-label="Main"><a href="#" data-t="map">${ic('map')}Map</a><a href="#learn" data-t="learn">${ic('stories')}Learn</a><a href="#you" data-t="you">${ic('you')}You</a></nav>`
+<div class="screen hidden" id="statsview"></div>
+<nav class="tabs" aria-label="Main"><a href="#" data-t="map">${ic('map')}Map</a><a href="#stories" data-t="stories">${ic('stories')}Stories</a><a href="#stats" data-t="stats">${ic('stats')}Stats</a><a href="#you" data-t="you">${ic('you')}You</a></nav>`
 
 /* ---------- map ---------- */
 const STYLE = (d: boolean) => `https://tiles.openfreemap.org/styles/${d ? 'dark' : 'positron'}`
@@ -240,10 +243,12 @@ const GROUPS: { key: string; label: string; opts: Opt[] }[] = [
 ]
 const filt: Record<string, Set<string>> = Object.fromEntries(GROUPS.map(g => [g.key, new Set<string>(load<string[]>('wt-f-' + g.key, g.key === 'sec' ? ['c'] : []))]))
 function passExcept(r: Row, skip: string) {
+  if (custom) return custom.ids.has(r[I.id])
   for (const g of GROUPS) { if (g.key === skip) continue; const on = filt[g.key]; if (on.size && !g.opts.some(([k, , f]) => on.has(k) && f(r))) return false }
   return true
 }
 function pass(r: Row) {
+  if (custom) return custom.ids.has(r[I.id])
   for (const g of GROUPS) { const on = filt[g.key]; if (on.size && !g.opts.some(([k, , f]) => on.has(k) && f(r))) return false }
   return true
 }
@@ -252,7 +257,7 @@ function syncSeg() {
   const air = filt.sec.size === 1 && filt.sec.has('c')
   document.getElementById('tAir')?.classList.toggle('on', air); document.getElementById('tAll')?.classList.toggle('on', !filt.sec.size)
 }
-function setSec(v: string[]) { filt.sec = new Set(v); store('wt-f-sec', v); refreshMap(); syncBadges(); if (selected && byId.get(selected) && !pass(byId.get(selected)!)) { selected = null; peek(null) } if (document.getElementById('items')) fill() }
+function setSec(v: string[]) { clearCustom(false); filt.sec = new Set(v); store('wt-f-sec', v); refreshMap(); syncBadges(); if (selected && byId.get(selected) && !pass(byId.get(selected)!)) { selected = null; peek(null) } if (document.getElementById('items')) fill() }
 function drawLegend() {
   const el = document.getElementById('legend'); if (!el) return
   const on = filt.lens
@@ -276,6 +281,7 @@ function syncBadges() {
 }
 function openSheet() {
   const sh = document.getElementById('sheet')!
+  clearCustom(false)
   const draw = () => {
     const old = sh.querySelector<HTMLElement>('.sheet-in'), keep = old ? old.scrollTop : -1
     const n = rows.filter(pass).length
@@ -313,9 +319,10 @@ function renderList() {
   const v = document.getElementById('listview')!
   if (!v.dataset.built) {
     v.dataset.built = '1'
-    v.innerHTML = `<div class="page"><div class="head"><h1 class="big">Cases</h1></div>
-      <div class="row nowrap" style="margin-top:16px"><label class="field" style="margin:0;flex:1">${ic('search')}<input id="q" type="search" placeholder="Flight, aircraft or place" aria-label="Search cases" autocomplete="off" enterkeyhint="search"><button class="circ hidden" id="qx" aria-label="Clear search" style="box-shadow:none">${ic('close', 18)}</button></label><button class="fbtn" data-filter aria-label="Filter">${ic('filter')}<span class="badge hidden"></span></button></div>
-      <div id="otd"></div><div class="count"><span id="cnt"></span><span class="sort" id="sortlbl">Newest first</span></div><div id="items"></div></div>`
+    v.innerHTML = `<div class="page ed"><div class="e-top"><b><button class="e-backb" id="lsback" aria-label="Back to the map">${ic('back', 18)}</button>Cases</b><span id="lsmode"></span></div>
+      <div class="e-find"><label>${ic('search', 18)}<input id="q" type="search" placeholder="Flight, aircraft or place" aria-label="Search cases" autocomplete="off" enterkeyhint="search"></label><button class="qx hidden" id="qx" aria-label="Clear search">${ic('close', 16)}</button><button class="fl" data-filter>${ic('filter', 16)}Filter<span class="badge hidden"></span></button></div>
+      <div id="otd"></div><div class="e-grp"><b id="cnt"></b><span id="sortlbl">Newest first</span></div><div id="items"></div></div>`
+    document.getElementById('lsback')!.onclick = () => { location.hash = '' }
     const q = document.getElementById('q') as HTMLInputElement
     q.onkeydown = e => { if (e.key === 'Enter') q.blur() }
     q.oninput = () => { listState.q = q.value.trim(); listState.shown = 50; document.getElementById('qx')!.classList.toggle('hidden', !q.value); fill() }
@@ -357,7 +364,7 @@ function drawMres() {
     if (!pass(r)) {
       const secOk = !filt.sec.size || GROUPS.find(g => g.key === 'sec')!.opts.some(([k, , f]) => filt.sec.has(k) && f(r))
       GROUPS.forEach(g => { if (g.key === 'sec' && secOk) return; filt[g.key].clear(); store('wt-f-' + g.key, []) })
-      refreshMap(); syncBadges(); hint('Filters cleared to show this case')
+      clearCustom(false); refreshMap(); syncBadges(); hint('Filters cleared to show this case')
     }
     if (r[I.lat] == null) { location.hash = 'case/' + encodeURIComponent(r[I.id]); return }
     select(r[I.id])
@@ -386,9 +393,10 @@ function pulse() {
 function fill() {
   const { res, hidden, terms } = searchRows(listState.q, true)
   const sl = document.getElementById('sortlbl'); if (sl) sl.textContent = terms.length ? 'Best match first' : 'Newest first'
-  document.getElementById('cnt')!.innerHTML = `<b>${res.length.toLocaleString('en')}</b> ${res.length === 1 ? 'case' : 'cases'}${nActive() ? ' · filtered' : ''}`
+  document.getElementById('cnt')!.textContent = `${res.length.toLocaleString('en')} ${res.length === 1 ? 'case' : 'cases'}${nActive() || custom ? ', filtered' : ''}`
+  document.getElementById('lsmode')!.textContent = custom ? 'From Stats' : filt.sec.size === 1 && filt.sec.has('c') ? 'Airlines only' : filt.sec.size ? 'Filtered' : 'All flights'
   const items = document.getElementById('items')!
-  const od = document.getElementById('otd'); if (od) od.innerHTML = terms.length || nActive() ? '' : onThisDay()
+  const od = document.getElementById('otd'); if (od) od.innerHTML = terms.length || nActive() || custom ? '' : onThisDay()
   if (!res.length) {
     items.innerHTML = `<div class="empty">No cases match. Wingtale covers airline accidents from 1990 and other flights from 2000, so older accidents like Tenerife 1977 are not in it yet.${hidden ? `<br><br><button class="more" id="showall">Show ${hidden} ${hidden === 1 ? 'match' : 'matches'} in All flights</button>` : ' Try fewer words or change the filter.'}</div>`
     const b = document.getElementById('showall'); if (b) b.onclick = () => setSec([])
@@ -416,16 +424,14 @@ function related(r: Row) {
   const why = fam && family(out[0][I.ac]) === fam ? 'Same aircraft type' : 'Also in ' + esc(countries[r[I.cc]] || r[I.cc])
   return `<section class="rel"><h2>Read next</h2><span class="note">${why}</span>${out.map(x => itemHtml(x)).join('')}</section>`
 }
-function itemHtml(r: Row) {
-  return `<a class="item${r[I.img] || r[I.tp] ? ' has-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span style="flex:1;display:flex;flex-direction:column;gap:4px">${r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''}<span class="t">${esc(r[I.title])}</span><span class="sub">${esc(placeLine(r))}${r[I.fat] ? ` · <span class="killed">${r[I.fat]} killed</span>` : ''}${r[I.nr] ? ' <span class="nrtag">No report</span>' : ''}${r[I.long] ? ' <span class="nrtag story">Full story</span>' : ''}</span></span>${r[I.img] ? `<img class="thumb" src="${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg" alt="" loading="lazy" decoding="async">` : r[I.tp] ? `<img class="thumb" src="${BASE}img/t/${r[I.tp]}_t.jpg" alt="" loading="lazy" decoding="async">` : ''}</a>`
-}
+function itemHtml(r: Row) { return eRow(r) }
 function onThisDay() {
   const now = new Date()
   for (let off = 0; off <= 3; off++) {
     const d = new Date(now.getTime() - off * 864e5), md = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     const c = rows.filter(r => !r[I.nr] && r[I.sec] === 'c' && (r[I.date] || '').slice(5) === md && (r[I.date] || '').slice(0, 4) < String(now.getFullYear()))
     if (c.length) { const r = c.sort((a, b) => (b[I.img] || 0) - (a[I.img] || 0) || (b[I.fat] || 0) - (a[I.fat] || 0))[0]; const y = now.getFullYear() - +r[I.date].slice(0, 4)
-      return `<a class="otd${r[I.img] ? ' with-img' : ''}" href="#case/${encodeURIComponent(r[I.id])}">${r[I.img] ? `<img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy">` : ''}<span class="k">${off ? 'This week' : 'On this day'} · ${y} ${y === 1 ? 'year' : 'years'} ago</span><span class="t">${esc(r[I.fn] || r[I.title])}</span>${r[I.fn] ? `<span class="sub">${esc(r[I.title].startsWith(r[I.fn]) ? r[I.title].slice(r[I.fn].length).replace(/^[\s,]+/, '').replace(/^./, (s: string) => s.toUpperCase()) : r[I.title])}</span>` : ''}</a>` }
+      return `<a class="e-otd" href="#case/${encodeURIComponent(r[I.id])}"><span class="d"><b>${d.getDate()}</b><i>${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.getMonth()]}<br>${r[I.date].slice(0, 4)}</i></span><span class="x"><span class="e-kick">${off ? 'This week' : 'On this day'} · ${y} ${y === 1 ? 'year' : 'years'} ago</span><span class="t">${esc(r[I.fn] || r[I.title])}</span><span class="m">${esc(placeLine(r))}${r[I.fat] ? ` · ${r[I.fat]} killed` : ''}</span></span></a>` }
   }
   return ''
 }
@@ -524,12 +530,27 @@ function openFullMap(c: any) {
 function closeFullMap() { document.getElementById('fsmap')?.classList.add('hidden'); fsMap?.remove(); fsMap = null }
 let mini: maplibregl.Map | null = null
 let caseToken = 0
+function renderLocked(v: HTMLElement, r: Row) {
+  const read = readsToday().map(i => byId.get(i)).filter(Boolean) as Row[]
+  v.innerHTML = `<div class="page ed e-lock"><div class="e-top"><b><button class="e-backb" id="lkback" aria-label="Back">${ic('back', 18)}</button>Back</b><span>${FREE_PER_DAY} of ${FREE_PER_DAY} free cases read today</span></div>
+    <p class="e-kick">Daily limit</p><h1 class="e-h1">You have read your ${FREE_PER_DAY} free cases for today</h1>
+    <p class="e-lede">Tomorrow you get ${FREE_PER_DAY} more. With Wingtale Plus you read as many as you like.</p>
+    <div class="e-sech"><span class="e-kick">The case you wanted</span></div>
+    <div class="e-row still"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span class="bd"><span class="t">${esc(r[I.title])}</span><span class="m"><span>${esc(placeLine(r))}</span>${r[I.fat] ? `<span><b>${r[I.fat]} killed</b></span>` : ''}</span></span>${thumbOf(r) ? `<img src="${thumbOf(r)}" alt="">` : ''}</div>
+    <button class="e-cta" id="lkplus">See Wingtale Plus ${ARROW}</button>
+    <p class="e-note">Saved cases, the story of the day and the map stay open.</p>
+    <div class="e-sech"><span class="e-kick">Read today</span><span>Still open</span></div>${read.map(x => eRow(x)).join('')}</div>`
+  v.scrollTop = 0
+  document.getElementById('lkback')!.onclick = () => (inApp > 0 ? history.back() : (location.hash = ''))
+  document.getElementById('lkplus')!.onclick = () => openPaywall(`You have read your ${FREE_PER_DAY} free cases for today`)
+}
 async function renderCase(id: string) {
   const tok = ++caseToken
   const v = document.getElementById('caseview')!
   const r = byId.get(id)
   const backRow = `<div class="btns-static"><button class="circ" onclick="location.hash='list'" aria-label="Back to cases">${ic('back')}</button></div>`
   if (!r) { mini?.remove(); mini = null; v.innerHTML = backRow + '<div class="loading">This case was not found.<br><br><a class="more" style="display:flex;align-items:center;justify-content:center" href="#list">Back to cases</a></div>'; return }
+  if (!allowCase(id)) { mini?.remove(); mini = null; renderLocked(v, r); return }
   v.innerHTML = backRow + '<div class="loading">Loading the case</div>'
   let c: any
   try { c = (await chunk(r[I.chunk]))[id] } catch { if (tok === caseToken) v.innerHTML = backRow + `<div class="loading">This case could not be loaded. Check your connection.<br><br><button class="more" id="retry">Try again</button></div>`; const b = document.getElementById('retry'); if (b) b.onclick = () => renderCase(id); return }
@@ -562,6 +583,7 @@ async function renderCase(id: string) {
     ${c.pc ? `<section><h2>Official cause</h2><p class="serif">${esc(c.pc)}</p>${c.pc_note ? `<span class="note">${esc(c.pc_note)}</span>` : ''}</section>` : ''}
     ${c.lesson ? `<section class="lesson"><span class="k">What to take from it</span><p>${esc(c.lesson)}</p><span class="note">Our takeaway, based on the ${esc(c.auth?.[0] || '')} findings</span></section>` : ''}
     ${c.url && !c.nr ? `<a class="cta" href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'Find the report on the BFU site' : 'Read the original report'}</a>` : ''}
+    ${limitOn && !plus && !limitFree(id) ? `<p class="e-left"><span>${readsToday().length} of ${FREE_PER_DAY} free cases read today</span><button id="lmplus">Read without a limit ${ARROW}</button></p>` : ''}
     ${related(r)}
     <section class="about"><h2>About this case</h2>
       <p>${c.nr ? 'Wingtale lists this accident with the basic facts only.' : `The summary, phase, takeaway and wording on this page were written by AI from the ${kind} of ${esc(c.auth?.[1] || 'the national investigation authority')} and checked against it a second time. The official report is the authoritative source.${prelim ? ' The investigation is not finished, so causes and details can still change.' : ''}`}</p>
@@ -581,6 +603,7 @@ async function renderCase(id: string) {
   }
   document.getElementById('sv')!.onclick = toggleSave; document.getElementById('sv2')!.onclick = toggleSave
   document.getElementById('fbopen')!.onclick = () => openFeedback(id, c.headline)
+  { const lm = document.getElementById('lmplus'); if (lm) lm.onclick = () => openPaywall() }
   const lb = document.getElementById('longbtn')
   if (lb && !canRead(id)) { lb.innerHTML = `${ic('lock', 18)}Read the full story`; document.getElementById('longkick')!.textContent = 'Wingtale Plus' }
   if (lb) lb.onclick = async () => {
@@ -642,7 +665,103 @@ function setupTime() {
   }
 }
 
-/* ---------- learn ---------- */
+/* ---------- shared editorial pieces ---------- */
+const ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+const DOWN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+const yearOf = (r: Row) => +(r[I.date] || '0').slice(0, 4)
+const num = (n: number) => n.toLocaleString('en')
+const rowIdx = new Map<Row, number>()
+let YMAX = 2026
+// events that are in the data but were no accidents, labelled wherever they show up in a ranking
+const TAGS: Record<string, string> = { 'w-e94f74e36d39': 'Shot down, not an accident', 'nr-4e486347b7c3': 'Shot down, not an accident', 'nr-a93be814009b': 'Shot down, not an accident', 'nr-0ea0de5b20f6': 'Shot down, not an accident', 'nr-01774d5d3fce': 'Shot down, not an accident',
+  'nr-b4dcbabfc388': 'Bomb on board, not an accident', 'nr-d0c5a733d6db': 'Hijacked, not an accident', 'nr-6e8039a640fe': 'Hijacked, not an accident', 'nr-d2fcddb08070': 'Hijacked, not an accident', 'w-cf0fd1cb8d32': 'Never found, cause unknown' }
+const thumbOf = (r: Row) => r[I.img] ? `${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg` : r[I.tp] ? `${BASE}img/t/${r[I.tp]}_t.jpg` : ''
+const restTitle = (r: Row) => r[I.fn] && r[I.title].startsWith(r[I.fn]) ? r[I.title].slice(r[I.fn].length).replace(/^[\s,]+/, '').replace(/^./, (s: string) => s.toUpperCase()) : r[I.title]
+function eRow(r: Row, o: { rank?: number; story?: boolean; pre?: string } = {}) {
+  const th = thumbOf(r), t = o.story && r[I.fn] ? r[I.fn] : r[I.title]
+  const fn = !o.story && r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''
+  const bits: string[] = []
+  if (o.pre) bits.push(o.pre)
+  if (o.rank) bits.push(esc((r[I.date] || '').slice(0, 4)))
+  if (o.story) { if (PLUS_LIVE && !plus) bits.push(canRead(r[I.id]) ? '<b class="fr">Free</b>' : `<span class="lk">${ic('lock', 12)}Plus</span>`); if (r[I.ac]) bits.push(esc(r[I.ac])) } else bits.push(esc(placeLine(r)))
+  if (r[I.fat]) bits.push(`<b>${r[I.fat]} killed</b>`); else if (o.story && r[I.inj] >= 0) bits.push('no deaths')
+  if (r[I.nr] && !o.story) bits.push('No report')
+  if (!o.story && r[I.long]) bits.push('<b class="fs">Full story</b>')
+  return `<a class="e-row" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${o.rank ? String(o.rank).padStart(2, '0') : esc((r[I.date] || '').slice(0, 4))}</span><span class="bd">${fn}<span class="t">${esc(t)}</span><span class="m">${bits.filter(Boolean).map(b => `<span>${b}</span>`).join('')}</span>${TAGS[r[I.id]] ? `<span class="tg">${TAGS[r[I.id]]}</span>` : ''}</span>${th ? `<img src="${th}" alt="" loading="lazy" decoding="async">` : ''}</a>`
+}
+const qTerms = (q: string) => fold(q).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(Boolean).map(t => ' ' + t)
+const qMatch = (r: Row, terms: string[]) => { const k = rowIdx.get(r)!; return terms.every(t => hay[k].includes(t)) }
+
+/* a set of cases handed from Stats to the map */
+let custom: { ids: Set<string>; label: string } | null = null
+function drawCustom() {
+  const el = document.getElementById('cset')!
+  el.classList.toggle('hidden', !custom); document.getElementById('legend')!.classList.toggle('hidden', !!custom)
+  if (!custom) return
+  el.innerHTML = `<span><b>${num(custom.ids.size)} cases</b>${esc(custom.label)}</span><button id="csetx">Show all again</button>`
+  document.getElementById('csetx')!.onclick = () => clearCustom()
+}
+function clearCustom(redraw = true) { if (!custom) return; custom = null; drawCustom(); if (redraw) { refreshMap(); syncBadges() } }
+function showOnMap(list: Row[], label: string) {
+  const pts = list.filter(r => r[I.lat] != null)
+  if (!pts.length) { return }
+  custom = { ids: new Set(list.map(r => r[I.id])), label }; selected = null; peek(null)
+  if (tYear) document.getElementById('tclose')!.click()
+  location.hash = ''
+  setTimeout(() => {
+    drawCustom(); refreshMap(); syncBadges(); map.resize()
+    let a = 180, b = 90, c = -180, d = -90
+    for (const r of pts) { a = Math.min(a, r[I.lng]); c = Math.max(c, r[I.lng]); b = Math.min(b, r[I.lat]); d = Math.max(d, r[I.lat]) }
+    if (c - a > 200) map.jumpTo({ center: [-20, 25], zoom: globe ? 1 : 0 })
+    else map.fitBounds([[a, Math.max(-80, b)], [c, Math.min(80, d)]], { padding: { top: 170, bottom: 150, left: 40, right: 40 }, maxZoom: 8, duration: 0 })
+  }, 60)
+}
+
+/* ---------- stories ---------- */
+const stS = { q: '', dec: '', shown: 40 }
+const DEC: [string, string, (y: number) => boolean][] = [['', 'All', () => true], ['90', '1990s', y => y < 2000], ['00', '2000s', y => y >= 2000 && y < 2010], ['10', '2010s', y => y >= 2010 && y < 2020], ['20', '2020s', y => y >= 2020]]
+function renderStories() {
+  const v = document.getElementById('storiesview')!
+  const key = [dark, plus, Math.floor(Date.now() / 864e5)].join()
+  if (v.dataset.k !== key) {
+    v.dataset.k = key
+    const feat = storyOfDay(), nAll = rows.filter(r => r[I.long]).length
+    const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+    const d = feat ? (feat[I.date] || '').split('-') : []
+    v.innerHTML = `<div class="page ed"><div class="e-top"><b>Stories</b><span>${today}</span></div>
+      ${feat ? `<a class="e-op" href="#case/${encodeURIComponent(feat[I.id])}"><span class="e-kick">Story of the day${PLUS_LIVE && !plus ? ' · free to read today' : ''}</span><h1>${esc(feat[I.fn] || feat[I.title])}</h1>${feat[I.fn] ? `<span class="e-lede">${esc(restTitle(feat))}</span>` : ''}
+        <img src="${BASE}img/${encodeURIComponent(feat[I.id])}.jpg" alt=""><span class="pc"><span class="e-credit" id="stcred"></span><span class="e-link">Read the story ${ARROW}</span></span>
+        <span class="e-cells"><span><b>${esc(d[0] || '')}</b><i>${d[2] ? `${+d[2]} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+d[1] - 1]}` : 'year'}</i></span><span><b>${feat[I.fat] || 0}</b><i>killed</i></span>${feat[I.lens] ? `<span class="w"><b class="sm"><em style="background:${LCOL[feat[I.lens]]}"></em>${LENSES[feat[I.lens] - 1][1]}</b><i>cause, coloured as on the map</i></span>` : ''}</span></a>` : ''}
+      <div class="e-arch"><h2>All long reads</h2><span>${nAll} stories</span></div>
+      <div class="e-stick"><label class="e-find">${ic('search', 18)}<input id="stq" type="search" placeholder="Flight, aircraft or place" aria-label="Search stories" autocomplete="off" enterkeyhint="search"></label><div class="e-dec" id="stdec" role="group" aria-label="Decade"></div></div>
+      <div id="stlist"></div></div>`
+    const q = document.getElementById('stq') as HTMLInputElement
+    q.value = stS.q
+    q.oninput = () => { stS.q = q.value.trim(); stS.shown = 40; fillStories() }
+    q.onkeydown = e => { if (e.key === 'Enter') q.blur() }
+    if (feat) chunk(feat[I.chunk]).then(c => { const im = c[feat[I.id]]?.img, el = document.getElementById('stcred'); if (im && el) el.textContent = `${im.exact ? 'The aircraft involved' : 'Same type'}. Photo ${im.artist}, ${im.license}` }).catch(() => {})
+  }
+  fillStories()
+}
+function fillStories() {
+  const terms = qTerms(stS.q)
+  const hit = rows.filter(r => r[I.long] && (!terms.length || qMatch(r, terms)))
+  const dec = DEC.find(x => x[0] === stS.dec)!
+  const list = hit.filter(r => dec[2](yearOf(r))).sort((a, b) => (b[I.date] || '').localeCompare(a[I.date] || ''))
+  const de = document.getElementById('stdec')!
+  de.innerHTML = DEC.map(([k, l, f]) => `<button class="${k === stS.dec ? 'on' : ''}" data-d="${k}" aria-pressed="${k === stS.dec}">${l}<i>${hit.filter(r => f(yearOf(r))).length}</i></button>`).join('')
+  de.querySelectorAll<HTMLButtonElement>('button').forEach(b => b.onclick = () => { stS.dec = b.dataset.d!; stS.shown = 40; fillStories() })
+  const free = !terms.length && !stS.dec && PLUS_LIVE && !plus ? [...FREE_STORIES].map(i => byId.get(i)).filter(Boolean) as Row[] : []
+  const el = document.getElementById('stlist')!
+  el.innerHTML = (free.length ? `<div class="e-grp"><b>Always free</b><span>${free.length} stories</span></div>${free.map(r => eRow(r, { story: true })).join('')}` : '')
+    + `<div class="e-grp"><b>${terms.length ? 'Matches' : dec[0] ? dec[1] : 'All'} ${list.length}</b><span>Newest first</span></div>`
+    + (list.length ? list.slice(0, stS.shown).map(r => eRow(r, { story: true })).join('') + (list.length > stS.shown ? '<button class="more" id="stmore">Show more</button>' : '')
+      : `<div class="e-empty"><b>No story matches</b><p>The long reads cover ${rows.filter(r => r[I.long]).length} accidents. Every other case is on the map.</p><a class="e-link" href="#list">Search all cases ${ARROW}</a></div>`)
+  const m = document.getElementById('stmore'); if (m) m.onclick = () => { stS.shown += 60; fillStories() }
+  const sl = el.querySelector<HTMLAnchorElement>('.e-empty .e-link'); if (sl) sl.onclick = () => { listState.q = stS.q; listState.shown = 50 }
+}
+
+/* ---------- stats ---------- */
 const famOf = (ac?: string) => {
   const a = (ac || '').toLowerCase()
   const T: [RegExp, string][] = [[/cessna (1)?72|\bc172\b|skyhawk|reims.*172|f172/, 'Cessna 172'], [/cessna (1)?50\b|cessna 152|cessna 15[02]|c152|aerobat/, 'Cessna 150 and 152'], [/cessna 182|skylane/, 'Cessna 182'], [/pa-?28|cherokee|warrior|archer|arrow/, 'Piper PA-28'],
@@ -653,92 +772,241 @@ const famOf = (ac?: string) => {
   for (const [re, n] of T) if (re.test(a)) return n
   return ''
 }
-let famCache: Map<string, Row[]> | null = null
-function families() {
-  if (famCache) return famCache
-  famCache = new Map()
-  for (const r of rows) { const f = famOf(r[I.ac]); if (!f) continue; if (!famCache.has(f)) famCache.set(f, []); famCache.get(f)!.push(r) }
-  return famCache
+const famName = new Map<Row, string>()
+const famR = (r: Row) => { let f = famName.get(r); if (f === undefined) { f = famOf(r[I.ac]); famName.set(r, f) } return f }
+function typeList(B: Row[]) {
+  const m = new Map<string, Row[]>()
+  for (const r of B) { const f = famR(r); if (!f || r[I.nr]) continue; if (!m.has(f)) m.set(f, []); m.get(f)!.push(r) }
+  return [...m.entries()].filter(x => x[1].length >= 10).sort((a, b) => b[1].length - a[1].length)
 }
 const pct = (a: number, b: number) => b ? Math.round(a * 100 / b) + '%' : ''
 function lensBars(list: Row[]) {
   const cs = LENSES.map(([id]) => list.filter(r => r[I.lens] === id).length), n = Math.max(1, ...cs)
-  return LENSES.map(([id, l], k) => cs[k] ? `<div class="lbar"><span>${l}</span><i style="width:${Math.max(3, cs[k] * 100 / n)}%;background:${LCOL[id]}"></i><b>${cs[k]}</b></div>` : '').join('')
+  return `<div class="e-lb">${LENSES.map(([id, l], k) => [cs[k], `<div><span>${l}</span><i><em style="width:${Math.max(2, cs[k] * 100 / n)}%;background:${LCOL[id]}"></em></i><b>${cs[k]}</b></div>`] as [number, string]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(x => x[1]).join('')}</div>`
 }
 let airports: [string, string, number, number, string][] | null = null
 const km = (a: number, b: number, c: number, d: number) => { const R = 6371, t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) }
-const learnState = { shown: 40, air: true }
-function renderLearnList(kind: string, key: string) {
-  const v = document.getElementById('storiesview')!
-  let title = '', sub = '', list: Row[] = [], col = ''
-  if (kind === 'lens') { const L = LENSES.find(x => String(x[0]) === key); if (!L) { location.hash = 'learn'; return } title = L[1]; sub = L[2]; list = rows.filter(r => r[I.lens] === L[0]); col = LCOL[L[0]] }
-  if (kind === 'type') { if (!families().get(key)) { location.hash = 'learn'; return } title = key; sub = 'Accidents and incidents with this aircraft type'; list = (families().get(key) || []).filter(r => !r[I.nr]) }
-  const shown = (learnState.air ? list.filter(r => r[I.sec] === 'c') : list.slice()).sort((a, b) => (b[I.long] || 0) - (a[I.long] || 0) || (b[I.img] || 0) - (a[I.img] || 0))
-  const fat = shown.filter(r => r[I.inj] === 3).length
-  if (kind === 'type') store('wt-fam', key)
-  v.innerHTML = `<div class="page learn"><div class="lhead"><button class="circ" id="lback" aria-label="Back to Learn">${ic('back')}</button></div>
-    <span class="kick" style="display:flex;align-items:center;gap:8px;margin-top:20px">${col ? `<i class="kdot" style="background:${col}"></i>What went wrong` : 'Aircraft type'}</span><h1 class="big" style="margin-top:6px">${esc(title)}</h1><p class="lede">${esc(sub)}</p>
-    <div class="row nowrap" style="margin-top:16px"><div class="seg light" role="group"><button id="laAir" class="${learnState.air ? 'on' : ''}">Airlines</button><button id="laAll" class="${learnState.air ? '' : 'on'}">All flights</button></div></div>
-    <p class="kpi big"><span><b>${shown.length.toLocaleString('en')}</b>cases</span><span><b>${pct(fat, shown.length) || '0%'}</b>fatal</span></p>
-    ${kind === 'type' ? lensBars(shown) : ''}
-    <div id="litems">${shown.slice(0, learnState.shown).map(r => itemHtml(r)).join('')}</div>${shown.length > learnState.shown ? '<button class="more" id="lmore">Show more</button>' : ''}</div>`
-  document.getElementById('lback')!.onclick = () => (inApp > 0 ? history.back() : (location.hash = 'learn'))
-  document.getElementById('laAir')!.onclick = () => { learnState.air = true; learnState.shown = 40; renderLearnList(kind, key) }
-  document.getElementById('laAll')!.onclick = () => { learnState.air = false; learnState.shown = 40; renderLearnList(kind, key) }
-  const mo = document.getElementById('lmore'); if (mo) mo.onclick = () => { learnState.shown += 60; renderLearnList(kind, key) }
+const PHN = ['', 'On the ground', 'Takeoff', 'Climb', 'En route', 'Maneuvering', 'Approach', 'Landing']
+const PHS = ['', 'Ground', 'Takeoff', 'Climb', 'En route', 'Maneuver', 'Approach', 'Landing']
+const PHO = [1, 2, 3, 4, 5, 6, 7]
+const sst = { air: load('wt-st-air', true) as boolean, yr: '', fatal: false, q: '', sort: 'k', shown: 30, year: 0, tq: '' }
+const yrOpts = (): [string, string, number, number][] => [['', `1990 to ${YMAX}`, 1990, YMAX], ['l10', `${YMAX - 9} to ${YMAX}`, YMAX - 9, YMAX], ['20', '2020s', 2020, YMAX], ['10', '2010s', 2010, 2019], ['00', '2000s', 2000, 2009], ['90', '1990s', 1990, 1999]]
+function sBase(o: { years?: boolean; fatal?: boolean; rep?: boolean } = {}) {
+  const [, , a, b] = yrOpts().find(x => x[0] === sst.yr) || yrOpts()[0]
+  return rows.filter(r => (!sst.air || r[I.sec] === 'c') && (!o.rep || !r[I.nr]) && (!o.years || (yearOf(r) >= a && yearOf(r) <= b)) && (!o.fatal || !sst.fatal || r[I.inj] === 3))
 }
-function famImg(L: Row[]) { const t = L.find(r => r[I.tp]); if (t) return `${BASE}img/t/${t[I.tp]}.jpg`; const p = L.find(r => r[I.img]); return p ? `${BASE}img/${encodeURIComponent(p[I.id])}.jpg` : '' }
-let learnTop = 0
-function renderLearn() {
-  const v = document.getElementById('storiesview')!
-  let hraw = location.hash.slice(1); try { hraw = decodeURIComponent(hraw) } catch { /* keep raw */ }
-  const hh = hraw.split('/')
-  if (hh[0] === 'learn' && hh[1] && hh[2]) { if (v.dataset.k === 'home') learnTop = v.scrollTop; if (v.dataset.k !== hh.join('/')) { learnState.shown = 40; learnState.air = hh[1] !== 'type'; v.scrollTop = 0 } v.dataset.k = hh.join('/'); renderLearnList(hh[1], hh.slice(2).join('/')); return }
-  if (v.dataset.k === 'home' && v.dataset.theme === String(dark)) return
-  v.dataset.k = 'home'; v.dataset.theme = String(dark)
-  const base = rows.filter(r => !r[I.nr])
-  const stories = rows.filter(r => r[I.long] && r[I.img])
-  const day = Math.floor(Date.now() / 864e5)
-  const feat = stories.length ? stories[day % stories.length] : null
-  const more = stories.length > 3 ? [1, 2, 3].map(k => stories[(day * 7 + k * 31) % stories.length]).filter(r => r !== feat) : []
-  const cards = LENSES.map(([id, l, d]) => { const L = base.filter(r => r[I.lens] === id), f = L.filter(r => r[I.inj] === 3).length
-    const top = L.filter(r => r[I.img]).sort((a, b) => (b[I.long] || 0) - (a[I.long] || 0) || b[I.fat] - a[I.fat])[0]
-    return `<a class="lensc" style="--lc:${LCOL[id]}" href="#learn/lens/${id}">${top ? `<img src="${BASE}img/${encodeURIComponent(top[I.id])}.jpg" alt="" loading="lazy">` : '<span class="noimg"></span>'}<span class="lb"><span class="lno"><i></i>${String(id).padStart(2, '0')} / ${String(LENSES.length).padStart(2, '0')}</span><span class="ln">${l}</span><span class="ld">${d}</span><span class="lstat"><span><b>${L.length.toLocaleString('en')}</b> cases</span><span><b>${pct(f, L.length)}</b> fatal</span><span class="lmeter"><i style="transform:scaleX(${L.length ? f / L.length : 0})"></i></span></span></span></a>` }).join('')
-  const PH = ['', 'On the ground', 'Takeoff', 'Climb', 'En route', 'Maneuvering', 'Approach', 'Landing']
-  const phRows = [2, 3, 4, 5, 6, 7, 1].map(p => { const L = base.filter(r => r[I.ph] === p), f = L.filter(r => r[I.inj] === 3).length; return { p, n: L.length, f } })
-  const maxN = Math.max(...phRows.map(x => x.n))
-  const phase = phRows.map((x, k) => `<div class="phrow" style="--i:${k}"><span>${PH[x.p]}</span><div class="phb"><i style="width:${x.n * 100 / maxN}%"></i><i class="f" style="width:${x.f * 100 / maxN}%"></i></div><b>${pct(x.f, x.n)}</b></div>`).join('')
-  const myFam = load<string>('wt-fam', '')
-  const fams = [...families().entries()].filter(([, L]) => L.length >= 15).sort((a, b) => (b[0] === myFam ? 1 : 0) - (a[0] === myFam ? 1 : 0) || b[1].length - a[1].length)
-  const types = fams.map(([f, L]) => { const im = famImg(L); return `<a class="typec" href="#learn/type/${encodeURIComponent(f)}">${im ? `<img src="${im}" alt="" loading="lazy">` : '<span class="noimg"></span>'}<b>${esc(f)}</b><span class="sub">${f === myFam ? 'Last viewed · ' : ''}${L.length} cases</span></a>` }).join('')
-  const story = (r: Row, big: boolean) => `<a class="${big ? 'feat' : 'feat small'}" href="#case/${encodeURIComponent(r[I.id])}"><img src="${BASE}img/${encodeURIComponent(r[I.id])}.jpg" alt="" loading="lazy"><span class="fb"><span class="kick">${big ? (PLUS_LIVE && !plus ? 'Story of the day · free to read today' : 'Story of the day') : 'Full story'}</span><span class="ft">${esc(r[I.fn] || r[I.title])}</span><span class="sub">${esc([r[I.ac], (r[I.date] || '').slice(0, 4), r[I.fat] ? r[I.fat] + ' killed' : 'no deaths'].filter(Boolean).join(' · '))}</span></span></a>`
-  v.innerHTML = `<div class="page learn"><h1 class="big">Learn</h1><p class="lede">What ${base.length.toLocaleString('en')} investigated accidents have in common, and the stories behind them.</p>
-    ${feat ? story(feat, true) : ''}
-    <h2 class="lh">What went wrong</h2><p class="sub">Eight causes. The colours match the dots on the map.</p><div class="hscroll">${cards}</div>
-    ${more.length ? `<h2 class="lh">More full stories</h2><p class="sub">${rows.filter(r => r[I.long]).length} accidents told from start to finish, with timeline and findings.</p><div class="hscroll">${more.map(r => story(r, false)).join('')}</div>` : ''}
-    <h2 class="lh">When it happens</h2><div class="panel phpanel"><p class="sub" style="margin:0 0 6px">Accidents by phase of flight, and the share that killed someone.</p>
-    <div class="phlegend"><i></i>All accidents <i class="f"></i>Fatal</div>${phase}</div>
-    <h2 class="lh">Your aircraft</h2><p class="sub">Pick the type you fly to see what has gone wrong with it.</p><div class="hscroll">${types}</div>
-    <h2 class="lh">Around your airfield</h2><div class="panel"><p class="sub" style="margin:0 0 12px">Enter an ICAO code such as LSZB or KSFO to see accidents within 40 km.</p>
-    <div class="aprow"><input id="icao" maxlength="4" placeholder="LSZB" aria-label="ICAO code of an airfield" autocapitalize="characters" autocomplete="off" value="${esc(load<string>('wt-icao', ''))}"><button class="cta" id="icaogo">Show accidents</button></div></div><div id="apout" aria-live="polite"></div></div>`
-  v.scrollTop = learnTop; learnTop = 0
-  const php = v.querySelector('.phpanel')
-  if (php) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { php.classList.add('in'); o.disconnect() } }, { threshold: .4 }).observe(php)
-  const apGo = async () => {
-    const code = (document.getElementById('icao') as HTMLInputElement).value.trim().toUpperCase(); const o = document.getElementById('apout')!
-    if (code.length < 3) { o.innerHTML = '<p class="sub">Enter the four letter ICAO code, for example LSZH for Zurich.</p>'; return }
-    store('wt-icao', code)
-    if (!airports) { o.innerHTML = '<p class="sub">Loading airfields</p>'; try { airports = await (await fetch(`${BASE}data/airports.json`)).json() } catch { o.innerHTML = '<p class="sub">The airfield list could not be loaded. Check your connection.</p>'; return } }
-    const ap = airports!.find(a => a[0] === code) || airports!.find(a => code.length === 3 && a[4] === code)
-    if (!ap) { o.innerHTML = `<p class="sub">No airfield has the code ${esc(code)}. Try the four letter ICAO code, for example LSZH for Zurich.</p>`; return }
-    const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
-    const L = near.map(x => x[0])
-    o.innerHTML = `<p class="kpi"><b>${esc(ap[1])}</b><br><b>${L.length}</b> accidents within 40 km</p>${L.length ? lensBars(L.filter(r => !r[I.nr])) : ''}${near.slice(0, 8).map(([r, d]) => itemHtml(r).replace('<span class="sub">', `<span class="sub">${d < 1 ? 'At the airfield' : d.toFixed(0) + ' km away'} · `)).join('')}${L.length > 8 ? `<button class="more" id="apmap">Show all on the map</button>` : ''}`
-    const b = document.getElementById('apmap'); if (b) b.onclick = () => { setSec([]); location.hash = ''; if (globe) setGlobe(false); setTimeout(() => map.jumpTo({ center: [ap[3], ap[2]], zoom: 9 }), 300) }
+const sLabel = (o: { years?: boolean; fatal?: boolean }) => [sst.air ? 'airlines' : 'all flights', o.years && sst.yr ? yrOpts().find(x => x[0] === sst.yr)![1] : '', o.fatal && sst.fatal ? 'fatal only' : ''].filter(Boolean).join(', ')
+function sFilters(o: { years?: boolean; fatal?: boolean; fixed?: [string, string] }) {
+  const yl = (yrOpts().find(x => x[0] === sst.yr) || yrOpts()[0])[1]
+  return `<div class="e-filt"><label class="${sst.air ? '' : 'ch'}"><span>Flights</span><b>${sst.air ? 'Airlines' : 'All flights'}${DOWN}</b><select id="sfF" aria-label="Flights"><option value="1"${sst.air ? ' selected' : ''}>Airlines</option><option value="0"${sst.air ? '' : ' selected'}>All flights</option></select></label>
+    ${o.years ? `<label class="${sst.yr ? 'ch' : ''}"><span>Years</span><b>${yl}${DOWN}</b><select id="sfY" aria-label="Years">${yrOpts().map(([k, l]) => `<option value="${k}"${k === sst.yr ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+    ${o.fatal ? `<button id="sfT" class="${sst.fatal ? 'ch' : ''}" aria-pressed="${sst.fatal}"><span>Only fatal</span><b>${sst.fatal ? 'On' : 'Off'}<i class="e-tg${sst.fatal ? ' on' : ''}"><i></i></i></b></button>` : ''}
+    ${o.fixed ? `<div><span>${o.fixed[0]}</span><b>${o.fixed[1]}</b></div>` : ''}</div>`
+}
+function wireFilters(re: () => void) {
+  const reset = () => { sst.shown = 30; re() }
+  const f = document.getElementById('sfF') as HTMLSelectElement | null; if (f) f.onchange = () => { sst.air = f.value === '1'; store('wt-st-air', sst.air); reset() }
+  const y = document.getElementById('sfY') as HTMLSelectElement | null; if (y) y.onchange = () => { sst.yr = y.value; reset() }
+  const t = document.getElementById('sfT'); if (t) t.onclick = () => { sst.fatal = !sst.fatal; buzz(); reset() }
+  const r = document.getElementById('sfR'); if (r) r.onclick = () => { sst.yr = ''; sst.fatal = false; reset() }
+}
+const sRes = (n: number, of: number, what: string) => sst.yr || sst.fatal ? `<p class="e-res"><span><b>${num(n)}</b> of ${num(of)} ${what}</span><button id="sfR">Reset</button></p>` : ''
+const sPage = (back: [string, string], kick: string, h1: string, lede: string, body: string) => `<div class="page ed e-st"><a class="e-back" href="#${back[0]}">${ic('back', 18)}${back[1]}</a><p class="e-kick">${kick}</p><h1 class="e-h1">${h1}</h1>${lede ? `<p class="e-lede">${lede}</p>` : ''}${body}</div>`
+const sCells = (c: [string | number, string][], cls = '') => `<div class="e-cells ${cls}">${c.map(([b, l]) => `<span><b>${b}</b><i>${l}</i></span>`).join('')}</div>`
+const lockTag = () => PLUS_LIVE && !plus ? `<span class="e-lktag">${ic('lock', 11)}Plus</span>` : ''
+const sLock = (text: string) => `<div class="e-lockb"><p>${text}</p><button class="e-cta sm" data-plus>${ic('lock', 16)}See Plus</button></div>`
+function sListHtml() {
+  return `<div class="e-lhead"><b id="sln"></b><button id="slsort"></button></div><label class="e-find box">${ic('search', 18)}<input id="slq" type="search" placeholder="Search place, flight or aircraft" aria-label="Search these cases" autocomplete="off" enterkeyhint="search"></label><div id="slrows"></div><div class="e-mapbtn"><button class="e-cta" id="slmap">${ic('map', 18)}<span id="slmapt"></span>${ARROW}</button></div>`
+}
+function wireList(list: Row[], label: string) {
+  const q = document.getElementById('slq') as HTMLInputElement; q.value = sst.q
+  const fillL = () => {
+    const terms = qTerms(sst.q)
+    const L = (terms.length ? list.filter(r => qMatch(r, terms)) : list.slice()).sort(sst.sort === 'k' ? (a, b) => (b[I.fat] || 0) - (a[I.fat] || 0) || (b[I.date] || '').localeCompare(a[I.date] || '') : (a, b) => (b[I.date] || '').localeCompare(a[I.date] || ''))
+    document.getElementById('sln')!.textContent = `${num(L.length)} ${L.length === 1 ? 'case' : 'cases'}`
+    document.getElementById('slsort')!.innerHTML = `${sst.sort === 'k' ? 'Most killed' : 'Newest first'}${DOWN}`
+    document.getElementById('slrows')!.innerHTML = L.length ? L.slice(0, sst.shown).map(r => eRow(r)).join('') + (L.length > sst.shown ? '<button class="more" id="slmore">Show more</button>' : '') : '<div class="e-empty"><b>No case matches</b><p>Try fewer words.</p></div>'
+    const m = document.getElementById('slmore'); if (m) m.onclick = () => { sst.shown += 60; fillL() }
+    const onMap = L.filter(r => r[I.lat] != null).length
+    const mb = document.getElementById('slmap') as HTMLButtonElement; mb.classList.toggle('hidden', !onMap)
+    document.getElementById('slmapt')!.textContent = `Show ${onMap === 1 ? 'this case' : `these ${num(onMap)}`} on the map`
+    mb.onclick = () => showOnMap(L, label + (sst.q ? `, search ${sst.q}` : ''))
   }
-  document.getElementById('icaogo')!.onclick = apGo
-  ;(document.getElementById('icao') as HTMLInputElement).onkeydown = e => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); apGo() } }
-  if (load<string>('wt-icao', '')) apGo()
+  q.oninput = () => { sst.q = q.value.trim(); sst.shown = 30; fillL() }
+  q.onkeydown = e => { if (e.key === 'Enter') q.blur() }
+  document.getElementById('slsort')!.onclick = () => { sst.sort = sst.sort === 'k' ? 'n' : 'k'; fillL() }
+  fillL()
+}
+const sScroll = new Map<string, number>()
+function renderStats(h: string) {
+  const v = document.getElementById('statsview')!
+  const p = h.split('/'), sub = p[1] || '', arg = p.slice(2).join('/')
+  if (v.dataset.k !== h) { if (v.dataset.k != null) sScroll.set(v.dataset.k, v.scrollTop); sst.q = ''; sst.shown = 30 }
+  const fresh = v.dataset.k !== h; v.dataset.k = h
+  const re = () => renderStats(h)
+  const fin = () => { wireFilters(re); v.querySelectorAll<HTMLElement>('[data-plus]').forEach(b => b.onclick = e => { e.preventDefault(); openPaywall() }); if (fresh) v.scrollTop = sScroll.get(h) || 0 }
+  const year = new Date().getFullYear()
+
+  if (!sub) {
+    const B = sBase(), rep = B.filter(r => !r[I.nr])
+    const lc = LENSES.map(([id]) => rep.filter(r => r[I.lens] === id).length), li = lc.indexOf(Math.max(...lc))
+    const pc = PHO.map(k => rep.filter(r => r[I.ph] === k).length), pm = Math.max(1, ...pc), pi = pc.indexOf(pm), ps = pc.reduce((a, b) => a + b, 0)
+    const fams = typeList(B)
+    const ys: number[] = []; for (let y = 1990; y <= YMAX; y++) ys.push(0)
+    for (const r of B) if (r[I.inj] === 3) { const y = yearOf(r); if (y >= 1990 && y <= YMAX) ys[y - 1990]++ }
+    const ym = Math.max(1, ...ys), ly = Math.min(year - 1, YMAX)
+    const dead = B.slice().sort((a, b) => (b[I.fat] || 0) - (a[I.fat] || 0)).slice(0, 8)
+    const code = load<string>('wt-icao', '')
+    const row = (n: number, href: string, name: string, sub: string, mc: string, fig: string | number, cap: string, lock = false) => `<a class="e-irow" href="#stats/${href}"><span class="no">${String(n).padStart(2, '0')}</span><span class="nm"><b>${name}${lock && PLUS_LIVE && !plus ? `<span class="lko">${ic('lock', 13)}</span>` : ''}</b><i>${sub}</i></span><span class="mc ${mc.split('|')[0]}" aria-hidden="true">${mc.split('|')[1]}</span><span class="fig"><b>${fig}</b><i>${cap}</i></span>${ic('chev', 16)}</a>`
+    v.innerHTML = `<div class="page ed e-st e-home"><div class="e-hrow"><h1>Stats</h1><div class="e-seg" role="group" aria-label="Flights"><button id="shA" class="${sst.air ? 'on' : ''}">Airlines</button><button id="shB" class="${sst.air ? '' : 'on'}">All flights</button></div></div>
+      <div class="e-hero"><b>${num(B.length)}</b><span>${sst.air ? 'airline and charter<br>accidents and serious<br>incidents since 1990' : 'accidents and serious<br>incidents of all kinds<br>of flying since 1990'}</span></div>
+      ${sCells([[num(B.filter(r => r[I.inj] === 3).length), 'were fatal'], [num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed'], [new Set(B.map(r => r[I.cc]).filter(Boolean)).size, 'countries']])}
+      <div class="e-ihead"><span class="e-kick">Index</span><span>Six ways into the cases${PLUS_LIVE && !plus ? `, <span class="lko">${ic('lock', 12)}</span> needs Plus` : ''}</span></div>
+      ${row(1, 'causes', 'Causes', 'Eight causes, ranked', 'strip|' + LENSES.map(([id], k) => `<i style="flex:${lc[k]};background:${LCOL[id]}"></i>`).join(''), num(lc[li]), LENSES[li][1].toLowerCase() + ' leads')}
+      ${row(2, 'phase', 'Phase of flight', 'Ground to landing', 'bars|' + pc.map((n, k) => `<i class="${k === pi ? 'hi' : ''}" style="height:${Math.max(6, n * 100 / pm)}%"></i>`).join(''), pct(pm, ps), PHN[PHO[pi]].toLowerCase())}
+      ${row(3, 'types', 'Aircraft types', 'Cases per type family', 'lines|' + fams.slice(0, 3).map(f => `<i style="width:${f[1].length * 100 / fams[0][1].length}%"></i>`).join(''), fams.length, 'type families', true)}
+      ${row(4, 'years', 'Years', 'Fatal accidents since 1990', 'bars thin|' + ys.map(n => `<i style="height:${Math.max(4, n * 100 / ym)}%"></i>`).join(''), ys[ly - 1990], `fatal in ${ly}`)}
+      ${row(5, 'deadliest', 'Deadliest', 'The 25 worst cases', 'bars|' + dead.map((r, k) => `<i class="${k ? '' : 'hi'}" style="height:${Math.max(6, (r[I.fat] || 0) * 100 / (dead[0][I.fat] || 1))}%"></i>`).join(''), dead[0]?.[I.fat] || 0, `killed, ${dead[0] ? yearOf(dead[0]) : ''}`)}
+      ${row(6, 'airfield', 'Around an airfield', 'Within 40 km of a code', 'ring|<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="13" cy="13" r="2" fill="#FF4F00"/><circle cx="8" cy="9" r="1.3" fill="currentColor"/><circle cx="17" cy="7" r="1.3" fill="currentColor"/><circle cx="18" cy="17" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/></svg>', '40 km', code ? `around ${esc(code)}` : 'all flights', true)}
+      <p class="e-note">Counted from the official reports behind the map. Updated with every new report.</p></div>`
+    document.getElementById('shA')!.onclick = () => { sst.air = true; store('wt-st-air', true); re() }
+    document.getElementById('shB')!.onclick = () => { sst.air = false; store('wt-st-air', false); re() }
+    fin(); return
+  }
+
+  if (sub === 'causes') {
+    const all = sBase({ rep: true }), B = sBase({ rep: true, years: true, fatal: true })
+    const rs = LENSES.map(([id, l, d]) => { const L = B.filter(r => r[I.lens] === id); return { id, l, d, n: L.length, f: L.filter(r => r[I.inj] === 3).length } }).sort((a, b) => b.n - a.n)
+    const mx = Math.max(1, ...rs.map(x => x.n)), none = B.filter(r => !r[I.lens]).length
+    v.innerHTML = sPage(['stats', 'Stats'], '01 Causes', 'What went wrong', '', sFilters({ years: true, fatal: true }) + sRes(B.length, all.length, 'cases with a report')
+      + `<div class="e-thead"><span>Cause</span><span class="r1">Cases</span><span class="r2">Fatal</span></div>`
+      + rs.map((x, k) => `<a class="e-crow" href="#stats/cause/${x.id}"><span class="no">${k + 1}</span><span class="cn"><b><em style="background:${LCOL[x.id]}"></em>${x.l}</b><i>${x.d}</i></span><span class="cc">${num(x.n)}</span><span class="cf">${pct(x.f, x.n) || '0%'}</span>${ic('chev', 16)}<span class="cbar"><span style="width:${x.n * 100 / mx}%;background:${LCOL[x.id]}55"><span style="width:${x.n ? x.f * 100 / x.n : 0}%;background:${LCOL[x.id]}"></span></span></span></a>`).join('')
+      + `<p class="e-note">Bar length is cases, the solid part is the fatal ones. ${num(none)} more cases fit none of the eight.</p>`)
+    fin(); return
+  }
+  if (sub === 'cause') {
+    const L0 = LENSES.find(x => String(x[0]) === arg); if (!L0) { location.replace('#stats/causes'); return }
+    const B = sBase({ rep: true, years: true, fatal: true }).filter(r => r[I.lens] === L0[0])
+    const rank = LENSES.map(([id]) => [id, sBase({ rep: true, years: true, fatal: true }).filter(r => r[I.lens] === id).length]).sort((a, b) => b[1] - a[1]).findIndex(x => x[0] === L0[0]) + 1
+    const pc = PHO.map(k => B.filter(r => r[I.ph] === k).length), pm = Math.max(1, ...pc), ps = pc.reduce((a, b) => a + b, 0)
+    v.innerHTML = sPage(['stats/causes', 'Causes'], `<em class="kd" style="background:${LCOL[L0[0]]}"></em>Cause ${rank} of 8`, L0[1], L0[2], sFilters({ years: true, fatal: true })
+      + sCells([[num(B.length), 'cases'], [pct(B.filter(r => r[I.inj] === 3).length, B.length) || '0%', 'fatal'], [num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed']], 'k3')
+      + (ps ? `<div class="e-sech"><span class="e-kick">When it happens</span><span>Share of the ${num(ps)} cases with a known phase</span></div><div class="e-pb">${pc.map((n, k) => `<div><b>${Math.round(n * 100 / ps)}%</b><i style="height:${n * 60 / pm}px;background:${n === pm ? LCOL[L0[0]] : 'var(--bar)'}"></i><span>${PHS[PHO[k]]}</span></div>`).join('')}</div>` : '')
+      + sListHtml())
+    wireList(B, `${L0[1]}, ${sLabel({ years: true, fatal: true })}`); fin(); return
+  }
+  if (sub === 'phase' && !arg) {
+    const all = sBase({ rep: true }), B = sBase({ rep: true, years: true, fatal: true })
+    const rs = PHO.map(k => { const L = B.filter(r => r[I.ph] === k); return { k, n: L.length, f: L.filter(r => r[I.inj] === 3).length } })
+    const mx = Math.max(1, ...rs.map(x => x.n)), none = B.filter(r => !r[I.ph]).length
+    v.innerHTML = sPage(['stats', 'Stats'], '02 Phase of flight', 'When it happens', 'From the ground to the landing, in the order of a flight.', sFilters({ years: true, fatal: true }) + sRes(B.length, all.length, 'cases with a report')
+      + `<div class="e-thead"><span>Phase</span><span class="r1">Cases</span><span class="r2">Fatal</span></div>`
+      + rs.map((x, k) => `<a class="e-crow" href="#stats/phase/${x.k}"><span class="no">${k + 1}</span><span class="cn"><b>${PHN[x.k]}</b></span><span class="cc">${num(x.n)}</span><span class="cf">${pct(x.f, x.n) || '0%'}</span>${ic('chev', 16)}<span class="cbar"><span style="width:${x.n * 100 / mx}%;background:var(--bar)"><span style="width:${x.n ? x.f * 100 / x.n : 0}%;background:var(--ink)"></span></span></span></a>`).join('')
+      + `<p class="e-note">Bar length is cases, the dark part is the fatal ones. For ${num(none)} cases the report names no phase.</p>`)
+    fin(); return
+  }
+  if (sub === 'phase') {
+    const k = +arg; if (!PHN[k]) { location.replace('#stats/phase'); return }
+    const B = sBase({ rep: true, years: true, fatal: true }).filter(r => r[I.ph] === k)
+    v.innerHTML = sPage(['stats/phase', 'Phase of flight'], `Phase ${k} of 7`, PHN[k], '', sFilters({ years: true, fatal: true })
+      + sCells([[num(B.length), 'cases'], [pct(B.filter(r => r[I.inj] === 3).length, B.length) || '0%', 'fatal'], [num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed']], 'k3')
+      + `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(B)}` + sListHtml())
+    wireList(B, `${PHN[k]}, ${sLabel({ years: true, fatal: true })}`); fin(); return
+  }
+  const freeTypes = () => new Set(typeList(sBase()).slice(0, 5).map(x => x[0]))
+  if (sub === 'types') {
+    const fams = typeList(sBase({ years: true })), mx = fams[0]?.[1].length || 1
+    const open = !PLUS_LIVE || plus, free = freeTypes()
+    const draw = () => {
+      const t = fold(sst.tq), L = fams.map((f, k) => [f, k] as const).filter(([f]) => !t || fold(f[0]).includes(t))
+      const shown = open || t ? L : L.slice(0, 5)
+      document.getElementById('strows')!.innerHTML = (shown.length ? shown.map(([f, k]) => { const ok = open || free.has(f[0]); return `<a class="e-trow" href="#stats/type/${encodeURIComponent(f[0])}"${ok ? '' : ' data-plus'}><span class="no">${k + 1}</span><span class="tn">${esc(f[0])}</span><span class="tb"><i style="width:${f[1].length * 100 / mx}%"></i></span><span class="cc">${num(f[1].length)}</span>${ok ? ic('chev', 16) : `<span class="lko">${ic('lock', 14)}</span>`}</a>` }).join('') : `<div class="e-empty"><b>No type family matches</b><p>The list holds the ${fams.length} families with ten or more cases.</p></div>`)
+        + (!open && !t && fams.length > 5 ? sLock(`<b>Places 6 to ${fams.length} are part of Wingtale Plus.</b> Each type opens its own page with causes and every case.`) : '')
+      document.querySelectorAll<HTMLElement>('#strows [data-plus]').forEach(b => b.onclick = e => { e.preventDefault(); openPaywall() })
+    }
+    v.innerHTML = sPage(['stats', 'Stats'], `03 Aircraft types${lockTag()}`, 'Aircraft types', '', sFilters({ years: true })
+      + `<label class="e-find box">${ic('search', 18)}<input id="stq2" type="search" placeholder="Search ${fams.length} type families" aria-label="Search type families" autocomplete="off" enterkeyhint="search"></label>
+      <p class="e-caveat">A count of cases and no safety rating. The types that fly the most appear the most, and without flight hours this says nothing about risk.</p>
+      <div class="e-thead"><span>Type family</span><span class="r0">Cases</span></div><div id="strows"></div>
+      <p class="e-note">${num(fams.reduce((n, f) => n + f[1].length, 0))} of the ${num(sBase({ years: true, rep: true }).length)} cases with a report could be matched to a type family.</p>`)
+    const q = document.getElementById('stq2') as HTMLInputElement; q.value = sst.tq
+    q.oninput = () => { sst.tq = q.value.trim(); draw() }; q.onkeydown = e => { if (e.key === 'Enter') q.blur() }
+    draw(); fin(); return
+  }
+  if (sub === 'type') {
+    const B = sBase({ years: true }).filter(r => !r[I.nr] && famR(r) === arg)
+    if (!rows.some(r => famR(r) === arg)) { location.replace('#stats/types'); return }
+    const ok = !PLUS_LIVE || plus || freeTypes().has(arg)
+    v.innerHTML = sPage(['stats/types', 'Aircraft types'], `Aircraft type${ok ? '' : lockTag()}`, esc(arg), 'Accidents and incidents with this type family.', sFilters({ years: true })
+      + sCells([[num(B.length), 'cases'], [ok ? pct(B.filter(r => r[I.inj] === 3).length, B.length) || '0%' : '··', 'fatal'], [ok ? num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)) : '··', 'people killed']], 'k3')
+      + (ok ? `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(B)}` + sListHtml()
+        : sLock(`<b>This type page is part of Wingtale Plus.</b> It shows what went wrong with the ${esc(arg)} and lists all ${num(B.length)} cases.`)))
+    if (ok) { store('wt-fam', arg); wireList(B, `${arg}, ${sLabel({ years: true })}`) }
+    fin(); return
+  }
+  if (sub === 'years') {
+    const B = sBase().filter(r => r[I.inj] === 3)
+    const ys: Row[][] = []; for (let y = 1990; y <= YMAX; y++) ys.push([])
+    for (const r of B) { const y = yearOf(r); if (y >= 1990 && y <= YMAX) ys[y - 1990].push(r) }
+    const mx = Math.max(1, ...ys.map(x => x.length))
+    if (!sst.year || sst.year > YMAX) sst.year = Math.min(year - 1, YMAX)
+    const sel = sst.year, L = ys[sel - 1990].slice().sort((a, b) => (b[I.fat] || 0) - (a[I.fat] || 0)), killed = L.reduce((n, r) => n + (r[I.fat] || 0), 0)
+    const tagged = L.filter(r => TAGS[r[I.id]] && /not an accident/.test(TAGS[r[I.id]])), tk = tagged.reduce((n, r) => n + (r[I.fat] || 0), 0)
+    const pk = ys.findIndex(x => x.length === mx) + 1990
+    v.innerHTML = sPage(['stats', 'Stats'], '04 Years', 'Fatal accidents per year', '', sFilters({ fixed: ['Counted', 'Fatal accidents'] })
+      + `<div class="e-ycap"><span>${mx} in ${pk}</span><span>Tap a bar to pick a year</span></div>
+      <div class="e-ych" id="ych">${ys.map((x, k) => `<button data-y="${k + 1990}" class="${k + 1990 === sel ? 'on' : ''}" style="--h:${x.length / mx}" aria-label="${k + 1990}, ${x.length} fatal accidents"><i></i></button>`).join('')}</div>
+      <div class="e-yax">${ys.map((_, k) => `<span>${(k + 1990) % 10 === 0 ? k + 1990 : ''}</span>`).join('')}</div>
+      <div class="e-read"><button class="e-step" id="yprev" aria-label="Year before"${sel <= 1990 ? ' disabled' : ''}>${ic('back', 16)}</button><b>${sel}</b>${sCells([[L.length, 'fatal accidents'], [num(killed), 'people killed']], 'k2')}<button class="e-step" id="ynext" aria-label="Year after"${sel >= YMAX ? ' disabled' : ''}>${ic('chev', 16)}</button></div>
+      <p class="e-note tight">${tk ? `${num(tk)} of the ${num(killed)} died in ${tagged.length === 1 ? 'an event that was' : 'events that were'} no accident. ` : ''}Only fatal accidents are drawn, because cases without injuries are missing before 1996.${sst.air ? '' : ' Light aircraft are in the data from 2000.'}</p>
+      <div class="e-lhead"><b>The ${L.length} fatal ${L.length === 1 ? 'accident' : 'accidents'} of ${sel}</b>${L.length ? `<button class="e-link" id="ymap">Show on the map ${ARROW}</button>` : ''}</div>
+      ${L.slice(0, sst.shown).map(r => eRow(r)).join('')}${L.length > sst.shown ? '<button class="more" id="ymore">Show more</button>' : ''}`)
+    const pick = (y: number) => { sst.year = Math.max(1990, Math.min(YMAX, y)); sst.shown = 30; buzz(); re() }
+    document.querySelectorAll<HTMLButtonElement>('#ych button').forEach(b => b.onclick = () => pick(+b.dataset.y!))
+    document.getElementById('yprev')!.onclick = () => pick(sel - 1); document.getElementById('ynext')!.onclick = () => pick(sel + 1)
+    const ym = document.getElementById('ymap'); if (ym) ym.onclick = () => showOnMap(L, `Fatal accidents of ${sel}, ${sLabel({})}`)
+    const mo = document.getElementById('ymore'); if (mo) mo.onclick = () => { sst.shown += 60; re() }
+    fin(); return
+  }
+  if (sub === 'deadliest') {
+    const L = sBase({ years: true }).filter(r => r[I.fat]).sort((a, b) => b[I.fat] - a[I.fat]).slice(0, 25)
+    v.innerHTML = sPage(['stats', 'Stats'], '05 Deadliest', 'The 25 worst cases', 'Ranked by people killed, on board and on the ground.', sFilters({ years: true })
+      + `<div class="e-lhead"><b>${L.length} cases</b>${L.length ? `<button class="e-link" id="dmap">Show on the map ${ARROW}</button>` : ''}</div>${L.map((r, k) => eRow(r, { rank: k + 1 })).join('')}
+      <p class="e-note">Shootdowns, bombings and hijackings are in the data and carry a label. They were no accidents.</p>`)
+    const dm = document.getElementById('dmap'); if (dm) dm.onclick = () => showOnMap(L, `The 25 deadliest, ${sLabel({ years: true })}`)
+    fin(); return
+  }
+  if (sub === 'airfield') {
+    const open = !PLUS_LIVE || plus
+    v.innerHTML = sPage(['stats', 'Stats'], `06 Around an airfield${lockTag()}`, 'Around an airfield', 'Every accident within 40 km of an airfield, all kinds of flying.',
+      `<div class="e-ap"><label class="e-find box">${ic('search', 18)}<input id="icao" maxlength="4" placeholder="ICAO code, for example LSZB" aria-label="ICAO code of an airfield" autocapitalize="characters" autocomplete="off" enterkeyhint="search" value="${esc(load<string>('wt-icao', ''))}"></label><button class="e-cta sm" id="icaogo">Show</button></div><div id="apout" aria-live="polite"></div>`)
+    const apGo = async () => {
+      const code = (document.getElementById('icao') as HTMLInputElement).value.trim().toUpperCase(); const o = document.getElementById('apout')!
+      if (code.length < 3) { o.innerHTML = '<p class="e-note">Enter the four letter ICAO code, for example LSZH for Zurich.</p>'; return }
+      store('wt-icao', code)
+      if (!airports) { o.innerHTML = '<p class="e-note">Loading airfields</p>'; try { airports = await (await fetch(`${BASE}data/airports.json`)).json() } catch { o.innerHTML = '<p class="e-note">The airfield list could not be loaded. Check your connection.</p>'; return } }
+      const ap = airports!.find(a => a[0] === code) || airports!.find(a => code.length === 3 && a[4] === code)
+      if (!ap) { o.innerHTML = `<p class="e-note">No airfield has the code ${esc(code)}. Try the four letter ICAO code, for example LSZH for Zurich.</p>`; return }
+      const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
+      const L = near.map(x => x[0]), dist = (d: number) => d < 1 ? 'At the airfield' : d.toFixed(0) + ' km away'
+      const shown = open ? near.slice(0, sst.shown) : near.slice(0, 3)
+      o.innerHTML = `<div class="e-sech first"><span class="e-kick">${esc(ap[0])}</span><span>${esc(ap[1])}</span></div>`
+        + sCells([[num(L.length), 'accidents within 40 km'], [num(L.filter(r => r[I.inj] === 3).length), 'were fatal'], [num(L.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed']], 'k3')
+        + (L.length ? (open ? `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(L.filter(r => !r[I.nr]))}` : '')
+          + `<div class="e-lhead"><b>${open ? `${num(L.length)} cases` : 'The three nearest'}</b>${open ? `<button class="e-link" id="apmap">Show on the map ${ARROW}</button>` : '<span>Nearest first</span>'}</div>`
+          + shown.map(([r, d]) => eRow(r, { pre: dist(d) })).join('')
+          + (open ? (near.length > sst.shown ? '<button class="more" id="apmore">Show more</button>' : '') : L.length > 3 ? sLock(`<b>${num(L.length - 3)} more cases are part of Wingtale Plus,</b> with the causes around ${esc(ap[0])} and all of them on the map.`) : '')
+          : '<div class="e-empty"><b>Nothing on record here</b><p>No accident within 40 km of this airfield is in Wingtale.</p></div>')
+      const b = document.getElementById('apmap'); if (b) b.onclick = () => showOnMap(L, `Within 40 km of ${ap[0]}`)
+      const mo = document.getElementById('apmore'); if (mo) mo.onclick = () => { sst.shown += 60; apGo() }
+      o.querySelectorAll<HTMLElement>('[data-plus]').forEach(x => x.onclick = () => openPaywall())
+    }
+    document.getElementById('icaogo')!.onclick = apGo
+    ;(document.getElementById('icao') as HTMLInputElement).onkeydown = e => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); apGo() } }
+    if (load<string>('wt-icao', '')) apGo()
+    fin(); return
+  }
+  location.replace('#stats')
 }
 
 /* ---------- you, stories ---------- */
@@ -752,8 +1020,8 @@ const DOCS: Record<string, [string, string]> = {
     <p>Mistakes can still happen, so the official report always has the final word. Every case links to it where it is public. Cases without a public report are marked and carry only the basic facts.</p>
     <p>For private flights in Europe we leave out registrations, ages and flying hours, so that no private person can be identified.</p>
     <p>If something is wrong, use Report a problem at the end of the case. We read every message.</p>`],
-  terms: ['Terms of use', `<p>Wingtale is a learning tool about aviation safety. The map and all cases are free. It is published by Fivian Digital, Leon Fivian, Switzerland.</p>
-    <p>Wingtale Plus unlocks the long stories. You can buy it as a monthly or yearly subscription or as a one time purchase. The price is shown before you buy and is charged by Google Play or the Apple App Store. Subscriptions renew automatically for the same period until you cancel, at the latest 24 hours before the current period ends. You cancel in your store account settings. Refunds follow the rules of the store you bought from.</p>
+  terms: ['Terms of use', `<p>Wingtale is a learning tool about aviation safety. The map, the search and three cases a day are free. It is published by Fivian Digital, Leon Fivian, Switzerland.</p>
+    <p>Wingtale Plus removes the daily limit and opens all long stories and the aircraft type and airfield pages in Stats. You can buy it as a monthly or yearly subscription or as a one time purchase. The price is shown before you buy and is charged by Google Play or the Apple App Store. Subscriptions renew automatically for the same period until you cancel, at the latest 24 hours before the current period ends. You cancel in your store account settings. Refunds follow the rules of the store you bought from.</p>
     <p>The content is general information. It does not replace flight training, aircraft manuals, official publications or the investigation reports themselves, and it must not be used to plan or carry out a flight.</p>
     <p>We take care to get the facts right, but we cannot guarantee that every case is complete, current and free of errors. To the extent the law allows, we accept no liability for damage that results from using the app.</p>
     <p>Wingtale is not connected to any investigation authority, airline or manufacturer. Names and marks belong to their owners.</p>
@@ -767,18 +1035,23 @@ function openDoc(k: string) {
 }
 function renderYou() {
   const ids = [...saved].filter(i => byId.has(i)).reverse()
-  const hap = load('wt-haptic', true)
-  document.getElementById('youview')!.innerHTML = `<div class="page you"><h1 class="big">You</h1>
-    <h2 class="lh">Saved</h2>
-    ${ids.length ? ids.map(i => itemHtml(byId.get(i)!)).join('')
-      : `<div class="empty2 quiet"><span class="sub">Nothing saved yet. Open a case and tap Save to keep it here.</span><a class="textlink" href="#">Open the map</a></div>`}
-    ${PLUS_LIVE ? `<div class="panel empty2 plusp"><span class="kick">Wingtale Plus</span>${plus ? '<b>You have Wingtale Plus</b><span class="sub">Thank you for supporting Wingtale. Every full story is open.</span>' : `<span class="pn">${rows.filter(r => r[I.long]).length}</span><b>full stories, told from start to finish</b><span class="sub">The map and every case stay free. Plus opens the long reads with timeline and findings.</span><button class="cta" id="getplus">See Wingtale Plus</button>`}</div>` : ''}
-    <h2 class="lh">Appearance</h2>
-    <div class="setrow"><span>Theme</span><div class="seg light" role="group" aria-label="Theme"><button id="thL" class="${dark ? '' : 'on'}">Light</button><button id="thD" class="${dark ? 'on' : ''}">Dark</button></div></div>
-    ${Capacitor.isNativePlatform() ? `<div class="setrow"><span>Vibration on tap</span><div class="seg light" role="group" aria-label="Vibration"><button id="hpOn" class="${hap ? 'on' : ''}">On</button><button id="hpOff" class="${hap ? '' : 'on'}">Off</button></div></div>` : ''}
-    <h2 class="lh">About Wingtale</h2>
-    <div class="rows"><button class="rowlink" data-doc="made">How Wingtale is made${ic('chev', 18)}</button><button class="rowlink" data-doc="sources">Sources and licences${ic('chev', 18)}</button><button class="rowlink" data-doc="terms">Terms of use${ic('chev', 18)}</button><a class="rowlink" href="./privacy.html" target="_blank" rel="noopener">Privacy policy${ic('chev', 18)}</a><a class="rowlink" href="mailto:wingtaleapp@gmail.com">Contact us${ic('chev', 18)}</a><button class="rowlink" id="reonb">Show the introduction again${ic('chev', 18)}</button></div>
-    <p class="sub ver">Wingtale 2.0 · ${rows.length.toLocaleString('en')} cases · Made in Switzerland by Fivian Digital</p></div>`
+  const hap = load('wt-haptic', true), nLong = rows.filter(r => r[I.long]).length
+  document.getElementById('youview')!.innerHTML = `<div class="page ed"><div class="e-top"><b>You</b><span>Wingtale 2.0</span></div>
+    <div class="e-sec"><span class="e-kick">Saved cases</span><span>${ids.length}</span></div>
+    ${ids.length ? ids.map(i => eRow(byId.get(i)!)).join('')
+      : `<div class="e-empty"><b>Nothing saved yet</b><p>Open a case and tap Save to keep it here.</p><a class="e-link" href="#">Open the map ${ARROW}</a></div>`}
+    ${!PLUS_LIVE ? '' : plus ? `<div class="e-sec"><span class="e-kick">Wingtale Plus</span><span>Active</span></div><div class="e-empty"><b>You have Wingtale Plus</b><p>Thank you for supporting Wingtale. Every case, every long story and all of Stats are open.</p></div>`
+      : `<div class="e-sec"><span class="e-kick">Wingtale Plus</span><span>${limitOn ? `${readsToday().length} of ${FREE_PER_DAY} free cases read today` : 'Optional'}</span></div>
+      <div class="e-plus"><div class="big"><b>${nLong}</b><span>long stories, told from<br>start to finish</span></div>
+      <div class="two"><div><b>Also in Plus</b>No daily limit, your aircraft type and your airfield in Stats</div><div><b>Always free</b>The map, the search and ${FREE_PER_DAY} cases a day</div></div>
+      <button class="e-cta" id="getplus">See Wingtale Plus ${ARROW}</button></div>`}
+    <div class="e-sec"><span class="e-kick">Settings</span></div>
+    <div class="e-set"><span>Theme</span><div class="e-sw" role="group" aria-label="Theme"><button id="thL" class="${dark ? '' : 'on'}">Light</button><button id="thD" class="${dark ? 'on' : ''}">Dark</button></div></div>
+    ${Capacitor.isNativePlatform() ? `<div class="e-set"><span>Vibration on tap</span><div class="e-sw" role="group" aria-label="Vibration"><button id="hpOn" class="${hap ? 'on' : ''}">On</button><button id="hpOff" class="${hap ? '' : 'on'}">Off</button></div></div>` : ''}
+    <div class="e-sec"><span class="e-kick">About Wingtale</span></div>
+    <button class="e-lnk" data-doc="made">How Wingtale is made${ic('chev', 18)}</button><button class="e-lnk" data-doc="sources">Sources and licences${ic('chev', 18)}</button><button class="e-lnk" data-doc="terms">Terms of use${ic('chev', 18)}</button><a class="e-lnk" href="./privacy.html" target="_blank" rel="noopener">Privacy policy${ic('chev', 18)}</a><a class="e-lnk" href="mailto:wingtaleapp@gmail.com">Contact us${ic('chev', 18)}</a><button class="e-lnk" id="reonb">Show the introduction again${ic('chev', 18)}</button>
+    ${PLUS_LIVE && plusOn ? `<button class="e-lnk" id="yrest">Restore purchases${ic('chev', 18)}</button>` : ''}
+    <p class="e-ver">Wingtale 2.0 · ${num(rows.length)} cases · Made in Switzerland by Fivian Digital</p></div>`
   document.getElementById('thL')!.onclick = () => { if (dark) { setTheme(false); renderYou() } }
   document.getElementById('thD')!.onclick = () => { if (!dark) { setTheme(true); renderYou() } }
   const on = document.getElementById('hpOn'), off = document.getElementById('hpOff')
@@ -786,9 +1059,10 @@ function renderYou() {
   document.querySelectorAll<HTMLButtonElement>('#youview [data-doc]').forEach(b => b.onclick = () => openDoc(b.dataset.doc!))
   document.getElementById('reonb')!.onclick = () => { if (!document.querySelector('.onb')) onboarding() }
   const gp = document.getElementById('getplus'); if (gp) gp.onclick = () => openPaywall()
+  const yr = document.getElementById('yrest'); if (yr) yr.onclick = () => openPaywall()
 }
 /* ---------- Wingtale Plus ---------- */
-// Public RevenueCat SDK keys, made to ship inside the app. With PLUS_LIVE false every full story is free and no paywall is shown.
+// Public RevenueCat SDK keys, made to ship inside the app. With PLUS_LIVE false everything is free and no paywall is shown.
 const RC_KEY: Record<string, string> = { android: 'goog_jYqYxKJAAQiDDvUrrGPgOekEfHk', ios: 'appl_MiRLnupPLksfvuYnQBYJqPrsqqL' }
 const PLUS_LIVE = true
 const plusOn = PLUS_LIVE && Capacitor.isNativePlatform() && !!RC_KEY[Capacitor.getPlatform()]
@@ -796,7 +1070,21 @@ let plus = load('wt-plus', false)
 const FREE_STORIES = new Set(['fr-cc93d9f1bdd6', 'w-cf0fd1cb8d32', 'w-6f2a734c5504'])
 function storyOfDay(): Row | null { const st = rows.filter(r => r[I.long] && r[I.img]); return st.length ? st[Math.floor(Date.now() / 864e5) % st.length] : null }
 const canRead = (id: string) => !PLUS_LIVE || plus || FREE_STORIES.has(id) || storyOfDay()?.[I.id] === id
-function setPlus(v: boolean) { if (v === plus) return; plus = v; store('wt-plus', v); const sv = document.getElementById('storiesview'); if (sv) sv.dataset.k = ''; route() }
+/* Free readers open this many different cases a day. Saved cases, the three free stories and the story of the day never count.
+   The limit only runs where Plus can be bought, so the web preview stays open. */
+const FREE_PER_DAY = 3
+const limitOn = plusOn || load('wt-limit-test', false)
+const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
+function readsToday(): string[] { const v = load<{ d: string; ids: string[] }>('wt-reads', { d: '', ids: [] }); return v.d === dayKey() ? v.ids : [] }
+const limitFree = (id: string) => saved.has(id) || FREE_STORIES.has(id) || storyOfDay()?.[I.id] === id
+function allowCase(id: string) {
+  if (!limitOn || plus || limitFree(id)) return true
+  const ids = readsToday()
+  if (ids.includes(id)) return true
+  if (ids.length >= FREE_PER_DAY) return false
+  store('wt-reads', { d: dayKey(), ids: [...ids, id] }); return true
+}
+function setPlus(v: boolean) { if (v === plus) return; plus = v; store('wt-plus', v); for (const k of ['storiesview', 'statsview']) { const el = document.getElementById(k); if (el) el.dataset.k = '' } route() }
 async function initPlus() {
   if (!plusOn) return
   try {
@@ -806,36 +1094,42 @@ async function initPlus() {
     await Purchases.addCustomerInfoUpdateListener(ci => setPlus(Object.keys(ci.entitlements.active).length > 0))
   } catch { /* keep the cached state when the store cannot be reached */ }
 }
-async function openPaywall() {
+async function openPaywall(why = '') {
   const sh = document.getElementById('sheet')!
-  const frame = (body: string) => { const was = !!sh.querySelector('.pw'); sh.innerHTML = `<div class="sheet-in pw"${was ? ' style="animation:none"' : ''}><div class="head"><span class="kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
-    <h2 class="pwh">Read the whole story behind the big accidents</h2>
-    <ul class="pwl"><li>${rows.filter(r => r[I.long]).length} full stories with timeline, key findings and safety recommendations</li><li>The map and every case stay free for everyone</li></ul>${body}</div>`
+  const nLong = rows.filter(r => r[I.long]).length
+  const frame = (body: string) => { const was = !!sh.querySelector('.e-pw'); sh.innerHTML = `<div class="sheet-in e-pw"${was ? ' style="animation:none"' : ''}><div class="e-top"><span class="e-kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
+    <h2 class="pwh">${why || 'Every case and every story, without a limit'}</h2>
+    <div class="e-ben"><div><i>${num(rows.length)}</i><span><b>Read without a daily limit</b>Every case on the map, as many as you like</span></div>
+      <div><i>${nLong}</i><span><b>All long stories</b>Timeline, findings and recommendations</span></div>
+      <div><i>${ic('stats', 22)}</i><span><b>Your aircraft and your airfield</b>Every type and every airfield in Stats</span></div>
+      <div><i>${ic('plus', 22)}</i><span><b>New with every update</b>New cases and long stories keep coming</span></div></div>${body}</div>`
     sh.classList.remove('hidden'); document.getElementById('pwx')!.onclick = () => sh.classList.add('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') } }
-  if (!plusOn) { frame('<p class="sub" style="margin-top:16px">Wingtale Plus is available in the Wingtale app for Android and iPhone.</p>'); return }
-  frame('<p class="sub" style="margin-top:16px">Loading prices</p>')
+  const demo = !plusOn && load('wt-limit-test', false)   // layout check in a browser, cannot buy anything
+  if (!plusOn && !demo) { frame('<p class="e-note">Wingtale Plus is available in the Wingtale app for Android and iPhone.</p>'); return }
+  frame('<p class="e-note">Loading prices</p>')
   let pkgs: any[] = []
-  try { const o = await Purchases.getOfferings(); pkgs = o.current?.availablePackages || [] } catch { /* handled below */ }
-  if (!pkgs.length) { frame('<p class="sub" style="margin-top:16px">The store could not be reached. Check your connection and try again.</p>'); return }
+  if (demo) pkgs = [['MONTHLY', 1.9, 'CHF 1.90'], ['ANNUAL', 12, 'CHF 12.00'], ['LIFETIME', 19, 'CHF 19.00']].map(([t, p, s]) => ({ packageType: t, product: { price: p, priceString: s, title: '' } }))
+  else try { const o = await Purchases.getOfferings(); pkgs = o.current?.availablePackages || [] } catch { /* handled below */ }
+  if (!pkgs.length) { frame('<p class="e-note">The store could not be reached. Check your connection and try again.</p>'); return }
   const ORD = ['MONTHLY', 'ANNUAL', 'LIFETIME']
   pkgs.sort((a, b) => (ORD.indexOf(a.packageType) + 9) % 9 - (ORD.indexOf(b.packageType) + 9) % 9)
   let sel = pkgs.findIndex(p => p.packageType === 'ANNUAL'); if (sel < 0) sel = 0
-  const per = (p: any) => ({ ANNUAL: 'per year', MONTHLY: 'per month', LIFETIME: 'once, yours for good', WEEKLY: 'per week' } as Record<string, string>)[p.packageType] || ''
+  const per = (p: any) => ({ ANNUAL: 'per year', MONTHLY: 'per month', LIFETIME: 'once, for good', WEEKLY: 'per week' } as Record<string, string>)[p.packageType] || ''
   const name = (p: any) => ({ ANNUAL: 'Yearly', MONTHLY: 'Monthly', LIFETIME: 'Lifetime', WEEKLY: 'Weekly' } as Record<string, string>)[p.packageType] || p.product.title
   const cta = (p: any) => ({ ANNUAL: 'Start yearly plan', MONTHLY: 'Start monthly plan', LIFETIME: 'Buy once' } as Record<string, string>)[p.packageType] || 'Start Plus'
-  const renew = (p: any) => ({ ANNUAL: 'Renews every year until you cancel in your store account.', MONTHLY: 'Renews every month until you cancel in your store account.', LIFETIME: 'One payment, no subscription.' } as Record<string, string>)[p.packageType] || 'Renews automatically until you cancel in your store account.'
+  const renew = (p: any) => ({ ANNUAL: 'Renews every year until you cancel in your store account.', MONTHLY: 'Renews every month until you cancel in your store account.', LIFETIME: 'One payment, no subscription. Future updates included.' } as Record<string, string>)[p.packageType] || 'Renews automatically until you cancel in your store account.'
   const mo = pkgs.find(p => p.packageType === 'MONTHLY'), yr = pkgs.find(p => p.packageType === 'ANNUAL')
   const save = mo && yr && mo.product.price > 0 ? Math.round((1 - yr.product.price / (mo.product.price * 12)) * 100) : 0
-  const CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
+  const CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
   const draw = (msg = '') => {
-    frame(`<div class="pwo" role="radiogroup" aria-label="Plan">${pkgs.map((p, i) => `<button class="oopt${i === sel ? ' on' : ''}" role="radio" aria-checked="${i === sel}" data-i="${i}"><span class="omark">${i === sel ? CHECK : ''}</span>${p.packageType === 'ANNUAL' && save >= 5 ? `<span class="save">Save ${save}%</span>` : ''}<span class="pn">${esc(name(p))}</span><span class="pp">${esc(p.product.priceString)}</span><span class="sub">${esc(per(p))}</span></button>`).join('')}</div>
+    frame(`<div class="e-plans" role="radiogroup" aria-label="Plan">${pkgs.map((p, i) => `<button class="e-pl${i === sel ? ' on' : ''}" role="radio" aria-checked="${i === sel}" data-i="${i}">${p.packageType === 'ANNUAL' && save >= 5 ? `<span class="sv">Save ${save}%</span>` : ''}<small>${esc(name(p))}<span class="rad">${i === sel ? CHECK : ''}</span></small><b>${esc(p.product.priceString)}</b><span>${esc(per(p))}</span></button>`).join('')}</div>
       ${msg ? `<p class="killed" style="margin:12px 0 0;white-space:normal">${esc(msg)}</p>` : ''}
-      <div class="sheet-foot"><button class="cta" id="pwbuy">${cta(pkgs[sel])}</button>
-      <p class="sub pwf">${renew(pkgs[sel])}<br><button class="textlink" id="pwres">Restore purchases</button> · <button class="textlink" id="pwterms">Terms</button> · <a class="textlink" href="./privacy.html" target="_blank" rel="noopener">Privacy</a></p></div>`)
-    sh.querySelectorAll<HTMLButtonElement>('.pwo .oopt').forEach(b => b.onclick = () => { sel = +b.dataset.i!; draw() })
+      <button class="e-cta" id="pwbuy">${cta(pkgs[sel])}</button>
+      <p class="ren">${renew(pkgs[sel])}</p><p class="ls"><button id="pwres">Restore purchases</button><button id="pwterms">Terms</button><a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></p>`)
+    sh.querySelectorAll<HTMLButtonElement>('.e-plans .e-pl').forEach(b => b.onclick = () => { sel = +b.dataset.i!; buzz(); draw() })
     document.getElementById('pwbuy')!.onclick = async () => {
       const b = document.getElementById('pwbuy') as HTMLButtonElement; b.disabled = true; b.textContent = 'Opening the store'
-      try { const r = await Purchases.purchasePackage({ aPackage: pkgs[sel] }); if (Object.keys(r.customerInfo.entitlements.active).length) { sh.classList.add('hidden'); setPlus(true); hint('Welcome to Wingtale Plus. Every full story is open now.', 6000); buzz(true) } else draw('The purchase did not complete.') }
+      try { const r = await Purchases.purchasePackage({ aPackage: pkgs[sel] }); if (Object.keys(r.customerInfo.entitlements.active).length) { sh.classList.add('hidden'); setPlus(true); hint('Welcome to Wingtale Plus. Everything is open now.', 6000); buzz(true) } else draw('The purchase did not complete.') }
       catch (e: any) { draw(e?.userCancelled || /cancel/i.test(String(e?.message)) ? '' : 'The purchase did not complete. You were not charged.') }
     }
     document.getElementById('pwres')!.onclick = async () => { try { const r = await Purchases.restorePurchases(); if (Object.keys(r.customerInfo.entitlements.active).length) { sh.classList.add('hidden'); setPlus(true); hint('Your purchase is restored.') } else draw('No earlier purchase was found for this store account.') } catch { draw('Restoring did not work. Try again later.') } }
@@ -886,24 +1180,26 @@ function onboarding() {
 function route() {
   let h = location.hash.slice(1); try { h = decodeURIComponent(h) } catch { /* keep raw */ }
   if (!h.startsWith('case/')) { caseToken++; mini?.remove(); mini = null }
-  const view = h.startsWith('case/') ? 'case' : h === 'list' ? 'list' : h === 'you' ? 'you' : h.startsWith('learn') || h === 'stories' ? 'stories' : 'map'
-  for (const s of ['listview', 'caseview', 'youview', 'storiesview']) document.getElementById(s)!.classList.toggle('hidden', !s.startsWith(view))
+  if (h.startsWith('learn')) { const p = h.split('/'); location.replace(p[1] === 'lens' && p[2] ? '#stats/cause/' + p[2] : p[1] === 'type' && p[2] ? '#stats/type/' + encodeURIComponent(p.slice(2).join('/')) : '#stats'); return }
+  const view = h.startsWith('case/') ? 'case' : h === 'list' ? 'list' : h === 'you' ? 'you' : h === 'stories' ? 'stories' : h === 'stats' || h.startsWith('stats/') ? 'stats' : 'map'
+  for (const s of ['listview', 'caseview', 'youview', 'storiesview', 'statsview']) document.getElementById(s)!.classList.toggle('hidden', !s.startsWith(view))
   document.getElementById('mapview')!.classList.toggle('hidden', view !== 'map')
   document.body.classList.toggle('dark', dark)
   if (Capacitor.getPlatform() === 'ios') SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
   if (meta) meta.content = dark ? '#0E1116' : '#FFFFFF'
   if (view !== 'map') closeMres()
   document.querySelector('nav.tabs')!.classList.toggle('hidden', view === 'case')
-  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.t === (view === 'list' ? 'map' : view === 'stories' ? 'learn' : view)))
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.t === (view === 'list' ? 'map' : view)))
   if (!rows.length) { if (view === 'list' || view === 'case') { const el = document.getElementById(view + 'view')!; delete el.dataset.built; el.innerHTML = '<div class="loading">Loading cases</div>' } return }
   if (view === 'list') renderList()
   if (view === 'case') renderCase(h.slice(5))
   if (view === 'you') renderYou()
-  if (view === 'stories') renderLearn()
+  if (view === 'stories') renderStories()
+  if (view === 'stats') renderStats(h)
   if (view === 'map') map.resize()
 }
 let inApp = 0
-document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('nav.tabs a, .chip, .lchip, .fbtn, .readbtn, .cta, .seg button, .lensc, .typec, .feat, .rowlink, .more, .circ')) buzz() }, true)
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('nav.tabs a, .chip, .lchip, .fbtn, .readbtn, .cta, .seg button, .more, .circ, .e-cta, .e-irow, .e-crow, .e-trow, .e-lnk, .e-sw button, .e-seg button, .e-dec button, .e-op')) buzz() }, true)
 window.addEventListener('hashchange', () => { inApp++; closeFullMap(); const sh = document.getElementById('sheet')!; if (!sh.classList.contains('hidden')) closeSheet(); route() })
 if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
   if (fsMap) { closeFullMap(); return }
@@ -939,7 +1235,8 @@ function endIntro(then?: () => void) {
 function loadIndex() {
 fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => {
   rows = d.rows; countries = d.countries
-  rows.forEach(r => byId.set(r[I.id], r))
+  rows.forEach((r, k) => { byId.set(r[I.id], r); rowIdx.set(r, k) })
+  YMAX = Math.max(...rows.map(yearOf))
   hay = rows.map(r => ' ' + fold([r[I.kw], r[I.title], r[I.place], r[I.ac], r[I.reg], cname(r[I.cc]), r[I.date]?.slice(0, 4)].join(' ')).replace(/[^a-z0-9]+/g, ' '))
   top = rows.map(r => ' ' + fold(r[I.title]).replace(/[^a-z0-9]+/g, ' '))
   kwh = rows.map(r => ' ' + fold(r[I.kw] || '').replace(/[^a-z0-9]+/g, ' '))

@@ -2141,5 +2141,9 @@
  },
  "us-ANC21LA004": {
   "lesson": "A gyroplane can be lost very quickly at low height, so keep enough altitude on personal flights to handle an upset or an engine problem."
+ },
+ "w-54517b219a07": {
+  "cause": "collision_with_object",
+  "theme": null
  }
 }

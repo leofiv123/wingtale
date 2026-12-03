@@ -26,7 +26,7 @@ TYPES = [
  ('da40', r'da ?4[02]|diamond star|twin star', 'Diamond DA40'),
  ('da20', r'da ?20|katana|dv ?20|hk ?36|dimona', 'Diamond DA20 Katana'),
  ('dr400', r'dr ?4\d\d|robin dr ?4|dr ?400', 'Robin DR400'),
- ('robin', r'robin|dr ?3\d\d|dr ?2\d\d|hr ?200|r ?2\d{3}|apex', 'Robin HR200'),
+ ('robin', r'robin(?!son)|dr ?3\d\d|dr ?2\d\d|hr ?200|r ?2\d{3}|apex', 'Robin HR200'),
  ('bonanza', r'bonanza|beech\w* ?([vsnmgphjk]?35\w*|a?36\w*|f33\w*)\b|\ba36', 'Beechcraft Bonanza'),
  ('baron', r'baron|beech\w* ?(95-)?[a-z]?(55|58)\w*\b|travel air', 'Beechcraft Baron'),
  ('kingair', r'king ?air|beech\w* ?(b?200|c?90|e90|100|350)\b|super king', 'Beechcraft King Air'),
