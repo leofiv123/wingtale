@@ -782,6 +782,7 @@ function renderStories() {
     q.value = stS.q
     q.oninput = () => { stS.q = q.value.trim(); stS.shown = 40; fillStories() }
     q.onkeydown = e => { if (e.key === 'Enter') q.blur() }
+    v.onscroll = () => { const st = v.querySelector<HTMLElement>('.e-stick'); if (st) st.classList.toggle('stuck', st.getBoundingClientRect().top <= 0.5) }
     document.getElementById('stsb')!.onclick = () => { const f = document.getElementById('stfind')!, open = f.classList.toggle('hidden'); document.getElementById('stsb')!.setAttribute('aria-expanded', String(!open)); if (!open) q.focus(); else if (q.value) { q.value = ''; stS.q = ''; fillStories() } }
     if (feat) chunk(feat[I.chunk]).then(c => { const im = c[feat[I.id]]?.img, el = document.getElementById('stcred'); if (im && el) el.textContent = `${im.exact ? 'The aircraft involved' : 'Same type'}. Photo ${im.artist}, ${im.license}` }).catch(() => {})
   }

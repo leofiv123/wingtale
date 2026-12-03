@@ -1087,3 +1087,9 @@ body.searching .cset { display: none; }
 .sheet .seg.light button { border-radius: 0; height: 44px; }
 .sheet-foot .more { border-radius: 999px; }
 .mres button { border-radius: 0; }
+/* Stories: the sticky filter row keeps room for the status bar, but only paints that room once it is stuck,
+   so it cannot hide the "All stories" line above it */
+.e-stick { top: 0; padding-top: var(--safe-t); margin-top: calc(4px - var(--safe-t)); background-clip: content-box; pointer-events: none; }
+.e-stick > * { pointer-events: auto; }
+.e-stick.stuck { background-clip: border-box; }
+.e-dec button { padding: 15px 0 13px; font-size: 14px; }
