@@ -6,7 +6,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 F = R + '/node_modules/@fontsource/'
 SETS = {'iphone': ('store/shots', 1320, 2868), 'ipad': ('store/shots_ipad', 2064, 2752), 'play': ('store/shots_play', 1242, 2208)}
 COPY = [
- ('1_map', 'Every accident<br>on one map', '11,205 cases from 1990 until today', 0),
+ ('1_map', 'The world map<br>of air accidents', '11,205 cases from 1990 until today', 0),
  ('2_map_case', 'Tap a dot and read<br>what happened', 'Airliners, small planes, helicopters', 1),
  ('3_case', 'The official cause<br>in plain words', 'With the original report one tap away', 0),
  ('4_stories', '289 stories you<br>will not put down', 'Researched from the investigation files', 2),
@@ -56,7 +56,6 @@ with sync_playwright() as p:
         pg = br.new_page(viewport={'width': w, 'height': h})
         for i, (f, head, sub, v) in enumerate(COPY, 1):
             open('/tmp/_frame.html','w').write(page(f'{R}/{d}/{f}.png', w, h, head, sub, v, name == 'ipad')); pg.goto('file:///tmp/_frame.html'); pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(350)
-            if i == 1: open('/tmp/_frame.html','w').write(hero(w, h, 'ipad' if name == 'ipad' else 'iphone', name == 'ipad')); pg.goto('file:///tmp/_frame.html'); pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(500)
             pg.screenshot(path=f'{out}/{i}.png')
         pg.close()
     br.close()
