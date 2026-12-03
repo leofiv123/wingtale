@@ -87,7 +87,7 @@ TYPES = [
  ('extra', r'extra ?\d{3}|pitts|sukhoi su-?2[69]|cap ?\d{2,3}|yak-?(52|55)', 'Extra 300'),
  ('glider', r'ask|ls ?\d|discus|ventus|dg-?\d|duo|astir|ka ?\d|glider|schleicher|schempp|grob ?10|nimbus|arcus|antares|janus|asw|asg|lak|pilatus b4|sz', 'Schempp-Hirth Discus glider'),
  ('balloon', r'balloon|cameron|lindstrand|kubicek|ultramagic|thunder', 'hot air balloon'),
- ('ultralight', r'ultralight|eurostar|ikarus|c42|tecnam|bristell|virus|sinus|dynamic|zenith|zodiac|savannah|kitfox|quicksilver|aeroprakt|a22|breezer|ws4|wt9', 'Ikarus C42'),
+ ('ultralight', r'ultralight|eurostar|ikarus|\bc42\b|tecnam|bristell|virus|sinus|dynamic\b|zenith|zodiac|savannah|kitfox|quicksilver|aeroprakt|\ba-?22\b|breezer|ws4|wt9', 'Ikarus C42'),
  ('trike', r'trike|weight shift|flexwing|airborne xt|pegasus quik|p&m|cosmos|air creation', 'weight-shift microlight trike'),
  ('gyro', r'gyro|autogyro|magni|calidus|cavalon|mto|rotorway', 'autogyro Magni'),
  ('pparachute', r'powered parachute|paramotor|buckeye|six chuter', 'powered parachute'),

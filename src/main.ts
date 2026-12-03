@@ -33,7 +33,7 @@ import './style.css'
 type Row = any[]
 const I = { id: 0, lat: 1, lng: 2, date: 3, inj: 4, fat: 5, title: 6, place: 7, cc: 8, ac: 9, reg: 10, cat: 11, chunk: 12, sec: 13, nr: 14, kw: 15, fn: 16, img: 17, lens: 18, ph: 19, long: 20, tp: 21 }
 const BASE = import.meta.env.BASE_URL
-const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
+const esc = (s: unknown) => String(s ?? '').replace(/\s*—\s*/g, ', ').replace(/–/g, '-').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
 const PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>'
 const ICON = {
@@ -52,6 +52,7 @@ const ICON = {
 const ic = (n: keyof typeof ICON, size = 20, fill = 'none') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${ICON[n]}</svg>`
 
 let rows: Row[] = []
+let loadFailed = false
 let countries: Record<string, string> = {}
 const chunkCache = new Map<number, Record<string, any>>()
 // Users updating from the old German Pilot Casebook app still have its data in storage
@@ -78,7 +79,7 @@ app.innerHTML = `
     <div class="cset hidden" id="cset" role="status"></div>
     <span class="count hidden" id="lgCount"></span>
   </div>
-  <div class="side"><div class="mseg" role="group" aria-label="Map view"><button id="m2d" aria-label="Flat map">2D</button><button id="m3d" aria-label="Globe">3D</button></div><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
+  <div class="side"><div class="mseg" role="group" aria-label="Map view"><button id="m2d" aria-label="Flat map" aria-pressed="false">2D</button><button id="m3d" aria-label="Globe" aria-pressed="false">3D</button></div><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
   <div class="timebar hidden" id="timebar"><button class="circ" id="tplay" aria-label="Play">${PLAY}</button><input type="range" id="trange" min="1990" max="2026" step="1" value="2026" aria-label="Year"><span id="tyear">2026</span><button class="circ" id="tclose" aria-label="Close timeline">${ic('close', 18)}</button></div>
   <a class="peek hidden" id="peek"></a>
   <div class="hint hidden" id="hint" role="status"></div>
@@ -123,8 +124,10 @@ function decorate() {
 let styleOk = false
 const FALLBACK = (d: boolean) => ({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': d ? '#141820' : '#F7F3EA' } }] }) as any
 map.on('style.load', () => { styleOk = true; decorate() })
+map.on('styleimagemissing', e => { if (!map.hasImage(e.id)) map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }) })
 map.on('error', e => { if (!styleOk && !(map as any)._wtFallback) { (map as any)._wtFallback = true; map.setStyle(FALLBACK(dark)); hint('The map needs internet. Cases, search and stories work offline.', 7000) } else if (!styleOk) console.warn(e) })
 map.on('idle', () => { if (rows.length && !map.getLayer('pins')) decorate() })
+addEventListener('online', () => { if ((map as any)._wtFallback) setTheme(dark) })
 map.on('click', e => {
   closeMres(); (document.getElementById('mq') as HTMLInputElement).blur()
   if (!map.getLayer('pins')) return
@@ -149,18 +152,20 @@ function setGlobe(g: boolean) {
   if (map.isStyleLoaded()) map.setProjection({ type: g ? 'globe' : 'mercator' })
   if (g) map.easeTo({ zoom: Math.min(map.getZoom(), 2.2) }); else if (map.getZoom() < 3) map.jumpTo({ center: [8.2, 46.8], zoom: 4.2 })
 }
-function syncDim() { document.getElementById('m2d')!.classList.toggle('on', !globe); document.getElementById('m3d')!.classList.toggle('on', globe) }
+function syncDim() { const a = document.getElementById('m2d')!, b = document.getElementById('m3d')!; a.classList.toggle('on', !globe); b.classList.toggle('on', globe); a.setAttribute('aria-pressed', String(!globe)); b.setAttribute('aria-pressed', String(globe)) }
 document.getElementById('m2d')!.onclick = () => { if (globe) { buzz(); setGlobe(false) } }
 document.getElementById('m3d')!.onclick = () => { if (!globe) { buzz(); setGlobe(true) } }
 syncDim()
 document.getElementById('bloc')!.onclick = () => {
-  const b = document.getElementById('bloc')!; b.classList.add('busy')
-  navigator.geolocation?.getCurrentPosition(p => {
+  const b = document.getElementById('bloc')!
+  if (!navigator.geolocation) { hint('This device does not share its location.'); return }
+  b.classList.add('busy')
+  navigator.geolocation.getCurrentPosition(p => {
     b.classList.remove('busy')
     if (globe) setGlobe(false)
     if (filt.sec.size === 1 && filt.sec.has('c')) { setSec([]); hint('Showing all flights near you, light aircraft included') }
     map.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 8 })
-  }, err => { b.classList.remove('busy'); hint(err.code === 1 ? 'Location is off. Allow it in your phone settings.' : 'Your location could not be found. Try again outside or later.') }, { enableHighAccuracy: false, maximumAge: 600000, timeout: 10000 })
+  }, err => { b.classList.remove('busy'); hint(err.code === 1 ? 'Location is off. Allow it in your device settings.' : 'Your location could not be found. Try again outside or later.') }, { enableHighAccuracy: false, maximumAge: 600000, timeout: 10000 })
 }
 function welcomeBack() {
   const sh = document.getElementById('sheet')!
@@ -220,7 +225,7 @@ function placeLine(r: Row) {
   if (!pl) return c
   if (/atlantic|pacific|ocean|\bsea\b|channel|\boff\b|waypoint/i.test(pl)) return pl
   const lp = pl.toLowerCase()
-  const CAL: Record<string, string[]> = { 'United States': ['united states', 'usa', 'u.s.'], 'United Kingdom': ['united kingdom', 'england', 'scotland', 'wales', 'northern ireland'], Iran: ['iran'], Russia: ['russia', 'soviet union', 'ussr'], 'DR Congo': ['congo', 'zaire'] }
+  const CAL: Record<string, string[]> = { 'United States': ['united states', 'usa', 'u.s.'], 'United Kingdom': ['united kingdom', 'england', 'scotland', 'wales', 'northern ireland', ', uk'], Iran: ['iran'], Russia: ['russia', 'soviet union', 'ussr'], 'DR Congo': ['congo', 'zaire'] }
   if ((CAL[c] || []).some(a => lp.includes(a))) return pl
   return lp.includes(c.toLowerCase()) || (/congo|korea|ivory|côte|macedonia|burma|myanmar/i.test(lp) && /congo|korea|ivory|macedonia|myanmar/i.test(c)) ? pl : `${pl}, ${c}`
 }
@@ -266,7 +271,7 @@ function setSec(v: string[]) { clearCustom(false); filt.sec = new Set(v); store(
 function drawLegend() {
   const el = document.getElementById('legend'); if (!el) return
   const on = filt.lens
-  el.innerHTML = '<span class="lchip nrkey" aria-hidden="true"><i></i>No report yet</span>' + [...LENSES, [0, 'Other', ''] as [number, string, string]].map(([id, l]) => `<button class="lchip${on.size && !on.has(String(id)) ? ' off' : ''}${on.has(String(id)) ? ' on' : ''}" data-l="${id}" aria-pressed="${on.has(String(id))}"><i style="background:${LCOL[id]}"></i>${l}</button>`).join('')
+  el.innerHTML = '<span class="lchip nrkey" aria-hidden="true"><i></i>No public report</span>' + [...LENSES, [0, 'Other', ''] as [number, string, string]].map(([id, l]) => `<button class="lchip${on.size && !on.has(String(id)) ? ' off' : ''}${on.has(String(id)) ? ' on' : ''}" data-l="${id}" aria-pressed="${on.has(String(id))}"><i style="background:${LCOL[id]}"></i>${l}</button>`).join('')
     + (on.size ? '<button class="lchip clear" data-l="x">Show all</button>' : '')
   el.querySelectorAll<HTMLButtonElement>('[data-l]').forEach(b => b.onclick = () => {
     const k = b.dataset.l!
@@ -281,8 +286,9 @@ function syncBadges() {
   document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
   const air = filt.sec.size === 1 && filt.sec.has('c')
   const mqi = document.getElementById('mq') as HTMLInputElement | null
-  if (mqi && rows.length) { const n = rows.filter(pass).length.toLocaleString('en'), what = air ? 'airline accidents' : 'accidents'; mqi.placeholder = innerWidth < 390 ? `${n} ${what}` : `Search ${n} ${what}` }
+  if (mqi && rows.length) { const nn = rows.filter(pass).length, n = nn.toLocaleString('en'), what = custom ? (nn === 1 ? 'case' : 'cases') : air ? 'airline accidents' : 'accidents'; mqi.placeholder = innerWidth < 390 ? `${n} ${what}` : `Search ${n} ${what}` }
   document.getElementById('lgCount')!.classList.toggle('hidden', !tYear)
+  if (tYear) applyTime()
 }
 function openSheet() {
   const sh = document.getElementById('sheet')!
@@ -308,6 +314,7 @@ function openSheet() {
   sh.onclick = e => { if (e.target === sh) closeSheet() }
 }
 function closeSheet() {
+  pwToken++
   document.getElementById('sheet')!.classList.add('hidden')
   refreshMap(); syncBadges(); listState.shown = 50; if (document.getElementById('items')) fill()
   if (selected && !pass(byId.get(selected)!)) { selected = null; peek(null) }
@@ -355,14 +362,15 @@ function drawMres() {
   const q = mq.value.trim()
   document.getElementById('mqx')!.classList.toggle('hidden', !mq.value)
   if (!q || !rows.length) { closeMres(); return }
-  const { res } = searchRows(q, false)
+  const { res } = searchRows(q, false), inList = searchRows(q, true).res.length
   document.body.classList.add('searching'); box.classList.remove('hidden')
   box.innerHTML = res.length ? res.slice(0, 25).map(r => `<button data-id="${esc(r[I.id])}"><span class="mono">${esc((r[I.date] || '').slice(0, 4))}</span><span><b>${esc(r[I.fn] || r[I.title])}</b><span class="sub">${esc(r[I.fn] ? r[I.title] : placeLine(r))}</span></span></button>`).join('')
-    + (res.length > 25 ? `<button class="mall" id="mall">Show all ${res.length.toLocaleString('en')} matches as a list</button>` : '')
+    + (res.length > 25 && inList > 25 ? `<button class="mall" id="mall">Show ${inList === res.length ? 'all ' : ''}${inList.toLocaleString('en')} matches as a list</button>` : '')
     : '<p class="sub mnone">No cases match. Wingtale covers airline accidents from 1990 and other flights from 2000.</p>'
   box.scrollTop = 0
   box.querySelectorAll<HTMLButtonElement>('[data-id]').forEach(b => b.onclick = () => {
     const r = byId.get(b.dataset.id!)!; mq.blur(); mq.value = ''; drawMres(); peek(null)
+    if (custom && !custom.ids.has(r[I.id])) clearCustom()
     if (!pass(r)) {
       const secOk = !filt.sec.size || GROUPS.find(g => g.key === 'sec')!.opts.some(([k, , f]) => filt.sec.has(k) && f(r))
       GROUPS.forEach(g => { if (g.key === 'sec' && secOk) return; filt[g.key].clear(); store('wt-f-' + g.key, []) })
@@ -383,7 +391,7 @@ function pulse() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const t0 = performance.now()
   const step = (t: number) => {
-    if (!selected) return
+    if (!selected || document.getElementById('mapview')!.classList.contains('hidden')) return
     if (map.getLayer('sel-ring') && !document.getElementById('mapview')!.classList.contains('hidden')) {
       const k = ((t - t0) % 1700) / 1700
       map.setPaintProperty('sel-ring', 'circle-radius', 11 + k * 15); map.setPaintProperty('sel-ring', 'circle-stroke-opacity', 1 - k)
@@ -423,7 +431,7 @@ function related(r: Row) {
   if (fam) for (const x of rows) { if (out.length >= 3) break; if (ok(x) && family(x[I.ac]) === fam) out.push(x) }
   if (out.length < 3 && r[I.cc]) for (const x of rows) { if (out.length >= 3) break; if (ok(x) && x[I.cc] === r[I.cc] && !out.includes(x)) out.push(x) }
   if (!out.length) return ''
-  const why = fam && family(out[0][I.ac]) === fam ? 'Same aircraft type' : 'Also in ' + esc(countries[r[I.cc]] || r[I.cc])
+  const why = fam && family(out[0][I.ac]) === fam ? 'Same aircraft type' : 'Also in ' + esc(cname(r[I.cc]) || r[I.cc])
   return `<section class="rel"><h2>Read next</h2><span class="note">${why}</span>${out.map(x => itemHtml(x)).join('')}</section>`
 }
 function itemHtml(r: Row) { return eRow(r) }
@@ -457,7 +465,7 @@ function profile(phase?: string) {
   const after = [[x, y] as [number, number], ...pts.filter(p => p[0] > x)]
   const inAir = y < G - 4
   const grid = [1, 2, 3, 4].map(i => `<line x1="${i * cw}" y1="${TOP - 18}" x2="${i * cw}" y2="${G}" stroke="currentColor" stroke-opacity=".14"/>`).join('')
-  const labels = COLS.map((p, i) => `<text x="${i * cw + cw / 2}" y="${G + 24}" text-anchor="middle" font-size="12" font-weight="${i === col ? 700 : 500}" fill="${i === col ? '#B83A00' : 'currentColor'}" fill-opacity="${i === col ? 1 : .55}">${COL_LABEL[p]}</text>`).join('')
+  const labels = COLS.map((p, i) => `<text x="${i * cw + cw / 2}" y="${G + 24}" text-anchor="middle" font-size="12" font-weight="${i === col ? 700 : 500}" style="fill:${i === col ? 'var(--accent-text)' : 'currentColor'}" fill-opacity="${i === col ? 1 : .55}">${COL_LABEL[p]}</text>`).join('')
   const band = `<rect x="${col * cw + 2}" y="${TOP - 18}" width="${cw - 4}" height="${G - TOP + 18}" rx="8" fill="#FF4F00" fill-opacity=".07"/>`
   const drop = inAir ? `<line x1="${x}" y1="${y + 7}" x2="${x}" y2="${G}" stroke="#FF4F00" stroke-width="1.5" stroke-dasharray="2 3"/><path d="M${x - 6} ${G - 6}l12 12M${x + 6} ${G - 6}l-12 12" stroke="#FF4F00" stroke-width="2" stroke-linecap="round"/>` : ''
   return `<section><h2>Phase of flight</h2><p class="phase-line">${PHASE_TEXT[phase]}</p><svg class="fprof" viewBox="-2 0 ${W + 4} ${G + 36}" width="100%" role="img" aria-label="Flight profile. The accident happened ${PHASE_TEXT[phase].toLowerCase()}.">
@@ -467,11 +475,19 @@ function profile(phase?: string) {
     <path d="${line(before)}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     ${drop}
     <circle cx="${x}" cy="${y}" r="11" fill="#FF4F00" fill-opacity=".18"/><circle cx="${x}" cy="${y}" r="5.5" fill="#FF4F00" stroke="#fff" stroke-width="2"/>
-    ${labels}</svg><span class="note legend-f"><i class="sw"></i>Flown <i class="sw d"></i>Planned · Simplified, not to scale</span></section>`
+    ${labels}</svg><span class="note legend-f"><span><i class="sw"></i>Flown</span><span><i class="sw d"></i>Planned</span><span>Simplified, not to scale</span></span></section>`
 }
 async function chunk(n: number) {
   if (!chunkCache.has(n)) chunkCache.set(n, await (await fetch(`${BASE}data/c/${String(n).padStart(2, '0')}.json`)).json())
   return chunkCache.get(n)!
+}
+function sentences(t: string) {
+  const out: string[] = []; let cur = ''
+  for (const part of t.split(/(\.\s+)(?=[A-Z])/)) {
+    if (/^\.\s+$/.test(part)) { if (/\b(St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S)$/.test(cur)) cur += part; else { out.push(cur + '.'); cur = '' } } else cur += part
+  }
+  if (cur) out.push(cur)
+  return out
 }
 const safeUrl = (u?: string) => /^https?:\/\//i.test(u || '') ? esc(u) : '#'
 const LICENCE: Record<string, string> = {
@@ -493,7 +509,7 @@ function openFeedback(caseId: string, title: string) {
     sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>Report a problem</h2><button class="x" id="fbx" aria-label="Close">${ic('close')}</button></div>
       <p class="sub" style="margin:8px 0 0">${esc(title)}</p>
       ${state === 'sent' ? '<p style="margin:20px 0 8px;font-size:17px">Thank you. We read every message and correct the case if needed.</p><div class="sheet-foot"><button class="cta" id="fbd">Close</button></div>' : `
-      <section><h3>What is it about</h3><div class="wrap">${[['error', 'Something is wrong'], ['missing', 'Something is missing'], ['idea', 'Idea'], ['other', 'Other']].map(([k, l]) => `<button class="chip${k === kind ? ' on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></section>
+      <section><h3>What is this about?</h3><div class="wrap">${[['error', 'Something is wrong'], ['missing', 'Something is missing'], ['idea', 'Idea'], ['other', 'Other']].map(([k, l]) => `<button class="chip${k === kind ? ' on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></section>
       <section><h3><label for="fbm">Your message</label></h3><textarea id="fbm" rows="5" maxlength="2000" placeholder="For example the date or place is wrong" class="fbtext"></textarea></section>
       ${state === 'err' ? '<p class="killed" style="margin:8px 0 0">Sending failed. Check your connection and try again.</p>' : ''}
       <div class="sheet-foot"><button class="cta" id="fbs">Send</button></div>`}</div>`
@@ -535,8 +551,8 @@ let caseToken = 0
 function renderLocked(v: HTMLElement, r: Row) {
   const read = readsToday().map(i => byId.get(i)).filter(Boolean) as Row[]
   v.innerHTML = `<div class="page ed e-lock"><div class="e-top"><b><button class="e-backb" id="lkback" aria-label="Back">${ic('back', 18)}</button>Back</b><span>${FREE_PER_DAY} of ${FREE_PER_DAY} free cases read today</span></div>
-    <p class="e-kick">Daily limit</p><h1 class="e-h1">That was your ${FREE_PER_DAY} free cases for today</h1>
-    <p class="e-lede">You get ${FREE_PER_DAY} more tomorrow. With Plus you can keep reading now.</p>
+    <p class="e-kick">Daily limit</p><h1 class="e-h1">You have read your ${FREE_PER_DAY} free cases for today</h1>
+    <p class="e-lede">You get ${FREE_PER_DAY} more tomorrow. With Wingtale Plus you can keep reading now.</p>
     <div class="e-sech"><span class="e-kick">The case you wanted</span></div>
     <div class="e-row still"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span class="bd"><span class="t">${esc(r[I.title])}</span><span class="m"><span>${esc(placeLine(r))}</span>${r[I.fat] ? `<span><b>${r[I.fat]} killed</b></span>` : ''}</span></span>${thumbOf(r) ? `<img src="${thumbOf(r)}" alt="">` : ''}</div>
     <button class="e-cta" id="lkplus">See Wingtale Plus ${ARROW}</button>
@@ -544,7 +560,7 @@ function renderLocked(v: HTMLElement, r: Row) {
     <div class="e-sech"><span class="e-kick">Read today</span><span>Still open</span></div>${read.map(x => eRow(x)).join('')}</div>`
   v.scrollTop = 0
   document.getElementById('lkback')!.onclick = () => (inApp > 0 ? history.back() : (location.hash = ''))
-  document.getElementById('lkplus')!.onclick = () => openPaywall(`That was your ${FREE_PER_DAY} free cases for today`)
+  document.getElementById('lkplus')!.onclick = () => openPaywall(`You have read your ${FREE_PER_DAY} free cases for today`)
 }
 async function renderCase(id: string) {
   const tok = ++caseToken
@@ -558,8 +574,9 @@ async function renderCase(id: string) {
   try { c = (await chunk(r[I.chunk]))[id] } catch { if (tok === caseToken) v.innerHTML = backRow + `<div class="loading">This case could not be loaded. Check your connection.<br><br><button class="more" id="retry">Try again</button></div>`; const b = document.getElementById('retry'); if (b) b.onclick = () => renderCase(id); return }
   if (tok !== caseToken) return
   if (!c) { v.innerHTML = backRow + '<div class="loading">This case was not found.<br><br><a class="more" href="#list">Back to cases</a></div>'; return }
+  countRead(id)
   const isSaved = saved.has(id)
-  const prelim = !c.nr && /\bpreliminary\b|investigation (is |was )?(still )?(ongoing|continu)/i.test((c.summary || '') + ' ' + (c.pc_note || ''))
+  const prelim = !c.nr && !c.pc && (c.date || '') >= String(new Date().getFullYear() - 3) && /\bpreliminary\b|investigation (is |was )?(still )?(ongoing|continu)/i.test((c.summary || '') + ' ' + (c.pc_note || ''))
   const kind = prelim ? 'preliminary report' : 'final report'
   const inj: Record<string, string> = { fatal: 'Fatal', serious: 'Serious injuries', minor: 'Minor injuries', none: 'No injuries' }
   const cat = c.cat ? c.cat[0].toUpperCase() + c.cat.slice(1) : null
@@ -573,9 +590,9 @@ async function renderCase(id: string) {
     <span class="reg">${c.reg ? `<span class="tag">${esc(c.reg)}</span>` : ''}${prelim ? '<span class="tag tag-outline">Preliminary</span>' : ''}<span class="rest">${esc(fmtDate(c.date))} · ${esc(placeLine(r))}</span></span>
     ${c.flight_name && !fold(c.headline).includes(fold(c.flight_name)) ? `<span class="fn">${esc(c.flight_name)}</span>` : ''}<h1>${esc(c.headline)}</h1>
     <span class="src">${c.nr ? 'Facts from public records · <a href="' + safeUrl(c.url) + '" target="_blank" rel="noopener">Wikipedia article</a>' : esc(c.auth?.[0] || '') + ' ' + kind}${!c.nr && c.url ? ` · <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">${c.url_search ? 'search on BFU site' : 'read original'}</a>` : ''}</span></div>
-    <div class="toll"><div><b style="${c.fat ? 'color:var(--accent-text)' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>highest injury</span></div></div>
-    <section><h2>What happened</h2>${(c.summary || '').split(/(?<!\b(?:St|Mt|Mr|Mrs|Dr|No|Inc|Ltd|Co|approx|U\.S))(?<=\.)\s+(?=[A-Z])/).reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
-    ${c.nr ? `<div class="nrbox"><b>${(c.date || '') >= '2024' ? 'Investigation still running' : 'No public final report'}</b><span>${(c.date || '') >= '2024' ? 'The final report is not published yet, so this page shows the basic facts only.' : 'No official report could be found online, so this page shows the basic facts only.'}</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Investigation authority website</a>` : ''}</div>` : ''}
+    <div class="toll"><div><b style="${c.fat ? 'color:var(--accent-text)' : ''}">${c.fat ? c.fat : c.injury === 'fatal' || c.injury === 'unknown' || c.fat == null ? '?' : 0}</b><span>killed</span></div><div><b class="sm">${esc(inj[c.injury] || 'Not stated')}</b><span>worst injury</span></div></div>
+    <section><h2>What happened</h2>${sentences(c.summary || '').reduce((a: string[], s: string, i: number) => { const k = Math.floor(i / 2); a[k] = (a[k] ? a[k] + ' ' : '') + s; return a }, []).map((p: string) => `<p>${esc(p)}</p>`).join('')}</section>
+    ${c.nr ? `<div class="nrbox"><b>${(c.date || '') >= '2024' ? 'Investigation still open' : 'No public final report'}</b><span>${(c.date || '') >= '2024' ? 'The final report is not published yet, so this page shows the basic facts only.' : 'No official report could be found online, so this page shows the basic facts only.'}</span>${c.report_url ? `<a href="${safeUrl(c.report_url)}" target="_blank" rel="noopener">Investigation authority website</a>` : ''}</div>` : ''}
     ${c.rimg && c.rimg.length ? `<section class="rgal"><h2>From the report</h2>${c.rimg.map((g: any) => `<figure><img src="${BASE}img/r/${encodeURIComponent(g.f)}" alt="${esc(g.cap)}" loading="lazy" width="${g.w}" height="${g.h}"><figcaption>${esc(g.cap)}</figcaption></figure>`).join('')}<span class="note">Images from the ${esc(c.auth?.[0] || 'official')} report${c.src === 'US' ? ', public domain' : ''}.</span></section>` : ''}
     ${c.wiki_sum ? `<section><h2>Public summary</h2><p>${esc(c.wiki_sum)}</p><span class="note">From <a href="${safeUrl(c.url)}" target="_blank" rel="noopener">Wikipedia</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, not from an official report</span></section>` : ''}
     ${/hijack|shot down|missile|bomb exploded|bomb had exploded/i.test(c.summary || '') ? '' : profile(c.phase)}
@@ -588,7 +605,7 @@ async function renderCase(id: string) {
     ${limitOn && !plus && !limitFree(id) ? `<p class="e-left"><span>${readsToday().length} of ${FREE_PER_DAY} free cases read today</span><button id="lmplus">Read without a limit ${ARROW}</button></p>` : ''}
     ${related(r)}
     <section class="about"><h2>About this case</h2>
-      <p>${c.nr ? 'Wingtale lists this accident with the basic facts only.' : `The summary, phase, takeaway and wording on this page were written by AI from the ${kind} of ${esc(c.auth?.[1] || 'the national investigation authority')} and checked against it a second time. The official report is the authoritative source.${prelim ? ' The investigation is not finished, so causes and details can still change.' : ''}`}</p>
+      <p>${c.nr ? 'Wingtale lists this accident with the basic facts only.' : `The summary, phase, takeaway and wording on this page were written by AI from the ${kind} of ${esc(c.auth?.[1] || 'the national investigation authority')} and checked against it a second time. If anything differs, the official report is right.${prelim ? ' The investigation is not finished, so causes and details can still change.' : ''}`}</p>
       <p class="note">${esc(LICENCE[c.src] || LICENCE.W)} Map data © OpenStreetMap contributors, OpenFreeMap.</p>
       <button class="textlink" id="fbopen">Report a problem with this case</button>
     </section>
@@ -615,7 +632,7 @@ async function renderCase(id: string) {
       const L = await (await fetch(`${BASE}data/long/${encodeURIComponent(id)}.json`)).json()
       document.getElementById('longbox')!.innerHTML = `<h2>The full story</h2><span class="note">Written with AI from the official report, checked against it. The report has the final word.</span>`
         + L.sections.map((s: any) => `<h3 class="lsec">${esc(s.title)}</h3>${s.paragraphs.map((p: string) => `<p>${esc(p)}</p>`).join('')}`).join('')
-        + (L.timeline?.length ? `<h3 class="lsec">Timeline</h3><ol class="tline">${L.timeline.map((t: any) => `<li><b>${esc(t.time)}</b><span>${esc(t.event)}</span></li>`).join('')}</ol>` : '')
+        + (L.timeline?.length ? `<h3 class="lsec">Timeline</h3><ol class="tline">${L.timeline.map((t: any) => `<li>${/\d/.test(t.time || '') ? `<b>${esc(t.time)}</b>` : ''}<span>${esc(t.event)}</span></li>`).join('')}</ol>` : '')
         + (L.findings?.length ? `<h3 class="lsec">Key findings</h3><ul class="flist">${L.findings.map((f: string) => `<li>${esc(f)}</li>`).join('')}</ul>` : '')
         + (L.recommendations?.length ? `<h3 class="lsec">Safety recommendations</h3><ul class="flist">${L.recommendations.map((f: string) => `<li>${esc(f)}</li>`).join('')}</ul>` : '')
     } catch { lb.textContent = 'Could not load. Tap to try again' }
@@ -678,7 +695,13 @@ let YMAX = 2026
 const TAGS: Record<string, string> = { 'w-e94f74e36d39': 'Shot down, not an accident', 'nr-4e486347b7c3': 'Shot down, not an accident', 'nr-a93be814009b': 'Shot down, not an accident', 'nr-0ea0de5b20f6': 'Shot down, not an accident', 'nr-01774d5d3fce': 'Shot down, not an accident',
   'nr-b4dcbabfc388': 'Bomb on board, not an accident', 'nr-d0c5a733d6db': 'Hijacked, not an accident', 'nr-6e8039a640fe': 'Hijacked, not an accident', 'nr-d2fcddb08070': 'Hijacked, not an accident', 'w-cf0fd1cb8d32': 'Never found, cause unknown' }
 const thumbOf = (r: Row) => r[I.img] ? `${BASE}img/${encodeURIComponent(r[I.id])}_t.jpg` : r[I.tp] ? `${BASE}img/t/${r[I.tp]}_t.jpg` : ''
-const restTitle = (r: Row) => r[I.fn] && r[I.title].startsWith(r[I.fn]) ? r[I.title].slice(r[I.fn].length).replace(/^[\s,]+/, '').replace(/^./, (s: string) => s.toUpperCase()) : r[I.title]
+const restTitle = (r: Row) => {
+  const t: string = r[I.title], fn: string = r[I.fn] || ''
+  if (!fn) return t
+  if (t.startsWith(fn)) return t.slice(fn.length).replace(/^[\s,]+/, '').replace(/^./, s => s.toUpperCase())
+  const m = t.match(/^.{0,60}?\bflight\s+[A-Z]{0,3}\s?\d+[A-Z]?\s+/i)
+  return m ? t.slice(m[0].length).replace(/^./, s => s.toUpperCase()) : t
+}
 function eRow(r: Row, o: { rank?: number; story?: boolean; pre?: string } = {}) {
   const th = thumbOf(r), t = o.story && r[I.fn] ? r[I.fn] : r[I.title]
   const fn = !o.story && r[I.fn] && !fold(r[I.title]).includes(fold(r[I.fn])) ? `<span class="fn">${esc(r[I.fn])}</span>` : ''
@@ -687,7 +710,7 @@ function eRow(r: Row, o: { rank?: number; story?: boolean; pre?: string } = {}) 
   if (o.rank) bits.push(esc((r[I.date] || '').slice(0, 4)))
   if (o.story) { if (PLUS_LIVE && !plus) bits.push(canRead(r[I.id]) ? '<b class="fr">Free</b>' : `<span class="lk">${ic('lock', 12)}Plus</span>`); if (r[I.ac]) bits.push(esc(r[I.ac])) } else bits.push(esc(placeLine(r)))
   if (r[I.fat]) bits.push(`<b>${r[I.fat]} killed</b>`); else if (o.story && r[I.inj] >= 0) bits.push('no deaths')
-  if (r[I.nr] && !o.story) bits.push('No report')
+  if (r[I.nr] && !o.story) bits.push('<span class="nw">No public report</span>')
   if (!o.story && r[I.long]) bits.push('<b class="fs">Full story</b>')
   return `<a class="e-row" href="#case/${encodeURIComponent(r[I.id])}"><span class="yr">${o.rank ? String(o.rank).padStart(2, '0') : esc((r[I.date] || '').slice(0, 4))}</span><span class="bd">${fn}<span class="t">${esc(t)}</span><span class="m">${bits.filter(Boolean).map(b => `<span>${b}</span>`).join('')}</span>${TAGS[r[I.id]] ? `<span class="tg">${TAGS[r[I.id]]}</span>` : ''}</span>${th ? `<img src="${th}" alt="" loading="lazy" decoding="async">` : ''}</a>`
 }
@@ -700,21 +723,21 @@ function drawCustom() {
   const el = document.getElementById('cset')!
   el.classList.toggle('hidden', !custom); document.getElementById('legend')!.classList.toggle('hidden', !!custom)
   if (!custom) return
-  el.innerHTML = `<span><b>${num(custom.ids.size)} cases</b>${esc(custom.label)}</span><button id="csetx">Show all again</button>`
+  el.innerHTML = `<span><b>${num(custom.ids.size)} ${custom.ids.size === 1 ? 'case' : 'cases'}</b>${esc(custom.label)}</span><button id="csetx">Show all</button>`
   document.getElementById('csetx')!.onclick = () => clearCustom()
 }
 function clearCustom(redraw = true) { if (!custom) return; custom = null; drawCustom(); if (redraw) { refreshMap(); syncBadges() } }
 function showOnMap(list: Row[], label: string) {
   const pts = list.filter(r => r[I.lat] != null)
   if (!pts.length) { return }
-  custom = { ids: new Set(list.map(r => r[I.id])), label }; selected = null; peek(null)
+  custom = { ids: new Set(pts.map(r => r[I.id])), label }; selected = null; peek(null)
   if (tYear) document.getElementById('tclose')!.click()
   location.hash = ''
   setTimeout(() => {
     drawCustom(); refreshMap(); syncBadges(); map.resize()
     let a = 180, b = 90, c = -180, d = -90
     for (const r of pts) { a = Math.min(a, r[I.lng]); c = Math.max(c, r[I.lng]); b = Math.min(b, r[I.lat]); d = Math.max(d, r[I.lat]) }
-    if (c - a > 200) map.jumpTo({ center: [-20, 25], zoom: globe ? 1 : 0 })
+    if (c - a > 200) map.jumpTo({ center: [0, 25], zoom: globe ? 1 : Math.max(0, Math.log2(innerWidth / 512)) })
     else map.fitBounds([[a, Math.max(-80, b)], [c, Math.min(80, d)]], { padding: { top: 170, bottom: 150, left: 40, right: 40 }, maxZoom: 8, duration: 0 })
   }, 60)
 }
@@ -724,7 +747,7 @@ const stS = { q: '', dec: '', shown: 40 }
 const DEC: [string, string, (y: number) => boolean][] = [['', 'All', () => true], ['90', '1990s', y => y < 2000], ['00', '2000s', y => y >= 2000 && y < 2010], ['10', '2010s', y => y >= 2010 && y < 2020], ['20', '2020s', y => y >= 2020]]
 function renderStories() {
   const v = document.getElementById('storiesview')!
-  const key = [dark, plus, Math.floor(Date.now() / 864e5)].join()
+  const key = [dark, plus, localDay()].join()
   if (v.dataset.k !== key) {
     v.dataset.k = key
     const feat = storyOfDay(), nAll = rows.filter(r => r[I.long]).length
@@ -733,7 +756,7 @@ function renderStories() {
     v.innerHTML = `<div class="page ed"><div class="e-top"><b>Stories</b><span>${today}</span></div>
       ${feat ? `<a class="e-op" href="#case/${encodeURIComponent(feat[I.id])}"><span class="e-kick">Story of the day${PLUS_LIVE && !plus ? ' · free to read today' : ''}</span><h1>${esc(feat[I.fn] || feat[I.title])}</h1>${feat[I.fn] ? `<span class="e-lede">${esc(restTitle(feat))}</span>` : ''}
         <img src="${BASE}img/${encodeURIComponent(feat[I.id])}.jpg" alt=""><span class="pc"><span class="e-credit" id="stcred"></span><span class="e-link">Read the story ${ARROW}</span></span>
-        <span class="e-cells"><span><b>${esc(d[0] || '')}</b><i>${d[2] ? `${+d[2]} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+d[1] - 1]}` : 'year'}</i></span><span><b>${feat[I.fat] || 0}</b><i>killed</i></span>${feat[I.lens] ? `<span class="w"><b class="sm"><em style="background:${LCOL[feat[I.lens]]}"></em>${LENSES[feat[I.lens] - 1][1]}</b><i>cause, coloured as on the map</i></span>` : ''}</span></a>` : ''}
+        <span class="e-cells"><span><b>${esc(d[0] || '')}</b><i>${d[2] ? `${+d[2]} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+d[1] - 1]}` : 'year'}</i></span><span><b>${feat[I.fat] || 0}</b><i>killed</i></span>${feat[I.lens] ? `<span class="w"><b class="sm"><em style="background:${LCOL[feat[I.lens]]}"></em>${LENSES[feat[I.lens] - 1][1]}</b><i>cause, same colour as on the map</i></span>` : ''}</span></a>` : ''}
       <div class="e-arch"><h2>All stories</h2><span>${nAll} stories</span></div>
       <div class="e-stick"><label class="e-find">${ic('search', 18)}<input id="stq" type="search" placeholder="Flight, aircraft or place" aria-label="Search stories" autocomplete="off" enterkeyhint="search"></label><div class="e-dec" id="stdec" role="group" aria-label="Decade"></div></div>
       <div id="stlist"></div></div>`
@@ -758,20 +781,20 @@ function fillStories() {
   el.innerHTML = (free.length ? `<div class="e-grp"><b>Always free</b><span>${free.length} stories</span></div>${free.map(r => eRow(r, { story: true })).join('')}` : '')
     + `<div class="e-grp"><b>${terms.length ? 'Matches' : dec[0] ? dec[1] : 'All'} ${list.length}</b><span>Newest first</span></div>`
     + (list.length ? list.slice(0, stS.shown).map(r => eRow(r, { story: true })).join('') + (list.length > stS.shown ? '<button class="more" id="stmore">Show more</button>' : '')
-      : `<div class="e-empty"><b>No story matches</b><p>There are ${rows.filter(r => r[I.long]).length} long stories so far. All other accidents are on the map.</p><a class="e-link" href="#list">Search all cases ${ARROW}</a></div>`)
+      : `<div class="e-empty"><b>No story matches</b><p>There are ${rows.filter(r => r[I.long]).length} full stories so far. All other accidents are on the map.</p><a class="e-link" href="#list">Search all cases ${ARROW}</a></div>`)
   const m = document.getElementById('stmore'); if (m) m.onclick = () => { stS.shown += 60; fillStories() }
   const sl = el.querySelector<HTMLAnchorElement>('.e-empty .e-link'); if (sl) sl.onclick = () => { listState.q = stS.q; listState.shown = 50 }
 }
 
 /* ---------- stats ---------- */
+const FAM_T: [RegExp, string][] = [[/cessna (1)?72|\bc172\b|skyhawk|reims.*172|f172/, 'Cessna 172'], [/cessna (1)?50\b|cessna 152|cessna 15[02]|c152|cessna.*aerobat/, 'Cessna 150 and 152'], [/cessna 182|skylane/, 'Cessna 182'], [/pa-?32r?|cherokee (six|lance)/, 'Piper PA-32'], [/pa-?28|cherokee|warrior|archer|piper.*\barrow\b/, 'Piper PA-28'],
+    [/pa-?18|super cub|j-?3 cub/, 'Piper Cub'], [/pa-?32|saratoga|\blance\b/, 'Piper PA-32'], [/pa-?46|malibu|meridian/, 'Piper PA-46'], [/sr ?2[02]\b|cirrus (design )?sr/, 'Cirrus SR20 and SR22'], [/da ?40|diamond.*40/, 'Diamond DA40'], [/da ?42/, 'Diamond DA42'], [/dr ?400|robin dr|dr\.? ?4/, 'Robin DR400'],
+    [/bonanza|beech.*(35|36)\b|\ba36\b/, 'Beechcraft Bonanza'], [/baron|beech.*(55|58)\b/, 'Beechcraft Baron'], [/(^|[^i])king air|beech.*\b(b?200|[a-f]?90|b?350)\b/, 'Beechcraft King Air'], [/mooney|m20/, 'Mooney M20'], [/rv-?\d|van'?s/, "Van's RV"], [/pc-?12/, 'Pilatus PC-12'], [/pc-?6|pilatus.*porter/, 'Pilatus Porter'], [/caravan|(cessna|textron).*208/, 'Cessna 208 Caravan'],
+    [/r ?22\b|robinson r22/, 'Robinson R22'], [/r ?44\b|robinson r44/, 'Robinson R44'], [/as ?350|h125|ecureuil|\bastar\b/, 'Airbus AS350 and H125'], [/bell 206|jetranger/, 'Bell 206'], [/ec ?135|h135/, 'Airbus EC135'], [/tbm ?[789]|socata tbm/, 'Socata TBM'],
+    [/a32[01]|a319|a318|a32\dneo/, 'Airbus A320 family'], [/a330|a340/, 'Airbus A330 and A340'], [/737/, 'Boeing 737'], [/747/, 'Boeing 747'], [/757|767/, 'Boeing 757 and 767'], [/777/, 'Boeing 777'], [/atr ?(42|72)|atr-/, 'ATR 42 and 72'], [/dhc-?8|dash ?8|q400/, 'Dash 8'], [/crj|cl-?600|challenger/, 'Bombardier CRJ and Challenger'], [/md-?8\d|dc-?9/, 'DC-9 and MD-80'], [/embraer|erj|e1[79]0/, 'Embraer']]
 const famOf = (ac?: string) => {
   const a = (ac || '').toLowerCase()
-  const T: [RegExp, string][] = [[/cessna (1)?72|\bc172\b|skyhawk|reims.*172|f172/, 'Cessna 172'], [/cessna (1)?50\b|cessna 152|cessna 15[02]|c152|aerobat/, 'Cessna 150 and 152'], [/cessna 182|skylane/, 'Cessna 182'], [/pa-?28|cherokee|warrior|archer|arrow/, 'Piper PA-28'],
-    [/pa-?18|super cub|j-?3 cub/, 'Piper Cub'], [/pa-?32|saratoga|lance/, 'Piper PA-32'], [/pa-?46|malibu|meridian/, 'Piper PA-46'], [/sr ?2[02]\b|cirrus/, 'Cirrus SR20 and SR22'], [/da ?40|diamond.*40/, 'Diamond DA40'], [/da ?42/, 'Diamond DA42'], [/dr ?400|robin dr|dr\.? ?4/, 'Robin DR400'],
-    [/bonanza|beech.*(35|36)\b|\ba36\b/, 'Beechcraft Bonanza'], [/baron|beech.*(55|58)\b/, 'Beechcraft Baron'], [/king air|beech.*(200|90|350)\b/, 'Beechcraft King Air'], [/mooney|m20/, 'Mooney M20'], [/rv-?\d|van'?s/, "Van's RV"], [/pc-?12/, 'Pilatus PC-12'], [/pc-?6|porter/, 'Pilatus Porter'], [/caravan|208/, 'Cessna 208 Caravan'],
-    [/r ?22\b|robinson r22/, 'Robinson R22'], [/r ?44\b|robinson r44/, 'Robinson R44'], [/as ?350|h125|ecureuil|astar/, 'Airbus AS350 and H125'], [/bell 206|jetranger/, 'Bell 206'], [/ec ?135|h135/, 'Airbus EC135'], [/king ?air|tbm/, 'Socata TBM'],
-    [/a32[01]|a319|a318|a32\dneo/, 'Airbus A320 family'], [/a330|a340/, 'Airbus A330 and A340'], [/737/, 'Boeing 737'], [/747/, 'Boeing 747'], [/757|767/, 'Boeing 757 and 767'], [/777/, 'Boeing 777'], [/atr ?(42|72)|atr-/, 'ATR 42 and 72'], [/dhc-?8|dash ?8|q400/, 'Dash 8'], [/crj|cl-?600|challenger/, 'Bombardier CRJ and Challenger'], [/md-?8\d|dc-?9/, 'DC-9 and MD-80'], [/embraer|erj|e1[79]0/, 'Embraer']]
-  for (const [re, n] of T) if (re.test(a)) return n
+  for (const [re, n] of FAM_T) if (re.test(a)) return n
   return ''
 }
 const famName = new Map<Row, string>()
@@ -789,7 +812,7 @@ function lensBars(list: Row[]) {
 let airports: [string, string, number, number, string][] | null = null
 const km = (a: number, b: number, c: number, d: number) => { const R = 6371, t = Math.PI / 180, x = Math.sin((c - a) * t / 2) ** 2 + Math.cos(a * t) * Math.cos(c * t) * Math.sin((d - b) * t / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) }
 const PHN = ['', 'On the ground', 'Takeoff', 'Climb', 'En route', 'Maneuvering', 'Approach', 'Landing']
-const PHS = ['', 'Ground', 'Takeoff', 'Climb', 'En route', 'Maneuver', 'Approach', 'Landing']
+const PHS = ['', 'Ground', 'Takeoff', 'Climb', 'Cruise', 'Turns', 'Approach', 'Landing']
 const PHO = [1, 2, 3, 4, 5, 6, 7]
 const sst = { air: load('wt-st-air', true) as boolean, yr: '', fatal: false, q: '', sort: 'k', shown: 30, year: 0, tq: '' }
 const yrOpts = (): [string, string, number, number][] => [['', `1990 to ${YMAX}`, 1990, YMAX], ['l10', `${YMAX - 9} to ${YMAX}`, YMAX - 9, YMAX], ['20', '2020s', 2020, YMAX], ['10', '2010s', 2010, 2019], ['00', '2000s', 2000, 2009], ['90', '1990s', 1990, 1999]]
@@ -816,9 +839,9 @@ const sRes = (n: number, of: number, what: string) => sst.yr || sst.fatal ? `<p 
 const sPage = (back: [string, string], kick: string, h1: string, lede: string, body: string) => `<div class="page ed e-st"><a class="e-back" href="#${back[0]}">${ic('back', 18)}${back[1]}</a><p class="e-kick">${kick}</p><h1 class="e-h1">${h1}</h1>${lede ? `<p class="e-lede">${lede}</p>` : ''}${body}</div>`
 const sCells = (c: [string | number, string][], cls = '') => `<div class="e-cells ${cls}">${c.map(([b, l]) => `<span><b>${b}</b><i>${l}</i></span>`).join('')}</div>`
 const lockTag = () => PLUS_LIVE && !plus ? `<span class="e-lktag">${ic('lock', 11)}Plus</span>` : ''
-const sLock = (text: string) => `<div class="e-lockb"><p>${text}</p><button class="e-cta sm" data-plus>${ic('lock', 16)}See Plus</button></div>`
+const sLock = (text: string) => `<div class="e-lockb"><p>${text}</p><button class="e-cta sm" data-plus>${ic('lock', 16)}See Wingtale Plus</button></div>`
 function sListHtml() {
-  return `<div class="e-lhead"><b id="sln"></b><button id="slsort"></button></div><label class="e-find box">${ic('search', 18)}<input id="slq" type="search" placeholder="Search place, flight or aircraft" aria-label="Search these cases" autocomplete="off" enterkeyhint="search"></label><div id="slrows"></div><div class="e-mapbtn"><button class="e-cta" id="slmap">${ic('map', 18)}<span id="slmapt"></span>${ARROW}</button></div>`
+  return `<div class="e-lhead"><b id="sln"></b><button id="slsort"></button></div><label class="e-find box">${ic('search', 18)}<input id="slq" type="search" placeholder="Flight, aircraft or place" aria-label="Search these cases" autocomplete="off" enterkeyhint="search"></label><div class="e-mapbtn"><button class="e-cta" id="slmap">${ic('map', 18)}<span id="slmapt"></span>${ARROW}</button></div><div id="slrows"></div>`
 }
 function wireList(list: Row[], label: string) {
   const q = document.getElementById('slq') as HTMLInputElement; q.value = sst.q
@@ -827,7 +850,7 @@ function wireList(list: Row[], label: string) {
     const L = (terms.length ? list.filter(r => qMatch(r, terms)) : list.slice()).sort(sst.sort === 'k' ? (a, b) => (b[I.fat] || 0) - (a[I.fat] || 0) || (b[I.date] || '').localeCompare(a[I.date] || '') : (a, b) => (b[I.date] || '').localeCompare(a[I.date] || ''))
     document.getElementById('sln')!.textContent = `${num(L.length)} ${L.length === 1 ? 'case' : 'cases'}`
     document.getElementById('slsort')!.innerHTML = `${sst.sort === 'k' ? 'Most killed' : 'Newest first'}${DOWN}`
-    document.getElementById('slrows')!.innerHTML = L.length ? L.slice(0, sst.shown).map(r => eRow(r)).join('') + (L.length > sst.shown ? '<button class="more" id="slmore">Show more</button>' : '') : '<div class="e-empty"><b>No case matches</b><p>Try fewer words.</p></div>'
+    document.getElementById('slrows')!.innerHTML = L.length ? L.slice(0, sst.shown).map(r => eRow(r)).join('') + (L.length > sst.shown ? '<button class="more" id="slmore">Show more</button>' : '') : (sst.q ? '<div class="e-empty"><b>No case matches</b><p>Try fewer words.</p></div>' : '<div class="e-empty"><b>No cases with these filters</b><p>Change the years or the flights above.</p></div>')
     const m = document.getElementById('slmore'); if (m) m.onclick = () => { sst.shown += 60; fillL() }
     const onMap = L.filter(r => r[I.lat] != null).length
     const mb = document.getElementById('slmap') as HTMLButtonElement; mb.classList.toggle('hidden', !onMap)
@@ -840,13 +863,16 @@ function wireList(list: Row[], label: string) {
   fillL()
 }
 const sScroll = new Map<string, number>()
+let tapNav = false, prevHash = ''
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a[href^="#"]')) tapNav = true }, true)
 function renderStats(h: string) {
   const v = document.getElementById('statsview')!
   const p = h.split('/'), sub = p[1] || '', arg = p.slice(2).join('/')
-  if (v.dataset.k !== h) { if (v.dataset.k != null) sScroll.set(v.dataset.k, v.scrollTop); sst.q = ''; sst.shown = 30 }
+  if (v.dataset.k !== h) { if (v.dataset.k != null) sScroll.set(v.dataset.k, v.scrollTop); sst.q = ''; sst.shown = 30; if (sub !== 'types' && sub !== 'type') sst.tq = '' }
   const fresh = v.dataset.k !== h; v.dataset.k = h
   const re = () => renderStats(h)
-  const fin = () => { wireFilters(re); v.querySelectorAll<HTMLElement>('[data-plus]').forEach(b => b.onclick = e => { e.preventDefault(); openPaywall() }); if (fresh) v.scrollTop = sScroll.get(h) || 0 }
+  const fin = () => { wireFilters(re); v.querySelectorAll<HTMLElement>('[data-plus]').forEach(b => b.onclick = e => { e.preventDefault(); openPaywall() }); if (fresh) v.scrollTop = tapNav ? 0 : sScroll.get(h) || 0; tapNav = false
+    const bk = v.querySelector<HTMLAnchorElement>('.e-back'); if (bk) bk.onclick = e => { e.preventDefault(); const to = bk.getAttribute('href')!.slice(1); if (inApp > 0 && prevHash === to) history.back(); else location.replace('#' + to) } }
   const year = new Date().getFullYear()
 
   if (!sub) {
@@ -859,18 +885,18 @@ function renderStats(h: string) {
     const ym = Math.max(1, ...ys), ly = Math.min(year - 1, YMAX)
     const dead = B.slice().sort((a, b) => (b[I.fat] || 0) - (a[I.fat] || 0)).slice(0, 8)
     const code = load<string>('wt-icao', '')
-    const row = (n: number, href: string, name: string, sub: string, mc: string, fig: string | number, cap: string, lock = false) => `<a class="e-irow" href="#stats/${href}"><span class="no">${String(n).padStart(2, '0')}</span><span class="nm"><b>${name}${lock && PLUS_LIVE && !plus ? `<span class="lko">${ic('lock', 13)}</span>` : ''}</b><i>${sub}</i></span><span class="mc ${mc.split('|')[0]}" aria-hidden="true">${mc.split('|')[1]}</span><span class="fig"><b>${fig}</b><i>${cap}</i></span>${ic('chev', 16)}</a>`
+    const row = (n: number, href: string, name: string, sub: string, mc: string, fig: string | number, cap: string, lock = false) => `<a class="e-irow" href="#stats/${href}"><span class="no">${String(n).padStart(2, '0')}</span><span class="nm"><b><span>${name}</span>${lock && PLUS_LIVE && !plus ? `<span class="lko">${ic('lock', 13)}</span>` : ''}</b><i>${sub}</i></span><span class="mc ${mc.split('|')[0]}" aria-hidden="true">${mc.split('|')[1]}</span><span class="fig"><b>${fig}</b><i>${cap}</i></span>${ic('chev', 16)}</a>`
     v.innerHTML = `<div class="page ed e-st e-home"><div class="e-hrow"><h1>Stats</h1><div class="e-seg" role="group" aria-label="Flights"><button id="shA" class="${sst.air ? 'on' : ''}">Airlines</button><button id="shB" class="${sst.air ? '' : 'on'}">All flights</button></div></div>
       <div class="e-hero"><b>${num(B.length)}</b><span>${sst.air ? 'airline and charter accidents and serious incidents since 1990' : 'accidents and serious incidents in all kinds of flying since 1990'}</span></div>
       ${sCells([[num(B.filter(r => r[I.inj] === 3).length), 'were fatal'], [num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed'], [new Set(B.map(r => r[I.cc]).filter(Boolean)).size, 'countries']])}
-      <div class="e-ihead"><span class="e-kick">Index</span><span>Pick a topic${PLUS_LIVE && !plus ? `, <span class="lko">${ic('lock', 12)}</span> needs Plus` : ''}</span></div>
+      <div class="e-ihead"><span class="e-kick">Index</span><span>Pick a topic${PLUS_LIVE && !plus ? `, <span class="lko">${ic('lock', 12)}</span> needs Wingtale Plus` : ''}</span></div>
       ${row(1, 'causes', 'Causes', 'Eight causes, ranked', 'strip|' + LENSES.map(([id], k) => `<i style="flex:${lc[k]};background:${LCOL[id]}"></i>`).join(''), num(lc[li]), 'top cause').replace('Eight causes, ranked', LENSES[li][1] + ' leads')}
       ${row(2, 'phase', 'Phase of flight', 'Ground to landing', 'bars|' + pc.map((n, k) => `<i class="${k === pi ? 'hi' : ''}" style="height:${Math.max(6, n * 100 / pm)}%"></i>`).join(''), pct(pm, ps), PHN[PHO[pi]].toLowerCase())}
       ${row(3, 'types', 'Aircraft types', 'Cases per type family', 'lines|' + fams.slice(0, 3).map(f => `<i style="width:${f[1].length * 100 / fams[0][1].length}%"></i>`).join(''), fams.length, 'type families', true)}
-      ${row(4, 'years', 'Years', 'Fatal accidents', 'bars thin|' + ys.map(n => `<i style="height:${Math.max(4, n * 100 / ym)}%"></i>`).join(''), ys[ly - 1990], `fatal in ${ly}`)}
-      ${row(5, 'deadliest', 'Deadliest', 'The 25 worst cases', 'bars|' + dead.map((r, k) => `<i class="${k ? '' : 'hi'}" style="height:${Math.max(6, (r[I.fat] || 0) * 100 / (dead[0][I.fat] || 1))}%"></i>`).join(''), dead[0]?.[I.fat] || 0, `killed, ${dead[0] ? yearOf(dead[0]) : ''}`)}
-      ${row(6, 'airfield', 'Around an airfield', 'Within 40 km of a code', 'ring|<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="13" cy="13" r="2" fill="#FF4F00"/><circle cx="8" cy="9" r="1.3" fill="currentColor"/><circle cx="17" cy="7" r="1.3" fill="currentColor"/><circle cx="18" cy="17" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/></svg>', '40 km', code ? `around ${esc(code)}` : 'all flights', true)}
-      <p class="e-note">All numbers come from the reports behind the map.</p></div>`
+      ${row(4, 'years', 'Years', 'Fatal accidents', 'bars thin|' + ys.map(n => `<i style="height:${Math.max(4, n * 100 / ym)}%"></i>`).join(''), YMAX - 1989, 'years of data')}
+      ${row(5, 'deadliest', 'Deadliest', 'The 25 deadliest', 'bars|' + dead.map((r, k) => `<i class="${k ? '' : 'hi'}" style="height:${Math.max(6, (r[I.fat] || 0) * 100 / (dead[0][I.fat] || 1))}%"></i>`).join(''), dead[0]?.[I.fat] || 0, `killed, ${dead[0] ? yearOf(dead[0]) : ''}`)}
+      ${row(6, 'airfield', 'Near an airfield', 'Within 40 km of a code', 'ring|<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="13" cy="13" r="2" fill="#FF4F00"/><circle cx="8" cy="9" r="1.3" fill="currentColor"/><circle cx="17" cy="7" r="1.3" fill="currentColor"/><circle cx="18" cy="17" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/></svg>', '40 km', code ? `around ${esc(code)}` : 'all flights', true)}
+      <p class="e-note">All numbers are counted from the cases on the map.</p></div>`
     document.getElementById('shA')!.onclick = () => { sst.air = true; store('wt-st-air', true); re() }
     document.getElementById('shB')!.onclick = () => { sst.air = false; store('wt-st-air', false); re() }
     fin(); return
@@ -883,17 +909,18 @@ function renderStats(h: string) {
     v.innerHTML = sPage(['stats', 'Stats'], '01 Causes', 'What went wrong', '', sFilters({ years: true, fatal: true }) + sRes(B.length, all.length, 'cases with a report')
       + `<div class="e-thead"><span>Cause</span><span class="r1">Cases</span><span class="r2">Fatal</span></div>`
       + rs.map((x, k) => `<a class="e-crow" href="#stats/cause/${x.id}"><span class="no">${k + 1}</span><span class="cn"><b><em style="background:${LCOL[x.id]}"></em>${x.l}</b><i>${x.d}</i></span><span class="cc">${num(x.n)}</span><span class="cf">${pct(x.f, x.n) || '0%'}</span>${ic('chev', 16)}<span class="cbar"><span style="width:${x.n * 100 / mx}%;background:${LCOL[x.id]}55"><span style="width:${x.n ? x.f * 100 / x.n : 0}%;background:${LCOL[x.id]}"></span></span></span></a>`).join('')
-      + `<p class="e-note">Bar length is cases, the solid part is the fatal ones. ${num(none)} more cases fit none of the eight.</p>`)
+      + `<p class="e-note">The bar shows all cases. The solid part shows the fatal ones. ${num(none)} more cases fit none of the eight causes.</p>`)
     fin(); return
   }
   if (sub === 'cause') {
     const L0 = LENSES.find(x => String(x[0]) === arg); if (!L0) { location.replace('#stats/causes'); return }
     const B = sBase({ rep: true, years: true, fatal: true }).filter(r => r[I.lens] === L0[0])
-    const rank = LENSES.map(([id]) => [id, sBase({ rep: true, years: true, fatal: true }).filter(r => r[I.lens] === id).length]).sort((a, b) => b[1] - a[1]).findIndex(x => x[0] === L0[0]) + 1
+    const all8 = sBase({ rep: true, years: true, fatal: true })
+    const rank = LENSES.map(([id]) => [id, all8.filter(r => r[I.lens] === id).length]).sort((a, b) => b[1] - a[1]).findIndex(x => x[0] === L0[0]) + 1
     const pc = PHO.map(k => B.filter(r => r[I.ph] === k).length), pm = Math.max(1, ...pc), ps = pc.reduce((a, b) => a + b, 0)
     v.innerHTML = sPage(['stats/causes', 'Causes'], `<em class="kd" style="background:${LCOL[L0[0]]}"></em>Cause ${rank} of 8`, L0[1], L0[2], sFilters({ years: true, fatal: true })
       + sCells([[num(B.length), 'cases'], [pct(B.filter(r => r[I.inj] === 3).length, B.length) || '0%', 'fatal'], [num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed']], 'k3')
-      + (ps ? `<div class="e-sech"><span class="e-kick">When it happens</span><span>Share of the ${num(ps)} cases with a known phase</span></div><div class="e-pb">${pc.map((n, k) => `<div><b>${Math.round(n * 100 / ps)}%</b><i style="height:${n * 60 / pm}px;background:${n === pm ? LCOL[L0[0]] : 'var(--bar)'}"></i><span>${PHS[PHO[k]]}</span></div>`).join('')}</div>` : '')
+      + (ps ? `<div class="e-sech"><span class="e-kick">When it happens</span><span>${num(ps)} cases with a known phase</span></div><div class="e-pb">${pc.map((n, k) => `<div><b>${Math.round(n * 100 / ps)}%</b><i style="height:${n * 60 / pm}px;background:${n === pm ? LCOL[L0[0]] : 'var(--bar)'}"></i><span>${PHS[PHO[k]]}</span></div>`).join('')}</div>` : '')
       + sListHtml())
     wireList(B, `${L0[1]}, ${sLabel({ years: true, fatal: true })}`); fin(); return
   }
@@ -904,7 +931,7 @@ function renderStats(h: string) {
     v.innerHTML = sPage(['stats', 'Stats'], '02 Phase of flight', 'When it happens', '', sFilters({ years: true, fatal: true }) + sRes(B.length, all.length, 'cases with a report')
       + `<div class="e-thead"><span>Phase</span><span class="r1">Cases</span><span class="r2">Fatal</span></div>`
       + rs.map((x, k) => `<a class="e-crow" href="#stats/phase/${x.k}"><span class="no">${k + 1}</span><span class="cn"><b>${PHN[x.k]}</b></span><span class="cc">${num(x.n)}</span><span class="cf">${pct(x.f, x.n) || '0%'}</span>${ic('chev', 16)}<span class="cbar"><span style="width:${x.n * 100 / mx}%;background:var(--bar)"><span style="width:${x.n ? x.f * 100 / x.n : 0}%;background:var(--ink)"></span></span></span></a>`).join('')
-      + `<p class="e-note">Bar length is cases, the dark part is the fatal ones. For ${num(none)} cases the report names no phase.</p>`)
+      + `<p class="e-note">The bar shows all cases. The dark part shows the fatal ones. For ${num(none)} cases the report names no phase.</p>`)
     fin(); return
   }
   if (sub === 'phase') {
@@ -912,18 +939,18 @@ function renderStats(h: string) {
     const B = sBase({ rep: true, years: true, fatal: true }).filter(r => r[I.ph] === k)
     v.innerHTML = sPage(['stats/phase', 'Phase of flight'], `Phase ${k} of 7`, PHN[k], '', sFilters({ years: true, fatal: true })
       + sCells([[num(B.length), 'cases'], [pct(B.filter(r => r[I.inj] === 3).length, B.length) || '0%', 'fatal'], [num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed']], 'k3')
-      + `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(B)}` + sListHtml())
+      + (B.length ? `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(B)}` : '') + sListHtml())
     wireList(B, `${PHN[k]}, ${sLabel({ years: true, fatal: true })}`); fin(); return
   }
-  const freeTypes = () => new Set(typeList(sBase()).slice(0, 5).map(x => x[0]))
+  const freeTypes = () => new Set([...typeList(sBase()).slice(0, 5), ...typeList(sBase({ years: true })).slice(0, 5)].map(x => x[0]))
   if (sub === 'types') {
     const fams = typeList(sBase({ years: true })), mx = fams[0]?.[1].length || 1
-    const open = !PLUS_LIVE || plus, free = freeTypes()
+    const open = !PLUS_LIVE || plus
     const draw = () => {
       const t = fold(sst.tq), L = fams.map((f, k) => [f, k] as const).filter(([f]) => !t || fold(f[0]).includes(t))
       const shown = open || t ? L : L.slice(0, 5)
-      document.getElementById('strows')!.innerHTML = (shown.length ? shown.map(([f, k]) => { const ok = open || free.has(f[0]); return `<a class="e-trow" href="#stats/type/${encodeURIComponent(f[0])}"${ok ? '' : ' data-plus'}><span class="no">${k + 1}</span><span class="tn">${esc(f[0])}</span><span class="tb"><i style="width:${f[1].length * 100 / mx}%"></i></span><span class="cc">${num(f[1].length)}</span>${ok ? ic('chev', 16) : `<span class="lko">${ic('lock', 14)}</span>`}</a>` }).join('') : `<div class="e-empty"><b>No type family matches</b><p>The list holds the ${fams.length} families with ten or more cases.</p></div>`)
-        + (!open && !t && fams.length > 5 ? sLock(`<b>Places 6 to ${fams.length} are part of Wingtale Plus.</b> Each type opens its own page with causes and every case.`) : '')
+      document.getElementById('strows')!.innerHTML = (shown.length ? shown.map(([f, k]) => { const ok = open || k < 5; return `<a class="e-trow" href="#stats/type/${encodeURIComponent(f[0])}"${ok ? '' : ' data-plus'}><span class="no">${k + 1}</span><span class="tn">${esc(f[0])}</span><span class="tb"><i style="width:${f[1].length * 100 / mx}%"></i></span><span class="cc">${num(f[1].length)}</span>${ok ? ic('chev', 16) : `<span class="lko">${ic('lock', 14)}</span>`}</a>` }).join('') : `<div class="e-empty"><b>No type family matches</b><p>Only the ${fams.length} families with ten or more cases are listed.</p></div>`)
+        + (!open && !t && fams.length > 5 ? sLock(`<b>Ranks 6 to ${fams.length} are part of Wingtale Plus.</b> Each type opens its own page with causes and every case.`) : '')
       document.querySelectorAll<HTMLElement>('#strows [data-plus]').forEach(b => b.onclick = e => { e.preventDefault(); openPaywall() })
     }
     v.innerHTML = sPage(['stats', 'Stats'], `03 Aircraft types${lockTag()}`, 'Aircraft types', '', sFilters({ years: true })
@@ -939,9 +966,9 @@ function renderStats(h: string) {
     const B = sBase({ years: true }).filter(r => !r[I.nr] && famR(r) === arg)
     if (!rows.some(r => famR(r) === arg)) { location.replace('#stats/types'); return }
     const ok = !PLUS_LIVE || plus || freeTypes().has(arg)
-    v.innerHTML = sPage(['stats/types', 'Aircraft types'], `Aircraft type${ok ? '' : lockTag()}`, esc(arg), 'Accidents and incidents with this type family.', sFilters({ years: true })
-      + sCells([[num(B.length), 'cases'], [ok ? pct(B.filter(r => r[I.inj] === 3).length, B.length) || '0%' : '··', 'fatal'], [ok ? num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)) : '··', 'people killed']], 'k3')
-      + (ok ? `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(B)}` + sListHtml()
+    v.innerHTML = sPage(['stats/types', 'Aircraft types'], `Aircraft type${ok ? '' : lockTag()}`, esc(arg), 'Accidents and incidents involving this type family.', sFilters({ years: true })
+      + sCells([[num(B.length), 'cases'], [ok ? pct(B.filter(r => r[I.inj] === 3).length, B.length) || '0%' : ic('lock', 18), 'fatal'], [ok ? num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)) : ic('lock', 18), 'people killed']], 'k3')
+      + (ok ? (B.length ? `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(B)}` : '') + sListHtml()
         : sLock(`<b>This type page is part of Wingtale Plus.</b> It shows what went wrong with the ${esc(arg)} and lists all ${num(B.length)} cases.`)))
     if (ok) { store('wt-fam', arg); wireList(B, `${arg}, ${sLabel({ years: true })}`) }
     fin(); return
@@ -960,7 +987,7 @@ function renderStats(h: string) {
       <div class="e-ych" id="ych">${ys.map((x, k) => `<button data-y="${k + 1990}" class="${k + 1990 === sel ? 'on' : ''}" style="--h:${x.length / mx}" aria-label="${k + 1990}, ${x.length} fatal accidents"><i></i></button>`).join('')}</div>
       <div class="e-yax">${ys.map((_, k) => `<span>${(k + 1990) % 10 === 0 ? k + 1990 : ''}</span>`).join('')}</div>
       <div class="e-read"><button class="e-step" id="yprev" aria-label="Year before"${sel <= 1990 ? ' disabled' : ''}>${ic('back', 16)}</button><b>${sel}</b>${sCells([[L.length, 'fatal accidents'], [num(killed), 'people killed']], 'k2')}<button class="e-step" id="ynext" aria-label="Year after"${sel >= YMAX ? ' disabled' : ''}>${ic('chev', 16)}</button></div>
-      <p class="e-note tight">${tk ? `${num(tk)} of the ${num(killed)} died in ${tagged.length === 1 ? 'an event that was' : 'events that were'} no accident. ` : ''}Only fatal accidents are drawn, because cases without injuries are missing before 1996.${sst.air ? '' : ' Light aircraft are in the data from 2000.'}</p>
+      <p class="e-note tight">${tk ? `${num(tk)} of the ${num(killed)} died in ${tagged.length === 1 ? 'an event that was not an accident' : 'events that were not accidents'}. ` : ''}Only fatal accidents are drawn, because cases without injuries are incomplete before 1996.${sst.air ? '' : ' Light aircraft are covered in full from 2008.'} The last two years are not complete yet, many reports are still being written.</p>
       <div class="e-lhead"><b>The ${L.length} fatal ${L.length === 1 ? 'accident' : 'accidents'} of ${sel}</b>${L.length ? `<button class="e-link" id="ymap">Show on the map ${ARROW}</button>` : ''}</div>
       ${L.slice(0, sst.shown).map(r => eRow(r)).join('')}${L.length > sst.shown ? '<button class="more" id="ymore">Show more</button>' : ''}`)
     const pick = (y: number) => { sst.year = Math.max(1990, Math.min(YMAX, y)); sst.shown = 30; buzz(); re() }
@@ -972,30 +999,31 @@ function renderStats(h: string) {
   }
   if (sub === 'deadliest') {
     const L = sBase({ years: true }).filter(r => r[I.fat]).sort((a, b) => b[I.fat] - a[I.fat]).slice(0, 25)
-    v.innerHTML = sPage(['stats', 'Stats'], '05 Deadliest', 'The 25 worst cases', 'Ranked by people killed, on board and on the ground.', sFilters({ years: true })
+    v.innerHTML = sPage(['stats', 'Stats'], '05 Deadliest', 'The 25 deadliest accidents', 'Ranked by people killed, on board and on the ground.', sFilters({ years: true })
       + `<div class="e-lhead"><b>${L.length} cases</b>${L.length ? `<button class="e-link" id="dmap">Show on the map ${ARROW}</button>` : ''}</div>${L.map((r, k) => eRow(r, { rank: k + 1 })).join('')}
-      <p class="e-note">Shootdowns, bombings and hijackings are in the data and carry a label. They were no accidents.</p>`)
+      <p class="e-note">Shootdowns, bombings and hijackings are listed and labelled. They were not accidents.</p>`)
     const dm = document.getElementById('dmap'); if (dm) dm.onclick = () => showOnMap(L, `The 25 deadliest, ${sLabel({ years: true })}`)
     fin(); return
   }
   if (sub === 'airfield') {
     const open = !PLUS_LIVE || plus
-    v.innerHTML = sPage(['stats', 'Stats'], `06 Around an airfield${lockTag()}`, 'Around an airfield', 'Every accident within 40 km of an airfield, all kinds of flying.',
-      `<div class="e-ap"><label class="e-find box">${ic('search', 18)}<input id="icao" maxlength="4" placeholder="ICAO code, for example LSZB" aria-label="ICAO code of an airfield" autocapitalize="characters" autocomplete="off" enterkeyhint="search" value="${esc(load<string>('wt-icao', ''))}"></label><button class="e-cta sm" id="icaogo">Show</button></div><div id="apout" aria-live="polite"></div>`)
+    v.innerHTML = sPage(['stats', 'Stats'], `06 Near an airfield${lockTag()}`, 'Near an airfield', 'Every accident within 40 km of an airfield, all kinds of flying.',
+      `<div class="e-ap"><label class="e-find box">${ic('search', 18)}<input id="icao" maxlength="4" placeholder="ICAO code like LSZB" aria-label="ICAO code of an airfield" autocapitalize="characters" autocomplete="off" enterkeyhint="search" value="${esc(load<string>('wt-icao', ''))}"></label><button class="e-cta sm" id="icaogo">Show</button></div><div id="apout" aria-live="polite"></div>`)
     const apGo = async () => {
       const code = (document.getElementById('icao') as HTMLInputElement).value.trim().toUpperCase(); const o = document.getElementById('apout')!
       if (code.length < 3) { o.innerHTML = '<p class="e-note">Enter the four letter ICAO code, for example LSZH for Zurich.</p>'; return }
-      store('wt-icao', code)
       if (!airports) { o.innerHTML = '<p class="e-note">Loading airfields</p>'; try { airports = await (await fetch(`${BASE}data/airports.json`)).json() } catch { o.innerHTML = '<p class="e-note">The airfield list could not be loaded. Check your connection.</p>'; return } }
       const ap = airports!.find(a => a[0] === code) || airports!.find(a => code.length === 3 && a[4] === code)
       if (!ap) { o.innerHTML = `<p class="e-note">No airfield has the code ${esc(code)}. Try the four letter ICAO code, for example LSZH for Zurich.</p>`; return }
+      store('wt-icao', ap[0])
       const near = rows.filter(r => r[I.lat] != null).map(r => [r, km(ap[2], ap[3], r[I.lat], r[I.lng])] as [Row, number]).filter(x => x[1] <= 40).sort((a, b) => a[1] - b[1])
+      const nf = near.filter(x => x[0][I.inj] === 3).length
       const L = near.map(x => x[0]), dist = (d: number) => d < 1 ? 'At the airfield' : d.toFixed(0) + ' km away'
       const shown = open ? near.slice(0, sst.shown) : near.slice(0, 3)
-      o.innerHTML = `<div class="e-sech first"><span class="e-kick">${esc(ap[0])}</span><span>${esc(ap[1])}</span></div>`
-        + sCells([[num(L.length), 'accidents within 40 km'], [num(L.filter(r => r[I.inj] === 3).length), 'were fatal'], [num(L.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed']], 'k3')
+      o.innerHTML = `<div class="e-sech first"><span class="e-kick">${esc(ap[0])}</span><span>${esc(ap[1].replace(/\s*[–—]\s*/g, ' '))}</span></div>`
+        + sCells([[num(L.length), L.length === 1 ? 'accident within 40 km' : 'accidents within 40 km'], [num(nf), nf === 1 ? 'was fatal' : 'were fatal'], [num(L.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed']], 'k3')
         + (L.length ? (open ? `<div class="e-sech"><span class="e-kick">What went wrong</span><span>Cases per cause</span></div>${lensBars(L.filter(r => !r[I.nr]))}` : '')
-          + `<div class="e-lhead"><b>${open ? `${num(L.length)} cases` : 'The three nearest'}</b>${open ? `<button class="e-link" id="apmap">Show on the map ${ARROW}</button>` : '<span>Nearest first</span>'}</div>`
+          + `<div class="e-lhead"><b>${open ? `${num(L.length)} ${L.length === 1 ? 'case' : 'cases'}` : L.length >= 3 ? 'The three nearest' : L.length === 2 ? 'The two nearest' : 'The nearest'}</b>${open ? `<button class="e-link" id="apmap">Show on the map ${ARROW}</button>` : '<span>Nearest first</span>'}</div>`
           + shown.map(([r, d]) => eRow(r, { pre: dist(d) })).join('')
           + (open ? (near.length > sst.shown ? '<button class="more" id="apmore">Show more</button>' : '') : L.length > 3 ? sLock(`<b>${num(L.length - 3)} more cases are part of Wingtale Plus,</b> with the causes around ${esc(ap[0])} and all of them on the map.`) : '')
           : '<div class="e-empty"><b>Nothing on record here</b><p>No accident within 40 km of this airfield is in Wingtale.</p></div>')
@@ -1013,46 +1041,56 @@ function renderStats(h: string) {
 
 /* ---------- you, stories ---------- */
 const DOCS: Record<string, [string, string]> = {
-  sources: ['Sources and licences', `<p>Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national investigation boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale.</p>
+  sources: ['Sources and licences', `<p>Cases come from the final and preliminary reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national investigation boards, reused under each country's rules for public information. Summaries and takeaways are written with the help of AI and checked against the report.</p>
+    <p>Some accidents have no public report. They are marked and show basic facts from public records. Where a case shows a Public summary, that text comes from Wikipedia under the licence CC BY-SA 4.0.</p>
     <p>The Airbus A350 photo in the introduction is by Gyrostat, Wikimedia Commons, licence CC BY-SA 4.0.</p>
-    <p>Aircraft photos come from Wikimedia Commons under free licences. The photographer and the licence are named on each photo. Photos marked Same type or Similar aircraft show another aircraft, not the one involved. Images in the section From the report come from the investigation report itself.</p>
+    <p>Aircraft photos come from Wikimedia Commons under free licences. The photographer and the licence are named on each photo. Photos marked Same type or Similar aircraft show a different aircraft of the same or a similar type. Images in the section From the report come from the investigation report itself.</p>
     <p>Map data © OpenStreetMap contributors, served by OpenFreeMap. Airfield positions from OurAirports, public domain.</p>
-    <p>Wingtale is built with open source software, among it MapLibre GL JS (BSD 3-Clause), Capacitor (MIT) and the typefaces Inter, Inter Tight, JetBrains Mono and Source Serif 4 (SIL Open Font License 1.1).</p>`],
-  made: ['How Wingtale is made', `<p>Each case is summarised with the help of AI from the official report and checked against that report in further passes. The deadliest airline accidents and every full story were read case by case.</p>
+    <p>Wingtale is built with open source software, including MapLibre GL JS (BSD 3-Clause), Capacitor (MIT) and the typefaces Inter, Inter Tight, JetBrains Mono and Source Serif 4 (SIL Open Font License 1.1).</p>`],
+  made: ['How Wingtale is made', `<p>Each case is summarised with the help of AI from the official report and then checked against that report again. The deadliest airline accidents and every full story were checked by hand, one by one.</p>
     <p>Mistakes can still happen, so the official report always has the final word. Every case links to it where it is public. Cases without a public report are marked and carry only the basic facts.</p>
     <p>For private flights in Europe we leave out registrations, ages and flying hours, so that no private person can be identified.</p>
     <p>If something is wrong, use Report a problem at the end of the case. We read every message.</p>`],
   terms: ['Terms of use', `<p>Wingtale is a learning tool about aviation safety. The map, the search and three cases a day are free. It is published by Fivian Digital, Leon Fivian, Switzerland.</p>
-    <p>Wingtale Plus removes the daily limit and opens all long stories and the aircraft type and airfield pages in Stats. You can buy it as a monthly or yearly subscription or as a one time purchase. The price is shown before you buy and is charged by Google Play or the Apple App Store. Subscriptions renew automatically for the same period until you cancel, at the latest 24 hours before the current period ends. You cancel in your store account settings. Refunds follow the rules of the store you bought from.</p>
+    <p>Wingtale Plus removes the daily limit and opens all full stories and the aircraft type and airfield pages in Stats. You can buy it as a monthly or yearly subscription or as a one-time purchase. The price is shown before you buy and is charged by Google Play or the Apple App Store. Subscriptions renew automatically for the same period until you cancel, at the latest 24 hours before the current period ends. You cancel in your store account settings. Refunds follow the rules of the store you bought from.</p>
     <p>The content is general information. It does not replace flight training, aircraft manuals, official publications or the investigation reports themselves, and it must not be used to plan or carry out a flight.</p>
     <p>We take care to get the facts right, but we cannot guarantee that every case is complete, current and free of errors. To the extent the law allows, we accept no liability for damage that results from using the app.</p>
     <p>Wingtale is not connected to any investigation authority, airline or manufacturer. Names and marks belong to their owners.</p>
     <p>You may use the app for yourself and share single cases. Copying the database as a whole is not allowed. Photos keep the licence named on them.</p>
     <p>Swiss law applies. The place of jurisdiction is the publisher's place of residence in Switzerland, unless the law gives you another one.</p>`],
 }
-function openDoc(k: string) {
-  const sh = document.getElementById('sheet')!, d = DOCS[k]
-  sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>${d[0]}</h2><button class="x" id="dcx" aria-label="Close">${ic('close')}</button></div><div class="doc">${d[1]}</div></div>`
-  sh.classList.remove('hidden'); document.getElementById('dcx')!.onclick = () => sh.classList.add('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') }
+async function openDoc(k: string, back?: () => void) {
+  const sh = document.getElementById('sheet')!
+  pwToken++
+  let d = DOCS[k]
+  if (k === 'privacy') {
+    // the privacy text has one source, the page that is also public on the web
+    let body = '<p>The privacy policy could not be loaded. You find it at wingtaleapp.com/app/privacy.html</p>'
+    try { const t = await (await fetch('./privacy.html')).text(); const m = t.match(/<\/h1>([\s\S]*)<\/main>/); if (m) body = m[1] } catch { /* keep the fallback */ }
+    d = ['Privacy policy', body]
+  }
+  const close = () => { sh.classList.add('hidden'); back?.() }
+  sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>${d[0]}</h2><button class="x" id="dcx" aria-label="${back ? 'Back' : 'Close'}">${ic(back ? 'back' : 'close')}</button></div><div class="doc">${d[1]}</div></div>`
+  sh.classList.remove('hidden'); document.getElementById('dcx')!.onclick = close; sh.onclick = e => { if (e.target === sh) close() }
 }
 function renderYou() {
   const ids = [...saved].filter(i => byId.has(i)).reverse()
   const hap = load('wt-haptic', true), nLong = rows.filter(r => r[I.long]).length
-  document.getElementById('youview')!.innerHTML = `<div class="page ed"><div class="e-top"><b>You</b><span>Wingtale 2.0</span></div>
+  document.getElementById('youview')!.innerHTML = `<div class="page ed"><div class="e-top"><b>You</b><span></span></div>
     <div class="e-sec"><span class="e-kick">Saved cases</span><span>${ids.length}</span></div>
     ${ids.length ? ids.map(i => eRow(byId.get(i)!)).join('')
       : `<div class="e-empty"><b>Nothing saved yet</b><p>Open a case and tap Save to keep it here.</p><a class="e-link" href="#">Open the map ${ARROW}</a></div>`}
-    ${!PLUS_LIVE ? '' : plus ? `<div class="e-sec"><span class="e-kick">Wingtale Plus</span><span>Active</span></div><div class="e-empty"><b>You have Wingtale Plus</b><p>Thank you for supporting Wingtale. Every case, every long story and all of Stats are open.</p></div>`
+    ${!PLUS_LIVE ? '' : plus ? `<div class="e-sec"><span class="e-kick">Wingtale Plus</span><span>Active</span></div><div class="e-empty"><b>You have Wingtale Plus</b><p>Thank you for supporting Wingtale. Every case, every full story and all of Stats are open.</p></div>`
       : `<div class="e-sec"><span class="e-kick">Wingtale Plus</span><span>${limitOn ? `${readsToday().length} of ${FREE_PER_DAY} free cases read today` : 'Optional'}</span></div>
-      <div class="e-plus"><div class="big"><b>${nLong}</b><span>long stories, told from<br>start to finish</span></div>
-      <div class="two"><div><b>Also in Plus</b>No daily limit, plus your aircraft type and your airfield in Stats</div><div><b>Always free</b>The map, the search and ${FREE_PER_DAY} cases a day</div></div>
+      <div class="e-plus"><div class="big"><b>${nLong}</b><span>full stories, told from<br>start to finish</span></div>
+      <div class="two"><div><b>Also in Wingtale Plus</b>No daily limit. Your aircraft type and your airfield in Stats</div><div><b>Always free</b>The map, the search and ${FREE_PER_DAY} cases a day</div></div>
       <button class="e-cta" id="getplus">See Wingtale Plus ${ARROW}</button></div>`}
     <div class="e-sec"><span class="e-kick">Settings</span></div>
     <div class="e-set"><span>Theme</span><div class="e-sw" role="group" aria-label="Theme"><button id="thL" class="${dark ? '' : 'on'}">Light</button><button id="thD" class="${dark ? 'on' : ''}">Dark</button></div></div>
     ${Capacitor.isNativePlatform() ? `<div class="e-set"><span>Vibration on tap</span><div class="e-sw" role="group" aria-label="Vibration"><button id="hpOn" class="${hap ? 'on' : ''}">On</button><button id="hpOff" class="${hap ? '' : 'on'}">Off</button></div></div>` : ''}
     <div class="e-sec"><span class="e-kick">About Wingtale</span></div>
-    <button class="e-lnk" data-doc="made">How Wingtale is made${ic('chev', 18)}</button><button class="e-lnk" data-doc="sources">Sources and licences${ic('chev', 18)}</button><button class="e-lnk" data-doc="terms">Terms of use${ic('chev', 18)}</button><a class="e-lnk" href="./privacy.html" target="_blank" rel="noopener">Privacy policy${ic('chev', 18)}</a><a class="e-lnk" href="mailto:wingtaleapp@gmail.com">Contact us${ic('chev', 18)}</a><button class="e-lnk" id="reonb">Show the introduction again${ic('chev', 18)}</button>
-    ${PLUS_LIVE && plusOn ? `<button class="e-lnk" id="yrest">Restore purchases${ic('chev', 18)}</button>` : ''}
+    <button class="e-lnk" data-doc="made">How Wingtale is made${ic('chev', 18)}</button><button class="e-lnk" data-doc="sources">Sources and licences${ic('chev', 18)}</button><button class="e-lnk" data-doc="terms">Terms of use${ic('chev', 18)}</button><button class="e-lnk" data-doc="privacy">Privacy policy${ic('chev', 18)}</button><a class="e-lnk" href="mailto:wingtaleapp@gmail.com">Contact us${ic('chev', 18)}</a><button class="e-lnk" id="reonb">Show the introduction again${ic('chev', 18)}</button>
+    ${PLUS_LIVE && plusOn && !plus ? `<button class="e-lnk" id="yrest">Restore purchases${ic('chev', 18)}</button>` : ''}
     <p class="e-ver">Wingtale 2.0 · ${num(rows.length)} cases · Made in Switzerland by Fivian Digital</p></div>`
   document.getElementById('thL')!.onclick = () => { if (dark) { setTheme(false); renderYou() } }
   document.getElementById('thD')!.onclick = () => { if (!dark) { setTheme(true); renderYou() } }
@@ -1061,7 +1099,7 @@ function renderYou() {
   document.querySelectorAll<HTMLButtonElement>('#youview [data-doc]').forEach(b => b.onclick = () => openDoc(b.dataset.doc!))
   document.getElementById('reonb')!.onclick = () => { if (!document.querySelector('.onb')) onboarding() }
   const gp = document.getElementById('getplus'); if (gp) gp.onclick = () => openPaywall()
-  const yr = document.getElementById('yrest'); if (yr) yr.onclick = () => openPaywall()
+  const yr = document.getElementById('yrest'); if (yr) yr.onclick = async () => { hint('Looking for your purchase'); const m = await restorePlus(); hint(m || 'Your purchase is restored.', 5000) }
 }
 /* ---------- Wingtale Plus ---------- */
 // Public RevenueCat SDK keys, made to ship inside the app. With PLUS_LIVE false everything is free and no paywall is shown.
@@ -1070,72 +1108,90 @@ const PLUS_LIVE = true
 const plusOn = PLUS_LIVE && Capacitor.isNativePlatform() && !!RC_KEY[Capacitor.getPlatform()]
 let plus = load('wt-plus', false)
 const FREE_STORIES = new Set(['fr-cc93d9f1bdd6', 'w-cf0fd1cb8d32', 'w-6f2a734c5504'])
-function storyOfDay(): Row | null { const st = rows.filter(r => r[I.long] && r[I.img]); return st.length ? st[Math.floor(Date.now() / 864e5) % st.length] : null }
+const localDay = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)
+let sodCache: [number, Row | null] = [-1, null]
+function storyOfDay(): Row | null { const d = localDay(); if (sodCache[0] !== d || !sodCache[1]) { const st = rows.filter(r => r[I.long] && r[I.img]); sodCache = [d, st.length ? st[d % st.length] : null] } return sodCache[1] }
 const canRead = (id: string) => !PLUS_LIVE || plus || FREE_STORIES.has(id) || storyOfDay()?.[I.id] === id
 /* Free readers open this many different cases a day. Saved cases, the three free stories and the story of the day never count.
    The limit only runs where Plus can be bought, so the web preview stays open. */
 const FREE_PER_DAY = 3
 const limitOn = plusOn || load('wt-limit-test', false)
 const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
-function readsToday(): string[] { const v = load<{ d: string; ids: string[] }>('wt-reads', { d: '', ids: [] }); return v.d === dayKey() ? v.ids : [] }
+function readsToday(): string[] { const v = load<{ d: string; ids: string[] }>('wt-reads', { d: '', ids: [] }); return v && v.d === dayKey() && Array.isArray(v.ids) ? v.ids : [] }
 const limitFree = (id: string) => saved.has(id) || FREE_STORIES.has(id) || storyOfDay()?.[I.id] === id
 function allowCase(id: string) {
   if (!limitOn || plus || limitFree(id)) return true
   const ids = readsToday()
-  if (ids.includes(id)) return true
-  if (ids.length >= FREE_PER_DAY) return false
-  store('wt-reads', { d: dayKey(), ids: [...ids, id] }); return true
+  return ids.includes(id) || ids.length < FREE_PER_DAY
 }
-function setPlus(v: boolean) { if (v === plus) return; plus = v; store('wt-plus', v); for (const k of ['storiesview', 'statsview']) { const el = document.getElementById(k); if (el) el.dataset.k = '' } route() }
+function countRead(id: string) { if (!limitOn || plus || limitFree(id)) return; const ids = readsToday(); if (!ids.includes(id)) store('wt-reads', { d: dayKey(), ids: [...ids, id] }) }
+function setPlus(v: boolean) { if (v === plus) return; plus = v; store('wt-plus', v); for (const k of ['storiesview', 'statsview']) { const el = document.getElementById(k); if (el) el.dataset.k = '' } const cv = document.getElementById('caseview')!, top = cv.scrollTop; route(); if (top) setTimeout(() => { cv.scrollTop = top }, 400) }
 async function initPlus() {
   if (!plusOn) return
   try {
-    await Purchases.configure({ apiKey: RC_KEY[Capacitor.getPlatform()] })
+    if (!rcReady) { await Purchases.configure({ apiKey: RC_KEY[Capacitor.getPlatform()] }); rcReady = true; await Purchases.addCustomerInfoUpdateListener(ci => { const was = plus; setPlus(hasPlus(ci)); if (!was && plus) hint('Wingtale Plus is active.', 5000) }) }
     const { customerInfo } = await Purchases.getCustomerInfo()
-    setPlus(Object.keys(customerInfo.entitlements.active).length > 0)
-    await Purchases.addCustomerInfoUpdateListener(ci => setPlus(Object.keys(ci.entitlements.active).length > 0))
+    setPlus(hasPlus(customerInfo))
   } catch { /* keep the cached state when the store cannot be reached */ }
+}
+let pwToken = 0, rcReady = false
+const hasPlus = (ci: any) => !!ci?.entitlements?.active?.premium || Object.keys(ci?.entitlements?.active || {}).length > 0
+async function restorePlus(): Promise<string> {
+  try { if (!rcReady) await initPlus(); const r = await Purchases.restorePurchases(); if (hasPlus(r.customerInfo)) { setPlus(true); return '' } return 'No earlier purchase was found for this store account.' }
+  catch { return 'Restoring did not work. Check your connection and try again.' }
 }
 async function openPaywall(why = '') {
   const sh = document.getElementById('sheet')!
+  const tok = ++pwToken
   const nLong = rows.filter(r => r[I.long]).length
-  const frame = (body: string) => { const was = !!sh.querySelector('.e-pw'); sh.innerHTML = `<div class="sheet-in e-pw"${was ? ' style="animation:none"' : ''}><div class="e-top"><span class="e-kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
+  const shut = () => { pwToken++; sh.classList.add('hidden') }
+  const foot = `<p class="ls"><button id="pwres">Restore purchases</button><button id="pwterms">Terms</button><button id="pwpriv">Privacy</button></p>`
+  const wireFoot = (say: (m: string) => void) => {
+    const r = document.getElementById('pwres'); if (r) r.onclick = async () => { r.textContent = 'Looking'; const m = await restorePlus(); if (tok !== pwToken) return; if (!m) { shut(); hint('Your purchase is restored.') } else say(m) }
+    const t = document.getElementById('pwterms'); if (t) t.onclick = () => openDoc('terms', () => openPaywall(why))
+    const p = document.getElementById('pwpriv'); if (p) p.onclick = () => openDoc('privacy', () => openPaywall(why))
+  }
+  const fail = (text: string, msg = '') => { frame(`<p class="e-note">${text}</p>${msg ? `<p class="killed" style="margin:12px 0 0;white-space:normal">${esc(msg)}</p>` : ''}<button class="e-cta" id="pwretry">Try again</button>${foot}`); if (tok !== pwToken) return; document.getElementById('pwretry')!.onclick = () => openPaywall(why); wireFoot(m => fail(text, m)) }
+  const frame = (body: string) => { if (tok !== pwToken) return; const was = !!sh.querySelector('.e-pw'); sh.innerHTML = `<div class="sheet-in e-pw"${was ? ' style="animation:none"' : ''}><div class="e-top"><span class="e-kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
     <h2 class="pwh">${why || 'Read as much as you want'}</h2>
     <div class="e-ben"><div><i>${num(rows.length)}</i><span><b>No daily limit</b>Open as many cases as you like</span></div>
-      <div><i>${nLong}</i><span><b>All long stories</b>The whole flight, minute by minute</span></div>
+      <div><i>${nLong}</i><span><b>All full stories</b>The whole flight with timeline and key findings</span></div>
       <div><i>${ic('stats', 22)}</i><span><b>Your aircraft, your airfield</b>What happened with your type and near your home base</span></div>
-      <div><i>${ic('plus', 22)}</i><span><b>It keeps growing</b>New accidents and stories with every update</span></div></div>${body}</div>`
-    sh.classList.remove('hidden'); document.getElementById('pwx')!.onclick = () => sh.classList.add('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') } }
+      <div><i>${ic('plus', 22)}</i><span><b>New cases are added</b>Recent accidents and new stories come with updates</span></div></div>${body}</div>`
+    sh.classList.remove('hidden'); document.getElementById('pwx')!.onclick = shut; sh.onclick = e => { if (e.target === sh) shut() } }
   const demo = !plusOn && load('wt-limit-test', false)   // layout check in a browser, cannot buy anything
-  if (!plusOn && !demo) { frame('<p class="e-note">Wingtale Plus is available in the Wingtale app for Android and iPhone.</p>'); return }
+  if (!plusOn && !demo) { frame('<p class="e-note">Wingtale Plus is available in the Wingtale app for Android, iPhone and iPad.</p>'); return }
   frame('<p class="e-note">Loading prices</p>')
   let pkgs: any[] = []
   if (demo) pkgs = [['MONTHLY', 1.9, 'CHF 1.90'], ['ANNUAL', 12, 'CHF 12.00'], ['LIFETIME', 19, 'CHF 19.00']].map(([t, p, s]) => ({ packageType: t, product: { price: p, priceString: s, title: '' } }))
-  else try { const o = await Purchases.getOfferings(); pkgs = o.current?.availablePackages || [] } catch { /* handled below */ }
-  if (!pkgs.length) { frame('<p class="e-note">The store could not be reached. Check your connection and try again.</p>'); return }
+  else try { if (!rcReady) await initPlus(); const o = await Purchases.getOfferings(); pkgs = o.current?.availablePackages || [] } catch { /* handled below */ }
+  if (tok !== pwToken) return
+  if (!pkgs.length) { fail('The store could not be reached. Check your connection and try again.'); return }
   const ORD = ['MONTHLY', 'ANNUAL', 'LIFETIME']
   pkgs.sort((a, b) => (ORD.indexOf(a.packageType) + 9) % 9 - (ORD.indexOf(b.packageType) + 9) % 9)
   let sel = pkgs.findIndex(p => p.packageType === 'ANNUAL'); if (sel < 0) sel = 0
   const per = (p: any) => ({ ANNUAL: 'per year', MONTHLY: 'per month', LIFETIME: 'once, for good', WEEKLY: 'per week' } as Record<string, string>)[p.packageType] || ''
   const name = (p: any) => ({ ANNUAL: 'Yearly', MONTHLY: 'Monthly', LIFETIME: 'Lifetime', WEEKLY: 'Weekly' } as Record<string, string>)[p.packageType] || p.product.title
-  const cta = (p: any) => ({ ANNUAL: 'Start yearly plan', MONTHLY: 'Start monthly plan', LIFETIME: 'Buy once' } as Record<string, string>)[p.packageType] || 'Start Plus'
+  const cta = (p: any) => ({ ANNUAL: 'Start yearly plan', MONTHLY: 'Start monthly plan', LIFETIME: 'Buy once' } as Record<string, string>)[p.packageType] || 'Start Wingtale Plus'
   const renew = (p: any) => ({ ANNUAL: 'Renews every year until you cancel in your store account.', MONTHLY: 'Renews every month until you cancel in your store account.', LIFETIME: 'One payment, no subscription. Future updates included.' } as Record<string, string>)[p.packageType] || 'Renews automatically until you cancel in your store account.'
   const mo = pkgs.find(p => p.packageType === 'MONTHLY'), yr = pkgs.find(p => p.packageType === 'ANNUAL')
   const save = mo && yr && mo.product.price > 0 ? Math.round((1 - yr.product.price / (mo.product.price * 12)) * 100) : 0
   const CHECK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
+  let busy = false
   const draw = (msg = '') => {
     frame(`<div class="e-plans" role="radiogroup" aria-label="Plan">${pkgs.map((p, i) => `<button class="e-pl${i === sel ? ' on' : ''}" role="radio" aria-checked="${i === sel}" data-i="${i}">${p.packageType === 'ANNUAL' && save >= 5 ? `<span class="sv">Save ${save}%</span>` : ''}<small>${esc(name(p))}<span class="rad">${i === sel ? CHECK : ''}</span></small><b>${esc(p.product.priceString)}</b><span>${esc(per(p))}</span></button>`).join('')}</div>
       ${msg ? `<p class="killed" style="margin:12px 0 0;white-space:normal">${esc(msg)}</p>` : ''}
       <button class="e-cta" id="pwbuy">${cta(pkgs[sel])}</button>
-      <p class="ren">${renew(pkgs[sel])}</p><p class="ls"><button id="pwres">Restore purchases</button><button id="pwterms">Terms</button><a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></p>`)
-    sh.querySelectorAll<HTMLButtonElement>('.e-plans .e-pl').forEach(b => b.onclick = () => { sel = +b.dataset.i!; buzz(); draw() })
+      <p class="ren">${renew(pkgs[sel])}</p>${foot}`)
+    if (tok !== pwToken) return
+    sh.querySelectorAll<HTMLButtonElement>('.e-plans .e-pl').forEach(b => b.onclick = () => { if (busy) return; sel = +b.dataset.i!; buzz(); draw() })
     document.getElementById('pwbuy')!.onclick = async () => {
+      if (busy) return; busy = true
       const b = document.getElementById('pwbuy') as HTMLButtonElement; b.disabled = true; b.textContent = 'Opening the store'
-      try { const r = await Purchases.purchasePackage({ aPackage: pkgs[sel] }); if (Object.keys(r.customerInfo.entitlements.active).length) { sh.classList.add('hidden'); setPlus(true); hint('Welcome to Wingtale Plus. Everything is open now.', 6000); buzz(true) } else draw('The purchase did not complete.') }
-      catch (e: any) { draw(e?.userCancelled || /cancel/i.test(String(e?.message)) ? '' : 'The purchase did not complete. You were not charged.') }
+      try { const r = await Purchases.purchasePackage({ aPackage: pkgs[sel] }); if (hasPlus(r.customerInfo)) { shut(); setPlus(true); hint('Welcome to Wingtale Plus. Everything is open now.', 6000); buzz(true) } else { busy = false; draw('The store took the purchase but Plus did not open yet. Tap Restore purchases in a moment.') } }
+      catch (e: any) { busy = false; draw(e?.userCancelled || /cancel/i.test(String(e?.message)) ? '' : /pending/i.test(String(e?.code) + String(e?.message)) ? 'Your payment is pending. Plus opens as soon as the store confirms it.' : 'The purchase did not complete. You were not charged.') }
     }
-    document.getElementById('pwres')!.onclick = async () => { try { const r = await Purchases.restorePurchases(); if (Object.keys(r.customerInfo.entitlements.active).length) { sh.classList.add('hidden'); setPlus(true); hint('Your purchase is restored.') } else draw('No earlier purchase was found for this store account.') } catch { draw('Restoring did not work. Try again later.') } }
-    document.getElementById('pwterms')!.onclick = () => openDoc('terms')
+    wireFoot(m => draw(m))
   }
   draw()
 }
@@ -1157,17 +1213,17 @@ function onboarding() {
     <button class="obcta" id="onext">${cta}${arrow}</button></div>`
   const draw = () => {
     stopGlobe?.(); stopGlobe = null
-    if (step === 0) el.innerHTML = frame('Welcome to Wingtale', 'Tap a dot and read what happened', 'Each dot is a real accident. The text comes from the official investigation report, in normal English.',
+    if (step === 0) el.innerHTML = frame('Welcome to Wingtale', 'Tap a dot and read what happened', 'Each dot is a real accident. The text is based on the official investigation report, in plain English.',
       `<div class="obglobe"><canvas id="obglobe"></canvas></div>
-       <div class="obnums"><div class="obbig"><b>${num(total)}</b><span>accidents from<br>official reports</span></div>
-       <div class="obfacts"><div><b>${countries}</b><span>countries</span></div><div><b>1990</b><span>to today</span></div><div><b>${longs}</b><span>long reads</span></div></div></div>`, 'Next')
+       <div class="obnums"><div class="obbig"><b>${num(total)}</b><span>accidents and serious incidents</span></div>
+       <div class="obfacts"><div><b>${countries}</b><span>countries</span></div><div><b>1990</b><span>to today</span></div><div><b>${longs}</b><span>full stories</span></div></div></div>`, 'Next')
     if (step === 1) el.innerHTML = frame('How a case reads', 'What you get for each accident', '',
-      `<div class="obq">${[['What happened', 'The flight from start to end'], ['Why', 'What the investigators found'], ['The lesson', 'What pilots took from it'], ['The report', 'A link to the original']].map(([t, d], k) => `<div><i>${k + 1}</i><span><b>${t}</b><em>${d}</em></span></div>`).join('')}</div>`, 'Next')
+      `<div class="obq">${[['What happened', 'The flight from start to finish'], ['Official cause', 'What the investigators found'], ['What to take from it', 'The lesson for pilots'], ['The original report', 'One tap away']].map(([t, d], k) => `<div><i>${k + 1}</i><span><b>${t}</b><em>${d}</em></span></div>`).join('')}</div>`, 'Next')
     if (step === 2) el.innerHTML = frame('Your map', 'Which flights should the map show?', 'Pick one to start. You can switch any time under Filter.',
       `<div class="obpick" role="radiogroup" aria-label="Flights on the map">
         <button class="obopt${pick === 'c' ? ' on' : ''}" role="radio" aria-checked="${pick === 'c'}" data-k="c"><span class="ph a">${T('onb/jet', '18% 40%')}${T('t/emb120')}${T('t/metro', '50% 60%')}</span><span class="tx"><span class="h">Airlines only<span class="rad">${pick === 'c' ? check : ''}</span></span><span class="n">${num(air)}</span><span class="p">Airliners and charter flights. The crashes that made the news.</span></span></button>
         <button class="obopt${pick === 'all' ? ' on' : ''}" role="radio" aria-checked="${pick === 'all'}" data-k="all"><span class="ph b">${T('t/c172', '50% 55%')}${T('t/ec135')}${T('t/glider', '50% 88%')}${T('t/cub')}${T('t/balloon', '60% 22%')}</span><span class="tx"><span class="h">All flights<span class="rad">${pick === 'all' ? check : ''}</span></span><span class="n">${num(total)}</span><span class="p">Plus small planes, helicopters, gliders and balloons.</span></span></button>
-      </div><p class="obcredit">Photos Gyrostat, Eddie Maloney, Biponacci, Md Shaifuzzaman, Matthias Zepper, Luiz82, Felix König, Alexander Novikov. Wikimedia Commons, CC BY and CC BY-SA.</p>`, 'Open the map')
+      </div><p class="obcredit">Photos Gyrostat, Eddie Maloney, Biponacci, Md Shaifuzzaman, Matthias Zepper, Luiz82, Felix König, Alexander Novikov. Wikimedia Commons, CC BY and CC BY‑SA.</p>`, 'Open the map')
     const gc = document.getElementById('obglobe') as HTMLCanvasElement | null
     if (gc && (window as any).wtGlobe) stopGlobe = (window as any).wtGlobe(gc, { dark, speed: 8, lon: -35 })
     const nx = document.getElementById('onext')!; nx.onclick = () => { buzz(); if (step === 2) done(); else { step++; draw() } }
@@ -1192,17 +1248,21 @@ function route() {
   if (view !== 'map') closeMres()
   document.querySelector('nav.tabs')!.classList.toggle('hidden', view === 'case')
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', (a as HTMLElement).dataset.t === (view === 'list' ? 'map' : view)))
-  if (!rows.length) { if (view === 'list' || view === 'case') { const el = document.getElementById(view + 'view')!; delete el.dataset.built; el.innerHTML = '<div class="loading">Loading cases</div>' } return }
+  if (!rows.length) {
+    if (view !== 'map') { const el = document.getElementById((view === 'stories' ? 'stories' : view) + 'view')!; delete el.dataset.built; el.dataset.k = ''
+      el.innerHTML = loadFailed ? '<div class="loading">The cases could not be loaded. Check your connection.<br><br><button class="more" onclick="location.reload()">Try again</button></div>' : '<div class="loading">Loading cases</div>' }
+    else if (loadFailed) hint('The cases could not be loaded. Check your connection and open the app again.', 9000)
+    return }
   if (view === 'list') renderList()
   if (view === 'case') renderCase(h.slice(5))
   if (view === 'you') renderYou()
   if (view === 'stories') renderStories()
   if (view === 'stats') renderStats(h)
-  if (view === 'map') map.resize()
+  if (view === 'map') { map.resize(); if (selected) pulse() }
 }
 let inApp = 0
-document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('nav.tabs a, .chip, .lchip, .fbtn, .readbtn, .cta, .seg button, .more, .circ, .e-cta, .e-irow, .e-crow, .e-trow, .e-lnk, .e-sw button, .e-seg button, .e-dec button, .e-op')) buzz() }, true)
-window.addEventListener('hashchange', () => { inApp++; closeFullMap(); const sh = document.getElementById('sheet')!; if (!sh.classList.contains('hidden')) closeSheet(); route() })
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('nav.tabs a, .chip, .lchip, .fbtn, .readbtn, .cta, .seg button, .more, .circ, .e-cta, .e-irow, .e-crow, .e-trow, .e-lnk, .e-sw button, .e-seg button, .e-dec button, .e-op, .e-row:not(.still), .e-otd, .peek, .many a, .mres button, .pill, .e-back, .e-backb, .e-link, .obback, .obskip, .sheet .x, #slsort, #csetx, .e-left button, .e-pw .ls button')) buzz() }, true)
+window.addEventListener('hashchange', ev => { inApp++; try { prevHash = decodeURIComponent(new URL(ev.oldURL).hash.slice(1)) } catch { prevHash = '' } closeFullMap(); const sh = document.getElementById('sheet')!; if (!sh.classList.contains('hidden')) closeSheet(); route() })
 if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
   if (fsMap) { closeFullMap(); return }
   if (document.querySelector('.onb')) { (document.getElementById('oback') || document.getElementById('oskip'))?.click(); return }
@@ -1210,7 +1270,9 @@ if (Capacitor.isNativePlatform()) App.addListener('backButton', () => {
   const sh = document.getElementById('sheet')!
   if (!sh.classList.contains('hidden')) { closeSheet(); return }
   if (!location.hash || location.hash === '#') {
-    if (selected) { selected = null; peek(null); (map.getSource('sel') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: [] }); return }
+    if (selected || !document.getElementById('peek')!.classList.contains('hidden')) { selected = null; peek(null); return }
+    if (!document.getElementById('timebar')!.classList.contains('hidden')) { document.getElementById('tclose')!.click(); return }
+    if (custom) { clearCustom(); return }
     App.exitApp(); return
   }
   if (inApp > 0) history.back(); else location.hash = ''
@@ -1248,9 +1310,9 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   setupTime()
   setTimeout(route)
 }).catch(() => {
+  loadFailed = true
   endIntro()
-  document.getElementById('lgCount')!.textContent = 'Could not load cases'
-  for (const id of ['listview', 'caseview']) document.getElementById(id)!.innerHTML = '<div class="loading">The cases could not be loaded. Check your connection.<br><br><button class="more" onclick="location.reload()">Try again</button></div>'
+  route()
 })
 }
 loadIndex()

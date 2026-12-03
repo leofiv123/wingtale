@@ -24,9 +24,10 @@
   "cause": "midair"
  },
  "fr-cc93d9f1bdd6": {
-  "lat": 3.07,
-  "lng": -30.56,
-  "exact": false
+  "lat": 3.066,
+  "lng": -30.562,
+  "exact": true,
+  "cc": null
  },
  "w-6f2a734c5504": {
   "lat": 44.41,

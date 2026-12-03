@@ -1,6 +1,7 @@
 package com.pilotcasebook.app;
 
 import android.os.Build;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.view.WindowManager;
 
@@ -19,12 +20,16 @@ public class MainActivity extends BridgeActivity {
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(lp);
         }
+        // Phones stay in portrait, tablets may rotate.
+        if (getResources().getConfiguration().smallestScreenWidthDp < 600) setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        fixTextSize();
         goFullscreen();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        fixTextSize();
         goFullscreen();
     }
 
@@ -32,6 +37,11 @@ public class MainActivity extends BridgeActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) goFullscreen();
+    }
+
+    // The layout is built for one text size. Without this a large system font makes texts collide.
+    private void fixTextSize() {
+        if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setTextZoom(100);
     }
 
     // Hide the status bar and the navigation bar. A swipe from the edge shows them briefly.
