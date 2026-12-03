@@ -744,6 +744,7 @@ function renderLearn() {
 /* ---------- you, stories ---------- */
 const DOCS: Record<string, [string, string]> = {
   sources: ['Sources and licences', `<p>Cases come from the final reports of the NTSB (USA), SUST (Switzerland), BFU (Germany), SUB (Austria), AAIB (United Kingdom), BEA (France), ATSB (Australia) and other national investigation boards, reused under each country's rules for public information. Summaries and takeaways are written by Wingtale.</p>
+    <p>The Airbus A350 photo in the introduction is by Gyrostat, Wikimedia Commons, licence CC BY-SA 4.0.</p>
     <p>Aircraft photos come from Wikimedia Commons under free licences. The photographer and the licence are named on each photo. Photos marked Same type or Similar aircraft show another aircraft, not the one involved. Images in the section From the report come from the investigation report itself.</p>
     <p>Map data © OpenStreetMap contributors, served by OpenFreeMap. Airfield positions from OurAirports, public domain.</p>
     <p>Wingtale is built with open source software, among it MapLibre GL JS (BSD 3-Clause), Capacitor (MIT) and the typefaces Inter, Inter Tight, JetBrains Mono and Source Serif 4 (SIL Open Font License 1.1).</p>`],
@@ -844,29 +845,39 @@ async function openPaywall() {
 }
 /* ---------- first launch ---------- */
 function onboarding() {
-  const el = document.createElement('div'); el.className = 'onb'; document.body.appendChild(el)
-  let step = 0, pick = filt.sec.size ? 'c' : 'all'
-  const n = rows.length ? (Math.floor(rows.length / 1000) * 1000).toLocaleString('en') : '11,000'
-  const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
-  const done = () => { if (location.hash.slice(1)) location.hash = ''; store('wt-onb', true); if (pick === 'all') setSec([]); else setSec(['c']); el.classList.add('out'); setTimeout(() => el.remove(), 320); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 700) }
+  const el = document.createElement('div'); el.className = 'onb ob'; document.body.appendChild(el)
+  let step = 0, pick = filt.sec.size ? 'c' : 'all', stopGlobe: (() => void) | null = null
+  const num = (n: number) => n.toLocaleString('en')
+  const total = rows.length || 11205, air = rows.filter(r => r[I.sec] === 'c').length || 2992
+  const countries = new Set(rows.map(r => r[I.cc]).filter(Boolean)).size || 174, longs = rows.filter(r => r[I.long]).length || 289
+  const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+  const check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
+  const T = (n: string, pos = 'center') => `<div style="background-image:url(${BASE}img/${n}.jpg);background-position:${pos}"></div>`
+  const done = () => { stopGlobe?.(); if (location.hash.slice(1)) location.hash = ''; store('wt-onb', true); if (pick === 'all') setSec([]); else setSec(['c']); el.classList.add('out'); setTimeout(() => el.remove(), 320); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 700) }
+  const frame = (kick: string, h1: string, sub: string, vis: string, cta: string) => `<div class="obin">
+    <div class="obtop"><span class="obprog">${step ? `<button class="obback" id="oback" aria-label="Back">${ic('back', 18)}</button>` : ''}<span>${step + 1} of 3</span><span class="segs">${[0, 1, 2].map(k => `<i class="${k <= step ? 'on' : ''}"></i>`).join('')}</span></span>${step < 2 ? '<button class="obskip" id="oskip">Skip</button>' : ''}</div>
+    <div class="obhead"><p class="obkick">${kick}</p><h1>${h1}</h1>${sub ? `<p class="obsub">${sub}</p>` : ''}</div>
+    <div class="obvis">${vis}</div>
+    <button class="obcta" id="onext">${cta}${arrow}</button></div>`
   const draw = () => {
-    const prog = `<div class="oprog"><i style="width:${(step + 1) * 100 / 3}%"></i></div>`
-    if (step === 0) el.innerHTML = `<div class="oin"><div class="otop"><span class="wm">Wingtale</span><button class="oskip" id="oskip">Skip</button></div>
-      <figure class="oimg"><img src="${BASE}img/fr-cc93d9f1bdd6.jpg" alt="An Air France Airbus A330 on the runway"><figcaption>Photo Pawel Kierzkowski · CC BY-SA 3.0</figcaption></figure>
-      <div class="otxt"><h1>Every dot is a flight that went wrong</h1><p>We read the official investigation reports so you don't have to dig through them. More than ${n} accidents, each told in plain words. What happened, why, and what pilots learned from it.</p></div>
-      <div class="ofoot"><button class="cta" id="onext">Get started${arrow}</button></div></div>`
-    if (step === 1) el.innerHTML = `<div class="oin"><div class="otop"><button class="circ" id="oback" aria-label="Back">${ic('back')}</button>${prog}</div>
-      <div class="otxt"><h1>What are you here for?</h1><p>We set up the map to match. You can switch any time under Filter.</p>
-      ${[['c', 'The big airline accidents', 'Air France 447, MH370 and the other cases people still talk about'], ['all', 'I fly myself', 'Light aircraft, gliders and helicopters. The accidents closest to your own flying']].map(([k, t, d]) => `<button class="oopt${pick === k ? ' on' : ''}" data-k="${k}"><span class="omark">${pick === k ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>' : ''}</span><span><b>${t}</b><span class="sub">${d}</span></span></button>`).join('')}</div>
-      <div class="ofoot"><button class="cta" id="onext">Continue${arrow}</button></div></div>`
-    if (step === 2) el.innerHTML = `<div class="oin"><div class="otop"><button class="circ" id="oback" aria-label="Back">${ic('back')}</button>${prog}</div>
-      <div class="otxt"><h1>${n} cases. Free.</h1><p>The map, the search and every single case cost nothing, and it stays that way.</p>
-      <ul class="olist"><li><b>From the people who investigated</b><span class="sub">NTSB, BEA, AAIB, SUST, BFU and other boards. Every case links to its report</span></li><li><b>Growing with every update</b><span class="sub">New reports come in and older accidents get added</span></li><li${PLUS_LIVE ? ' class="plus"' : ''}>${PLUS_LIVE ? '<span class="kick">Wingtale Plus, optional</span>' : ''}<b>${PLUS_LIVE ? 'The long reads cost extra' : 'Full stories for the big cases'}</b><span class="sub">${rows.filter(r => r[I.long]).length || 289} accidents told from start to finish${PLUS_LIVE ? '. Three are free, and so is the story of the day' : ', with timeline and findings'}</span></li></ul></div>
-      <div class="ofoot"><button class="cta" id="onext">Open the map${arrow}</button></div></div>`
+    stopGlobe?.(); stopGlobe = null
+    if (step === 0) el.innerHTML = frame('The accident archive', 'Every dot is a flight that went wrong', 'Official accident reports, retold in plain words, on one world map.',
+      `<div class="obglobe"><canvas id="obglobe"></canvas></div>
+       <div class="obnums"><div class="obbig"><b>${num(total)}</b><span>accidents from<br>official reports</span></div>
+       <div class="obfacts"><div><b>${countries}</b><span>countries</span></div><div><b>1990</b><span>to today</span></div><div><b>${longs}</b><span>long reads</span></div></div></div>`, 'Next')
+    if (step === 1) el.innerHTML = frame('Inside a case', 'Every case answers four questions', '',
+      `<div class="obq">${[['What happened', 'The flight, told in plain words'], ['Why', 'The cause the investigators found'], ['What pilots learned', 'The lesson for your own flying'], ['The official report', 'One tap to the original document']].map(([t, d], k) => `<div><i>${k + 1}</i><span><b>${t}</b><em>${d}</em></span></div>`).join('')}</div>`, 'Next')
+    if (step === 2) el.innerHTML = frame('Your map', 'Which flights should the map show?', 'Pick one to start. You can switch any time under Filter.',
+      `<div class="obpick" role="radiogroup" aria-label="Flights on the map">
+        <button class="obopt${pick === 'c' ? ' on' : ''}" role="radio" aria-checked="${pick === 'c'}" data-k="c"><span class="ph a">${T('onb/jet', '18% 40%')}${T('t/emb120')}</span><span class="tx"><span class="h">Airlines only<span class="rad">${pick === 'c' ? check : ''}</span></span><span class="n">${num(air)}</span><span class="p">Airline and commercial flights. The cases people still talk about.</span></span></button>
+        <button class="obopt${pick === 'all' ? ' on' : ''}" role="radio" aria-checked="${pick === 'all'}" data-k="all"><span class="ph b">${T('t/c172', '50% 55%')}${T('t/ec135')}${T('t/glider', '50% 88%')}${T('t/cub')}${T('t/balloon', '60% 22%')}</span><span class="tx"><span class="h">All flights<span class="rad">${pick === 'all' ? check : ''}</span></span><span class="n">${num(total)}</span><span class="p">Adds light aircraft, helicopters, gliders and balloons.</span></span></button>
+      </div><p class="obcredit">Photos Gyrostat, Eddie Maloney, Md Shaifuzzaman, Matthias Zepper, Luiz82, Felix König, Alexander Novikov. Wikimedia Commons, CC BY and CC BY-SA.</p>`, 'Open the map')
+    const gc = document.getElementById('obglobe') as HTMLCanvasElement | null
+    if (gc && (window as any).wtGlobe) stopGlobe = (window as any).wtGlobe(gc, { dark, speed: 8, lon: -35 })
     const nx = document.getElementById('onext')!; nx.onclick = () => { buzz(); if (step === 2) done(); else { step++; draw() } }
     const bk = document.getElementById('oback'); if (bk) bk.onclick = () => { step--; draw() }
     const sk = document.getElementById('oskip'); if (sk) sk.onclick = done
-    el.querySelectorAll<HTMLButtonElement>('.oopt').forEach(b => b.onclick = () => { pick = b.dataset.k!; buzz(); draw() })
+    el.querySelectorAll<HTMLButtonElement>('.obopt').forEach(b => b.onclick = () => { pick = b.dataset.k!; buzz(); draw() })
   }
   draw()
 }
@@ -923,7 +934,7 @@ document.body.classList.toggle('dark', dark)
 const introT0 = performance.now()
 function endIntro(then?: () => void) {
   const el = document.getElementById('intro'); if (!el) { then?.(); return }
-  setTimeout(() => { then?.(); el.classList.add('out'); buzz(true); setTimeout(() => el.remove(), 380) }, Math.max(0, 1700 - (performance.now() - introT0)))
+  setTimeout(() => { then?.(); el.classList.add('out'); buzz(true); setTimeout(() => { el.remove(); (window as any).wtIntroStop?.() }, 380) }, Math.max(0, 2000 - (performance.now() - introT0)))
 }
 function loadIndex() {
 fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return r.json() }).then(d => {
