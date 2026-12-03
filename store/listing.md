@@ -19,17 +19,16 @@ What you will find
 • Famous cases such as Air France 447, Swissair 111, US Airways 1549, Germanwings 9525 and MH370
 • Photos of the aircraft involved, with photographer and licence named
 • Search by flight number, airline, aircraft, place or registration
-• Filters by cause, years, fatalities, aircraft category and country
+• Filters by cause, years, fatalities and aircraft category
 • 289 full stories that tell a flight from start to finish, with timeline, findings and safety recommendations
 • Stats: what goes wrong most often, in which phase of flight, in which years, with your aircraft type and around your home airfield
-• A timeline that lets the accidents appear on the globe year by year
 • Save cases to read later
 
 Written for pilots, student pilots and anyone who wants to understand why aircraft crash and how flying became as safe as it is today.
 
 Summaries are written with the help of AI from the official reports and checked against them a second time. The official report always has the final word. Cases without a public report are clearly marked.
 
-The map, the search and three cases a day are free. Wingtale Plus removes the daily limit and opens all full stories and the aircraft type and airfield pages in Stats. It is available as a monthly or yearly subscription or as a one-time purchase.
+The map, the search and three cases a day are free. Wingtale Plus removes the daily limit and opens all full stories and all of Stats. It is available as a monthly or yearly subscription or as a one-time purchase.
 
 No account, no ads, no tracking.
 
@@ -51,7 +50,7 @@ air crash,aviation,accident,ntsb,pilot,plane,flight,safety,investigation,report,
 Same as the Google Play full description.
 
 ## What's new in 2.0 (both stores)
-Pilot Casebook is now Wingtale. A new world map with more than 11,000 accidents from official reports worldwide, aircraft photos, search by flight number, 289 full stories, a Stats section and a timeline.
+Pilot Casebook is now Wingtale. A new world map with more than 11,000 accidents from official reports worldwide, aircraft photos, search by flight number, 289 full stories, and a Stats section.
 
 German (de-DE / de-CH, add as extra language in both stores)
 Pilot Casebook heisst jetzt Wingtale. Neue Weltkarte mit über 11'000 Unfällen aus offiziellen Berichten, Fotos der Flugzeuge, Suche nach Flugnummer, Lernbereich und Zeitachse. Alle Fälle aus der Schweiz, Deutschland und Österreich sind weiterhin drin, die Texte sind neu auf Englisch.
