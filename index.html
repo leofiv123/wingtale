@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wingtale · Air accidents, clearly told</title>
+<meta name="description" content="More than 11,000 aviation accidents on a world map, each told in a few minutes from the official investigation report. For pilots, student pilots and aviation enthusiasts.">
+<meta property="og:title" content="Wingtale · Air accidents, clearly told">
+<meta property="og:description" content="More than 11,000 aviation accidents on a world map, told from the official reports.">
+<meta property="og:image" content="img/case.jpg">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<style>
+:root { --ink: #111; --muted: #5F5F5F; --line: #E6E4DE; --accent: #FF4F00; --accent-text: #B83A00; --night: #0A0D12; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header { background: var(--night); color: #fff; }
+nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; text-decoration: none; }
+.brand img { width: 32px; height: 32px; border-radius: 8px; }
+nav a.small { font-size: 15px; color: #C9D0DB; text-decoration: none; }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; padding: 48px 0 72px; }
+h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.035em; margin: 0 0 20px; }
+h1 em { font-style: normal; color: var(--accent); }
+.lead { font-size: 19px; color: #C9D0DB; max-width: 34em; margin: 0 0 28px; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; height: 52px; padding: 0 22px; border-radius: 999px; font-weight: 600; text-decoration: none; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.ghost { border: 1px solid #3A4250; color: #fff; }
+.phones { position: relative; height: 560px; }
+.phones img { position: absolute; width: 260px; border-radius: 34px; border: 8px solid #1B1F27; box-shadow: 0 30px 60px rgba(0,0,0,.45); }
+.phones .a { left: 0; top: 30px; }
+.phones .b { right: 0; top: 0; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 48px 0; border-bottom: 1px solid var(--line); }
+.stats b { display: block; font-size: 40px; letter-spacing: -0.03em; line-height: 1.1; }
+.stats span { color: var(--muted); font-size: 15px; }
+section { padding: 64px 0; border-bottom: 1px solid var(--line); }
+h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 32px; }
+.grid h3 { font-size: 19px; margin: 0 0 6px; }
+.grid p { margin: 0; color: var(--muted); }
+.k { font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent-text); text-transform: uppercase; letter-spacing: .04em; display: block; margin-bottom: 12px; }
+.split { display: grid; grid-template-columns: 1fr 300px; gap: 48px; align-items: center; }
+.split img { width: 100%; border-radius: 34px; border: 8px solid #1B1F27; }
+.sources { color: var(--muted); max-width: 46em; }
+footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; }
+footer a { margin-right: 18px; }
+@media (max-width: 820px) {
+  .hero, .split { grid-template-columns: 1fr; }
+  .phones { height: 480px; max-width: 420px; }
+  .phones img { width: 210px; }
+  .grid, .stats { grid-template-columns: 1fr; }
+  .split img { max-width: 300px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav><a class="brand" href="./"><img src="img/icon.png" alt="">Wingtale</a><a class="small" href="app/">Open the web app</a></nav>
+    <div class="hero">
+      <div>
+        <h1>Every air accident has a story. <em>Read it in minutes.</em></h1>
+        <p class="lead">Wingtale puts more than 11,000 aviation accidents on a world map. Each one is told from the official investigation report, with what happened, why it happened and what pilots can take from it.</p>
+        <div class="ctas">
+          <a class="btn primary" href="https://play.google.com/store/apps/details?id=com.pilotcasebook.app">Get it on Google Play</a>
+          <a class="btn ghost" href="app/">Try it in your browser</a>
+        </div>
+      </div>
+      <div class="phones"><img class="a" src="img/map.jpg" alt="Wingtale world map with accident locations"><img class="b" src="img/case.jpg" alt="Wingtale case page for Air France flight 447"></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="stats">
+    <div><b>11,000+</b><span>accidents and serious incidents</span></div>
+    <div><b>3,300</b><span>airline accidents since 1990, worldwide</span></div>
+    <div><b>30+</b><span>national investigation boards as sources</span></div>
+  </div>
+  <section>
+    <span class="k">How it works</span>
+    <h2>From a long report to a clear story</h2>
+    <div class="grid">
+      <div><h3>Find any case</h3><p>Spin the globe, tap a dot or search by flight number, airline, aircraft or registration.</p></div>
+      <div><h3>Understand it</h3><p>What happened, the phase of flight, the official cause and a takeaway, written for people who are not investigators.</p></div>
+      <div><h3>Go deeper</h3><p>Open the original report with one tap, see photos of the aircraft and read related cases.</p></div>
+    </div>
+  </section>
+  <section class="split">
+    <div>
+      <span class="k">Learn</span>
+      <h2>See the patterns behind the crashes</h2>
+      <p class="sources">Which causes kill most often, in which phase of flight accidents happen, what went wrong with the aircraft you fly and which accidents happened around your home airfield. Wingtale turns thousands of reports into lessons you can use before your next flight.</p>
+    </div>
+    <img src="img/learn.jpg" alt="Wingtale learn section">
+  </section>
+  <section>
+    <span class="k">Sources</span>
+    <h2>Built on official reports</h2>
+    <p class="sources">Cases come from the NTSB, AAIB, BEA, SUST, BFU, SUB, ATSB, TSB and many other national investigation boards. Summaries are written with the help of AI and checked against the report a second time. The official report always has the final word. Accidents without a public report are clearly marked.</p>
+  </section>
+</main>
+<footer class="wrap">
+  <a href="privacy.html">Privacy policy</a><a href="app/">Web app</a><a href="mailto:wingtaleapp@gmail.com">Contact</a>
+  <p>© 2026 Wingtale by Fivian Digital, Switzerland. Map data © OpenStreetMap contributors. Aircraft photos from Wikimedia Commons, credited in the app.</p>
+</footer>
+</body>
+</html>

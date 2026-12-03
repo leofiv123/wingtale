@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="./favicon.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Wingtale</title>
+<meta name="description" content="A free map of aviation accidents, from the official investigation reports.">
+  <script type="module" crossorigin src="./assets/index-g3FLUps3.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BtVD3UZx.css">
+</head>
+<body>
+<style>
+#intro{position:fixed;inset:0;z-index:100;background:#0A0D12;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s ease,transform .35s ease}
+#intro.out{opacity:0;transform:translateY(-14px);pointer-events:none}
+#intro canvas{width:min(84vw,50vh);height:min(84vw,50vh);opacity:0;transform:scale(.94);animation:wtglobe .9s cubic-bezier(.2,.8,.2,1) .05s forwards}
+#intro b{margin-top:28px;font:600 32px/1 'Inter Tight',system-ui,sans-serif;letter-spacing:-.02em;color:#fff;opacity:0;animation:wtup .45s ease .45s forwards}
+#intro span{margin-top:10px;font:500 14px/1.3 Inter,system-ui,sans-serif;color:#9AA3B2;opacity:0;animation:wtup .45s ease .65s forwards}
+@keyframes wtglobe{to{opacity:1;transform:none}}
+@keyframes wtup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){#intro *{animation:none!important;opacity:1!important;transform:none!important}}
+</style>
+<div id="intro" aria-hidden="true"><canvas id="wtglobe"></canvas><b>Wingtale</b><span>Air accidents, clearly told</span></div>
+<script>
+/* Rotating globe made of real accident dots. Used by the intro and the onboarding. */
+(function(){
+  var COL=['#8A93A3','#5AA9E6','#B08968','#FF4F00','#9B8CFF','#F2C94C','#FF6B9A','#3CCB8F','#2DD4D4'],data=null,wait=[],land=null
+  fetch('./data/land.json').then(function(r){return r.json()}).then(function(L){
+    land=L.map(function(l){var n=l.length/2,o={n:n,sl:new Float32Array(n),cl:new Float32Array(n),sp:new Float32Array(n),cp:new Float32Array(n)}
+      for(var i=0;i<n;i++){var lo=l[2*i]/10*Math.PI/180,la=l[2*i+1]/10*Math.PI/180;o.sl[i]=Math.sin(lo);o.cl[i]=Math.cos(lo);o.sp[i]=Math.sin(la);o.cp[i]=Math.cos(la)}return o})
+  }).catch(function(){})
+  fetch('./data/globe.json').then(function(r){return r.json()}).then(function(j){
+    var p=j.p,n=p.length,o={n:n,total:j.n,sl:new Float32Array(n),cl:new Float32Array(n),sp:new Float32Array(n),cp:new Float32Array(n),c:new Uint8Array(n)},D=Math.PI/18000
+    for(var i=0;i<n;i++){o.sp[i]=Math.sin(p[i][0]*D);o.cp[i]=Math.cos(p[i][0]*D);o.sl[i]=Math.sin(p[i][1]*D);o.cl[i]=Math.cos(p[i][1]*D);o.c[i]=p[i][2]}
+    data=o;wait.forEach(function(f){f()});wait=[]
+  }).catch(function(){})
+  window.wtGlobe=function(cv,opt){
+    opt=opt||{};var ctx=cv.getContext('2d'),raf=0,stopped=false,t0=performance.now(),still=matchMedia('(prefers-reduced-motion: reduce)').matches
+    var lon0=(opt.lon==null?-25:opt.lon)*Math.PI/180,tilt=(opt.tilt==null?24:opt.tilt)*Math.PI/180,st=Math.sin(tilt),ct=Math.cos(tilt),speed=(opt.speed==null?9:opt.speed)*Math.PI/180
+    function size(){var r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}
+    function frame(now){
+      if(stopped)return
+      if(!cv.width||cv.width<2)size()
+      var W=cv.width,H=cv.height,R=Math.min(W,H)/2-2,cx=W/2,cy=H/2,l0=lon0+(still?0:(now-t0)/1000*speed),s0=Math.sin(l0),c0=Math.cos(l0),dark=opt.dark!==false
+      ctx.clearRect(0,0,W,H)
+      var g=ctx.createRadialGradient(cx-R*.3,cy-R*.35,R*.1,cx,cy,R)
+      if(dark){g.addColorStop(0,'#1A2130');g.addColorStop(1,'#0E131C')}else{g.addColorStop(0,'#FBF6EC');g.addColorStop(1,'#EFE5D4')}
+      ctx.beginPath();ctx.arc(cx,cy,R,0,6.2832);ctx.fillStyle=g;ctx.fill()
+      ctx.lineWidth=Math.max(1,W/420);ctx.strokeStyle=dark?'rgba(255,255,255,.10)':'rgba(17,17,17,.10)';ctx.stroke()
+      ctx.lineWidth=Math.max(1,W/700);ctx.strokeStyle=dark?'rgba(255,255,255,.055)':'rgba(17,17,17,.06)'
+      for(var m=0;m<12;m++){var lm=m*Math.PI/6,sm=Math.sin(lm),cm=Math.cos(lm),on=false;ctx.beginPath()
+        for(var a=-84;a<=84;a+=6){var pa=a*Math.PI/180,sp=Math.sin(pa),cp=Math.cos(pa),cd=cm*c0+sm*s0,zz=st*sp+ct*cp*cd
+          if(zz<=0){on=false;continue}var xx=cx+cp*(sm*c0-cm*s0)*R,yy=cy-(ct*sp-st*cp*cd)*R;if(on)ctx.lineTo(xx,yy);else{ctx.moveTo(xx,yy);on=true}}
+        ctx.stroke()}
+      if(land){ctx.lineWidth=Math.max(1,W/520);ctx.strokeStyle=dark?'rgba(255,255,255,.26)':'rgba(17,17,17,.30)';ctx.beginPath()
+        for(var q=0;q<land.length;q++){var o=land[q],pen=false
+          for(var j=0;j<o.n;j++){var cl2=o.cl[j]*c0+o.sl[j]*s0,z2=st*o.sp[j]+ct*o.cp[j]*cl2
+            if(z2<=0){pen=false;continue}var x2=cx+o.cp[j]*(o.sl[j]*c0-o.cl[j]*s0)*R,y2=cy-(ct*o.sp[j]-st*o.cp[j]*cl2)*R;if(pen)ctx.lineTo(x2,y2);else{ctx.moveTo(x2,y2);pen=true}}}
+        ctx.stroke()}
+      var d=data;if(d){var ds=Math.max(2,W/135),last=-1
+        for(var i=0;i<d.n;i++){
+          var cdl=d.cl[i]*c0+d.sl[i]*s0,z=st*d.sp[i]+ct*d.cp[i]*cdl
+          if(z<=0.02)continue
+          var x=d.cp[i]*(d.sl[i]*c0-d.cl[i]*s0),y=ct*d.sp[i]-st*d.cp[i]*cdl
+          if(d.c[i]!==last){last=d.c[i];ctx.fillStyle=COL[last]}
+          ctx.globalAlpha=(dark?.5:.55)+.5*z
+          var k=ds*(.6+.4*z);ctx.fillRect(cx+x*R-k/2,cy-y*R-k/2,k,k)
+        }ctx.globalAlpha=1}
+      if(!still||!d)raf=requestAnimationFrame(frame)
+    }
+    size();raf=requestAnimationFrame(frame);if(!data)wait.push(function(){if(!stopped){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}})
+    return function(){stopped=true;cancelAnimationFrame(raf)}
+  }
+  var ic=document.getElementById('wtglobe');if(ic)window.wtIntroStop=window.wtGlobe(ic,{dark:true})
+})()
+</script>
+<div id="app"></div>
+</body>
+</html>
