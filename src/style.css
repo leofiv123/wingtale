@@ -1093,3 +1093,8 @@ body.searching .cset { display: none; }
 .e-stick > * { pointer-events: auto; }
 .e-stick.stuck { background-clip: border-box; }
 .e-dec button { padding: 15px 0 13px; font-size: 14px; }
+
+/* Zoom in on a spot with several cases: its own filled button, clear of the edges */
+.peek .zin { margin-left: auto; margin-right: 10px; height: 32px; min-width: 0; padding: 0 12px; border: 0; border-radius: 4px; background: #D14200; color: #fff; font: 600 12.5px/1 Inter, system-ui, sans-serif; }
+.peek .zin:active { transform: scale(.96); }
+.peek .meta b { font-weight: 600; }

@@ -298,7 +298,7 @@ function syncBadges() {
   document.querySelectorAll('[data-filter] .badge').forEach(b => { b.textContent = String(n); b.classList.toggle('hidden', !n) })
   const air = filt.sec.size === 1 && filt.sec.has('c')
   const mqi = document.getElementById('mq') as HTMLInputElement | null
-  if (mqi && rows.length) { const nn = rows.filter(pass).length, n = nn.toLocaleString('en'), what = custom ? (nn === 1 ? 'case' : 'cases') : air ? 'airline accidents' : 'accidents'; mqi.placeholder = innerWidth < 390 ? `${n} ${what}` : `Search ${n} ${what}` }
+  if (mqi && rows.length) { const nn = rows.filter(pass).length, n = nn.toLocaleString('en'), what = custom ? (nn === 1 ? 'case' : 'cases') : air ? 'airline accidents' : 'accidents'; mqBase = innerWidth < 390 ? `${n} ${what}` : `Search ${n} ${what}`; if (!exOn) mqi.placeholder = mqBase }
   document.getElementById('lgCount')!.classList.toggle('hidden', !tYear)
   if (tYear) applyTime()
 }
@@ -374,6 +374,28 @@ function searchRows(q: string, useFilter: boolean) {
   return { res, hidden, terms }
 }
 /* search on the map: results drop down under the field, picking one flies to its dot */
+/* The empty search field types example searches by itself, so people see what they can look for. It stops as soon as the field is used. */
+let mqBase = '', exOn = false, exTimer = 0
+const EXAMPLES = ['Swissair 111', 'Boeing 737', 'Zurich', 'Air France 447', 'Cessna 172', 'Heathrow', 'Concorde', 'MH370', 'Tenerife', 'HB-IWF']
+function exStop() { clearTimeout(exTimer); exOn = false; const mq = document.getElementById('mq') as HTMLInputElement | null; if (mq && mqBase) mq.placeholder = mqBase }
+function exStart() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !rows.length) return
+  const mq = document.getElementById('mq') as HTMLInputElement
+  const list = EXAMPLES.filter(e => searchRows(e, false).res.length > 0)
+  if (!list.length) return
+  let k = 0
+  const idle = () => document.activeElement === mq || !!mq.value || document.hidden || document.getElementById('mapview')!.classList.contains('hidden') || !!document.querySelector('.onb')
+  const wait = (ms: number, f: () => void) => { exTimer = window.setTimeout(f, ms) }
+  const round = () => {
+    if (idle()) { exOn = false; mq.placeholder = mqBase; wait(3000, round); return }
+    exOn = true
+    const word = list[k++ % list.length]; let i = 0
+    const type = () => { if (idle()) { exOn = false; mq.placeholder = mqBase; wait(3000, round); return } mq.placeholder = word.slice(0, ++i) + (i < word.length ? '|' : ''); if (i < word.length) wait(75, type); else wait(1500, del) }
+    const del = () => { if (idle()) { exOn = false; mq.placeholder = mqBase; wait(3000, round); return } mq.placeholder = word.slice(0, --i); if (i > 0) wait(32, del); else { exOn = false; mq.placeholder = mqBase; wait(3200, round) } }
+    type()
+  }
+  clearTimeout(exTimer); wait(3500, round)
+}
 function closeMres() { document.getElementById('mres')?.classList.add('hidden'); document.body.classList.remove('searching') }
 function drawMres() {
   const mq = document.getElementById('mq') as HTMLInputElement, box = document.getElementById('mres')!
@@ -400,7 +422,7 @@ function drawMres() {
   const all = document.getElementById('mall'); if (all) all.onclick = () => { listState.q = q; listState.shown = 50; mq.value = ''; closeMres(); location.hash = 'list' }
 }
 { const mq = document.getElementById('mq') as HTMLInputElement
-  mq.oninput = drawMres; mq.onfocus = drawMres
+  mq.oninput = drawMres; mq.onfocus = () => { exOn = false; mq.placeholder = mqBase; drawMres() }
   mq.onkeydown = e => { if (e.key === 'Enter') mq.blur(); if (e.key === 'Escape') { mq.value = ''; drawMres(); mq.blur() } }
   document.getElementById('mqx')!.onclick = () => { mq.value = ''; drawMres(); mq.focus() } }
 let pulseRaf = 0
@@ -1351,6 +1373,7 @@ fetch(`${BASE}data/index.json`).then(r => { if (!r.ok) throw new Error(); return
   endIntro(() => { if (oldUser) { store('wt-onb', true); welcomeBack() } else if (!load('wt-onb', false) && !location.hash.slice(1)) onboarding() })
   if (map.isStyleLoaded()) decorate()
   setupTime()
+  exStart()
   setTimeout(route)
 }).catch(() => {
   loadFailed = true
