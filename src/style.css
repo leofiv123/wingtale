@@ -942,3 +942,15 @@ nav.tabs a { padding: 0 13px; gap: 6px; white-space: nowrap; flex: none; }
 }
 @media (max-width: 380px) { .e-cells.k2 i { white-space: normal; } .e-read > b { font-size: 28px; } .e-read { gap: 7px; } }
 @media (max-height: 700px) { .e-ben div { grid-template-columns: 80px 1fr; } .e-ben i { font-size: 19px; } }
+
+/* 2D / 3D switch on the map */
+.mseg { display: flex; flex-direction: column; width: 52px; padding: 4px; gap: 2px; border-radius: 16px; background: var(--bg); box-shadow: var(--float); }
+.mseg button { height: 38px; border: 0; border-radius: 12px; background: none; font: 700 13px/1 Inter, system-ui, sans-serif; color: var(--muted); }
+.mseg button.on { background: var(--ink); color: var(--on-ink); }
+.dark .mseg { background: #1B1F27; box-shadow: 0 2px 12px rgba(0,0,0,.4), 0 0 0 1px #2A303B; }
+/* onboarding must never overlap, whatever the font size of the phone: rows keep their own height and the page scrolls if it has to */
+.obin { overflow-y: auto; }
+.obq > div { flex: 1 0 auto; padding: 12px 0; }
+.obq b, .obq em, .obhead h1, .obbig span, .obfacts span { overflow-wrap: anywhere; }
+.obbig { flex-wrap: wrap; row-gap: 8px; }
+.obglobe { flex: 1 0 110px; }

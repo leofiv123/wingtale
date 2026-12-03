@@ -78,7 +78,7 @@ app.innerHTML = `
     <div class="cset hidden" id="cset" role="status"></div>
     <span class="count hidden" id="lgCount"></span>
   </div>
-  <div class="side"><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
+  <div class="side"><div class="mseg" role="group" aria-label="Map view"><button id="m2d" aria-label="Flat map">2D</button><button id="m3d" aria-label="Globe">3D</button></div><button class="fbtn" id="bloc" aria-label="Show cases near me">${ic('locate')}</button><button class="fbtn" id="btime" aria-label="Show accidents over time">Years</button></div>
   <div class="timebar hidden" id="timebar"><button class="circ" id="tplay" aria-label="Play">${PLAY}</button><input type="range" id="trange" min="1990" max="2026" step="1" value="2026" aria-label="Year"><span id="tyear">2026</span><button class="circ" id="tclose" aria-label="Close timeline">${ic('close', 18)}</button></div>
   <a class="peek hidden" id="peek"></a>
   <div class="hint hidden" id="hint" role="status"></div>
@@ -145,9 +145,14 @@ function setTheme(d: boolean) {
 }
 function setGlobe(g: boolean) {
   globe = g; store('wt-globe', g)
+  syncDim()
   if (map.isStyleLoaded()) map.setProjection({ type: g ? 'globe' : 'mercator' })
   if (g) map.easeTo({ zoom: Math.min(map.getZoom(), 2.2) }); else if (map.getZoom() < 3) map.jumpTo({ center: [8.2, 46.8], zoom: 4.2 })
 }
+function syncDim() { document.getElementById('m2d')!.classList.toggle('on', !globe); document.getElementById('m3d')!.classList.toggle('on', globe) }
+document.getElementById('m2d')!.onclick = () => { if (globe) { buzz(); setGlobe(false) } }
+document.getElementById('m3d')!.onclick = () => { if (!globe) { buzz(); setGlobe(true) } }
+syncDim()
 document.getElementById('bloc')!.onclick = () => {
   const b = document.getElementById('bloc')!; b.classList.add('busy')
   navigator.geolocation?.getCurrentPosition(p => {
@@ -169,7 +174,7 @@ function welcomeBack() {
     <div class="sheet-foot"><button class="cta" id="wbgo">Los geht’s</button></div></div>`
   sh.classList.remove('hidden')
   document.getElementById('wbx')!.onclick = closeSheet
-  document.getElementById('wbgo')!.onclick = () => { closeSheet(); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 600) }
+  document.getElementById('wbgo')!.onclick = () => { closeSheet(); setTimeout(() => hint('Tap a dot to read what happened.', 8000), 600) }
   sh.onclick = e => { if (e.target === sh) closeSheet() }
 }
 function hint(t: string, ms = 4000) { const h = document.getElementById('hint')!; h.textContent = t; h.classList.remove('hidden'); clearTimeout((h as any)._t); (h as any)._t = setTimeout(() => h.classList.add('hidden'), ms) }
@@ -287,7 +292,6 @@ function openSheet() {
     const n = rows.filter(pass).length
     sh.innerHTML = `<div class="sheet-in"><div class="head"><h2>Filter</h2><button class="x" id="shx" aria-label="Close">${ic('close')}</button></div>
       <section><h3>Flights</h3><div class="seg light" role="group" aria-label="Flights"><button class="${filt.sec.size === 1 && filt.sec.has('c') ? 'on' : ''}" id="fAir">Airlines only</button><button class="${!filt.sec.size ? 'on' : ''}" id="fAll">All flights</button></div><span class="note" style="display:block;margin-top:8px">All flights adds light aircraft, gliders and helicopters</span></section>
-      <section><h3>Map</h3><div class="seg light" role="group" aria-label="Map"><button class="${!globe ? 'on' : ''}" id="fFlat">Flat map</button><button class="${globe ? 'on' : ''}" id="fGlobe">Globe</button></div></section>
       ${GROUPS.filter(g => g.key !== 'sec').map(g => `<section><h3>${g.label}</h3><div class="wrap">${g.opts.map(([k, l]) => `<button class="chip${filt[g.key].has(k) ? ' on' : ''}" data-g="${g.key}" data-k="${k}" aria-pressed="${filt[g.key].has(k)}">${l}</button>`).join('')}</div></section>`).join('')}
       <div class="sheet-foot"><button class="more" id="shr">Reset</button><button class="cta" id="sho">Show ${n.toLocaleString('en')} cases</button></div></div>`
     if (keep >= 0) { const si = sh.querySelector<HTMLElement>('.sheet-in')!; si.style.animation = 'none'; si.scrollTop = keep }
@@ -299,8 +303,6 @@ function openSheet() {
     document.getElementById('shx')!.onclick = closeSheet
     document.getElementById('fAir')!.onclick = () => { filt.sec = new Set(['c']); store('wt-f-sec', ['c']); draw() }
     document.getElementById('fAll')!.onclick = () => { filt.sec = new Set(); store('wt-f-sec', []); draw() }
-    document.getElementById('fFlat')!.onclick = () => { setGlobe(false); draw() }
-    document.getElementById('fGlobe')!.onclick = () => { setGlobe(true); draw() }
   }
   sh.innerHTML = ''; draw(); sh.classList.remove('hidden')
   sh.onclick = e => { if (e.target === sh) closeSheet() }
@@ -533,8 +535,8 @@ let caseToken = 0
 function renderLocked(v: HTMLElement, r: Row) {
   const read = readsToday().map(i => byId.get(i)).filter(Boolean) as Row[]
   v.innerHTML = `<div class="page ed e-lock"><div class="e-top"><b><button class="e-backb" id="lkback" aria-label="Back">${ic('back', 18)}</button>Back</b><span>${FREE_PER_DAY} of ${FREE_PER_DAY} free cases read today</span></div>
-    <p class="e-kick">Daily limit</p><h1 class="e-h1">You have read your ${FREE_PER_DAY} free cases for today</h1>
-    <p class="e-lede">Tomorrow you get ${FREE_PER_DAY} more. With Wingtale Plus you read as many as you like.</p>
+    <p class="e-kick">Daily limit</p><h1 class="e-h1">That was your ${FREE_PER_DAY} free cases for today</h1>
+    <p class="e-lede">You get ${FREE_PER_DAY} more tomorrow. With Plus you can keep reading now.</p>
     <div class="e-sech"><span class="e-kick">The case you wanted</span></div>
     <div class="e-row still"><span class="yr">${esc((r[I.date] || '').slice(0, 4))}</span><span class="bd"><span class="t">${esc(r[I.title])}</span><span class="m"><span>${esc(placeLine(r))}</span>${r[I.fat] ? `<span><b>${r[I.fat]} killed</b></span>` : ''}</span></span>${thumbOf(r) ? `<img src="${thumbOf(r)}" alt="">` : ''}</div>
     <button class="e-cta" id="lkplus">See Wingtale Plus ${ARROW}</button>
@@ -542,7 +544,7 @@ function renderLocked(v: HTMLElement, r: Row) {
     <div class="e-sech"><span class="e-kick">Read today</span><span>Still open</span></div>${read.map(x => eRow(x)).join('')}</div>`
   v.scrollTop = 0
   document.getElementById('lkback')!.onclick = () => (inApp > 0 ? history.back() : (location.hash = ''))
-  document.getElementById('lkplus')!.onclick = () => openPaywall(`You have read your ${FREE_PER_DAY} free cases for today`)
+  document.getElementById('lkplus')!.onclick = () => openPaywall(`That was your ${FREE_PER_DAY} free cases for today`)
 }
 async function renderCase(id: string) {
   const tok = ++caseToken
@@ -732,7 +734,7 @@ function renderStories() {
       ${feat ? `<a class="e-op" href="#case/${encodeURIComponent(feat[I.id])}"><span class="e-kick">Story of the day${PLUS_LIVE && !plus ? ' · free to read today' : ''}</span><h1>${esc(feat[I.fn] || feat[I.title])}</h1>${feat[I.fn] ? `<span class="e-lede">${esc(restTitle(feat))}</span>` : ''}
         <img src="${BASE}img/${encodeURIComponent(feat[I.id])}.jpg" alt=""><span class="pc"><span class="e-credit" id="stcred"></span><span class="e-link">Read the story ${ARROW}</span></span>
         <span class="e-cells"><span><b>${esc(d[0] || '')}</b><i>${d[2] ? `${+d[2]} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][+d[1] - 1]}` : 'year'}</i></span><span><b>${feat[I.fat] || 0}</b><i>killed</i></span>${feat[I.lens] ? `<span class="w"><b class="sm"><em style="background:${LCOL[feat[I.lens]]}"></em>${LENSES[feat[I.lens] - 1][1]}</b><i>cause, coloured as on the map</i></span>` : ''}</span></a>` : ''}
-      <div class="e-arch"><h2>All long reads</h2><span>${nAll} stories</span></div>
+      <div class="e-arch"><h2>All stories</h2><span>${nAll} stories</span></div>
       <div class="e-stick"><label class="e-find">${ic('search', 18)}<input id="stq" type="search" placeholder="Flight, aircraft or place" aria-label="Search stories" autocomplete="off" enterkeyhint="search"></label><div class="e-dec" id="stdec" role="group" aria-label="Decade"></div></div>
       <div id="stlist"></div></div>`
     const q = document.getElementById('stq') as HTMLInputElement
@@ -756,7 +758,7 @@ function fillStories() {
   el.innerHTML = (free.length ? `<div class="e-grp"><b>Always free</b><span>${free.length} stories</span></div>${free.map(r => eRow(r, { story: true })).join('')}` : '')
     + `<div class="e-grp"><b>${terms.length ? 'Matches' : dec[0] ? dec[1] : 'All'} ${list.length}</b><span>Newest first</span></div>`
     + (list.length ? list.slice(0, stS.shown).map(r => eRow(r, { story: true })).join('') + (list.length > stS.shown ? '<button class="more" id="stmore">Show more</button>' : '')
-      : `<div class="e-empty"><b>No story matches</b><p>The long reads cover ${rows.filter(r => r[I.long]).length} accidents. Every other case is on the map.</p><a class="e-link" href="#list">Search all cases ${ARROW}</a></div>`)
+      : `<div class="e-empty"><b>No story matches</b><p>There are ${rows.filter(r => r[I.long]).length} long stories so far. All other accidents are on the map.</p><a class="e-link" href="#list">Search all cases ${ARROW}</a></div>`)
   const m = document.getElementById('stmore'); if (m) m.onclick = () => { stS.shown += 60; fillStories() }
   const sl = el.querySelector<HTMLAnchorElement>('.e-empty .e-link'); if (sl) sl.onclick = () => { listState.q = stS.q; listState.shown = 50 }
 }
@@ -861,14 +863,14 @@ function renderStats(h: string) {
     v.innerHTML = `<div class="page ed e-st e-home"><div class="e-hrow"><h1>Stats</h1><div class="e-seg" role="group" aria-label="Flights"><button id="shA" class="${sst.air ? 'on' : ''}">Airlines</button><button id="shB" class="${sst.air ? '' : 'on'}">All flights</button></div></div>
       <div class="e-hero"><b>${num(B.length)}</b><span>${sst.air ? 'airline and charter<br>accidents and serious<br>incidents since 1990' : 'accidents and serious<br>incidents of all kinds<br>of flying since 1990'}</span></div>
       ${sCells([[num(B.filter(r => r[I.inj] === 3).length), 'were fatal'], [num(B.reduce((n, r) => n + (r[I.fat] || 0), 0)), 'people killed'], [new Set(B.map(r => r[I.cc]).filter(Boolean)).size, 'countries']])}
-      <div class="e-ihead"><span class="e-kick">Index</span><span>Six ways into the cases${PLUS_LIVE && !plus ? `, <span class="lko">${ic('lock', 12)}</span> needs Plus` : ''}</span></div>
+      <div class="e-ihead"><span class="e-kick">Index</span><span>Pick a topic${PLUS_LIVE && !plus ? `, <span class="lko">${ic('lock', 12)}</span> needs Plus` : ''}</span></div>
       ${row(1, 'causes', 'Causes', 'Eight causes, ranked', 'strip|' + LENSES.map(([id], k) => `<i style="flex:${lc[k]};background:${LCOL[id]}"></i>`).join(''), num(lc[li]), LENSES[li][1].toLowerCase() + ' leads')}
       ${row(2, 'phase', 'Phase of flight', 'Ground to landing', 'bars|' + pc.map((n, k) => `<i class="${k === pi ? 'hi' : ''}" style="height:${Math.max(6, n * 100 / pm)}%"></i>`).join(''), pct(pm, ps), PHN[PHO[pi]].toLowerCase())}
       ${row(3, 'types', 'Aircraft types', 'Cases per type family', 'lines|' + fams.slice(0, 3).map(f => `<i style="width:${f[1].length * 100 / fams[0][1].length}%"></i>`).join(''), fams.length, 'type families', true)}
       ${row(4, 'years', 'Years', 'Fatal accidents since 1990', 'bars thin|' + ys.map(n => `<i style="height:${Math.max(4, n * 100 / ym)}%"></i>`).join(''), ys[ly - 1990], `fatal in ${ly}`)}
       ${row(5, 'deadliest', 'Deadliest', 'The 25 worst cases', 'bars|' + dead.map((r, k) => `<i class="${k ? '' : 'hi'}" style="height:${Math.max(6, (r[I.fat] || 0) * 100 / (dead[0][I.fat] || 1))}%"></i>`).join(''), dead[0]?.[I.fat] || 0, `killed, ${dead[0] ? yearOf(dead[0]) : ''}`)}
       ${row(6, 'airfield', 'Around an airfield', 'Within 40 km of a code', 'ring|<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="13" cy="13" r="2" fill="#FF4F00"/><circle cx="8" cy="9" r="1.3" fill="currentColor"/><circle cx="17" cy="7" r="1.3" fill="currentColor"/><circle cx="18" cy="17" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/></svg>', '40 km', code ? `around ${esc(code)}` : 'all flights', true)}
-      <p class="e-note">Counted from the official reports behind the map. Updated with every new report.</p></div>`
+      <p class="e-note">All numbers come from the reports behind the map.</p></div>`
     document.getElementById('shA')!.onclick = () => { sst.air = true; store('wt-st-air', true); re() }
     document.getElementById('shB')!.onclick = () => { sst.air = false; store('wt-st-air', false); re() }
     fin(); return
@@ -899,7 +901,7 @@ function renderStats(h: string) {
     const all = sBase({ rep: true }), B = sBase({ rep: true, years: true, fatal: true })
     const rs = PHO.map(k => { const L = B.filter(r => r[I.ph] === k); return { k, n: L.length, f: L.filter(r => r[I.inj] === 3).length } })
     const mx = Math.max(1, ...rs.map(x => x.n)), none = B.filter(r => !r[I.ph]).length
-    v.innerHTML = sPage(['stats', 'Stats'], '02 Phase of flight', 'When it happens', 'From the ground to the landing, in the order of a flight.', sFilters({ years: true, fatal: true }) + sRes(B.length, all.length, 'cases with a report')
+    v.innerHTML = sPage(['stats', 'Stats'], '02 Phase of flight', 'When it happens', '', sFilters({ years: true, fatal: true }) + sRes(B.length, all.length, 'cases with a report')
       + `<div class="e-thead"><span>Phase</span><span class="r1">Cases</span><span class="r2">Fatal</span></div>`
       + rs.map((x, k) => `<a class="e-crow" href="#stats/phase/${x.k}"><span class="no">${k + 1}</span><span class="cn"><b>${PHN[x.k]}</b></span><span class="cc">${num(x.n)}</span><span class="cf">${pct(x.f, x.n) || '0%'}</span>${ic('chev', 16)}<span class="cbar"><span style="width:${x.n * 100 / mx}%;background:var(--bar)"><span style="width:${x.n ? x.f * 100 / x.n : 0}%;background:var(--ink)"></span></span></span></a>`).join('')
       + `<p class="e-note">Bar length is cases, the dark part is the fatal ones. For ${num(none)} cases the report names no phase.</p>`)
@@ -926,7 +928,7 @@ function renderStats(h: string) {
     }
     v.innerHTML = sPage(['stats', 'Stats'], `03 Aircraft types${lockTag()}`, 'Aircraft types', '', sFilters({ years: true })
       + `<label class="e-find box">${ic('search', 18)}<input id="stq2" type="search" placeholder="Search ${fams.length} type families" aria-label="Search type families" autocomplete="off" enterkeyhint="search"></label>
-      <p class="e-caveat">A count of cases and no safety rating. The types that fly the most appear the most, and without flight hours this says nothing about risk.</p>
+      <p class="e-caveat">This is a count. It says nothing about how safe a type is. Aircraft that fly a lot show up a lot.</p>
       <div class="e-thead"><span>Type family</span><span class="r0">Cases</span></div><div id="strows"></div>
       <p class="e-note">${num(fams.reduce((n, f) => n + f[1].length, 0))} of the ${num(sBase({ years: true, rep: true }).length)} cases with a report could be matched to a type family.</p>`)
     const q = document.getElementById('stq2') as HTMLInputElement; q.value = sst.tq
@@ -1043,7 +1045,7 @@ function renderYou() {
     ${!PLUS_LIVE ? '' : plus ? `<div class="e-sec"><span class="e-kick">Wingtale Plus</span><span>Active</span></div><div class="e-empty"><b>You have Wingtale Plus</b><p>Thank you for supporting Wingtale. Every case, every long story and all of Stats are open.</p></div>`
       : `<div class="e-sec"><span class="e-kick">Wingtale Plus</span><span>${limitOn ? `${readsToday().length} of ${FREE_PER_DAY} free cases read today` : 'Optional'}</span></div>
       <div class="e-plus"><div class="big"><b>${nLong}</b><span>long stories, told from<br>start to finish</span></div>
-      <div class="two"><div><b>Also in Plus</b>No daily limit, your aircraft type and your airfield in Stats</div><div><b>Always free</b>The map, the search and ${FREE_PER_DAY} cases a day</div></div>
+      <div class="two"><div><b>Also in Plus</b>No daily limit, plus your aircraft type and your airfield in Stats</div><div><b>Always free</b>The map, the search and ${FREE_PER_DAY} cases a day</div></div>
       <button class="e-cta" id="getplus">See Wingtale Plus ${ARROW}</button></div>`}
     <div class="e-sec"><span class="e-kick">Settings</span></div>
     <div class="e-set"><span>Theme</span><div class="e-sw" role="group" aria-label="Theme"><button id="thL" class="${dark ? '' : 'on'}">Light</button><button id="thD" class="${dark ? 'on' : ''}">Dark</button></div></div>
@@ -1098,11 +1100,11 @@ async function openPaywall(why = '') {
   const sh = document.getElementById('sheet')!
   const nLong = rows.filter(r => r[I.long]).length
   const frame = (body: string) => { const was = !!sh.querySelector('.e-pw'); sh.innerHTML = `<div class="sheet-in e-pw"${was ? ' style="animation:none"' : ''}><div class="e-top"><span class="e-kick">Wingtale Plus</span><button class="x" id="pwx" aria-label="Close">${ic('close')}</button></div>
-    <h2 class="pwh">${why || 'Every case and every story, without a limit'}</h2>
-    <div class="e-ben"><div><i>${num(rows.length)}</i><span><b>Read without a daily limit</b>Every case on the map, as many as you like</span></div>
-      <div><i>${nLong}</i><span><b>All long stories</b>Timeline, findings and recommendations</span></div>
-      <div><i>${ic('stats', 22)}</i><span><b>Your aircraft and your airfield</b>Every type and every airfield in Stats</span></div>
-      <div><i>${ic('plus', 22)}</i><span><b>New with every update</b>New cases and long stories keep coming</span></div></div>${body}</div>`
+    <h2 class="pwh">${why || 'Read as much as you want'}</h2>
+    <div class="e-ben"><div><i>${num(rows.length)}</i><span><b>No daily limit</b>Open as many cases as you like</span></div>
+      <div><i>${nLong}</i><span><b>All long stories</b>The whole flight, minute by minute</span></div>
+      <div><i>${ic('stats', 22)}</i><span><b>Your aircraft, your airfield</b>What happened with your type and near your home base</span></div>
+      <div><i>${ic('plus', 22)}</i><span><b>It keeps growing</b>New accidents and stories with every update</span></div></div>${body}</div>`
     sh.classList.remove('hidden'); document.getElementById('pwx')!.onclick = () => sh.classList.add('hidden'); sh.onclick = e => { if (e.target === sh) sh.classList.add('hidden') } }
   const demo = !plusOn && load('wt-limit-test', false)   // layout check in a browser, cannot buy anything
   if (!plusOn && !demo) { frame('<p class="e-note">Wingtale Plus is available in the Wingtale app for Android and iPhone.</p>'); return }
@@ -1147,7 +1149,7 @@ function onboarding() {
   const arrow = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
   const check = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>'
   const T = (n: string, pos = 'center') => `<div style="background-image:url(${BASE}img/${n}.jpg);background-position:${pos}"></div>`
-  const done = () => { stopGlobe?.(); if (location.hash.slice(1)) location.hash = ''; store('wt-onb', true); if (pick === 'all') setSec([]); else setSec(['c']); el.classList.add('out'); setTimeout(() => el.remove(), 320); setTimeout(() => hint('Each dot is an accident from an official report. Tap one to read it.', 8000), 700) }
+  const done = () => { stopGlobe?.(); if (location.hash.slice(1)) location.hash = ''; store('wt-onb', true); if (pick === 'all') setSec([]); else setSec(['c']); el.classList.add('out'); setTimeout(() => el.remove(), 320); setTimeout(() => hint('Tap a dot to read what happened.', 8000), 700) }
   const frame = (kick: string, h1: string, sub: string, vis: string, cta: string) => `<div class="obin">
     <div class="obtop"><span class="obprog">${step ? `<button class="obback" id="oback" aria-label="Back">${ic('back', 18)}</button>` : ''}<span>${step + 1} of 3</span><span class="segs">${[0, 1, 2].map(k => `<i class="${k <= step ? 'on' : ''}"></i>`).join('')}</span></span>${step < 2 ? '<button class="obskip" id="oskip">Skip</button>' : ''}</div>
     <div class="obhead"><p class="obkick">${kick}</p><h1>${h1}</h1>${sub ? `<p class="obsub">${sub}</p>` : ''}</div>
@@ -1155,16 +1157,16 @@ function onboarding() {
     <button class="obcta" id="onext">${cta}${arrow}</button></div>`
   const draw = () => {
     stopGlobe?.(); stopGlobe = null
-    if (step === 0) el.innerHTML = frame('The accident archive', 'Every dot is a flight that went wrong', 'Official accident reports, retold in plain words, on one world map.',
+    if (step === 0) el.innerHTML = frame('Welcome to Wingtale', 'Tap a dot and read what happened', 'Each dot is a real accident. The text comes from the official investigation report, in normal English.',
       `<div class="obglobe"><canvas id="obglobe"></canvas></div>
        <div class="obnums"><div class="obbig"><b>${num(total)}</b><span>accidents from<br>official reports</span></div>
        <div class="obfacts"><div><b>${countries}</b><span>countries</span></div><div><b>1990</b><span>to today</span></div><div><b>${longs}</b><span>long reads</span></div></div></div>`, 'Next')
-    if (step === 1) el.innerHTML = frame('Inside a case', 'Every case answers four questions', '',
-      `<div class="obq">${[['What happened', 'The flight, told in plain words'], ['Why', 'The cause the investigators found'], ['What pilots learned', 'The lesson for your own flying'], ['The official report', 'One tap to the original document']].map(([t, d], k) => `<div><i>${k + 1}</i><span><b>${t}</b><em>${d}</em></span></div>`).join('')}</div>`, 'Next')
+    if (step === 1) el.innerHTML = frame('How a case reads', 'What you get for each accident', '',
+      `<div class="obq">${[['What happened', 'The flight from start to end'], ['Why', 'What the investigators found'], ['The lesson', 'What pilots took from it'], ['The report', 'A link to the original']].map(([t, d], k) => `<div><i>${k + 1}</i><span><b>${t}</b><em>${d}</em></span></div>`).join('')}</div>`, 'Next')
     if (step === 2) el.innerHTML = frame('Your map', 'Which flights should the map show?', 'Pick one to start. You can switch any time under Filter.',
       `<div class="obpick" role="radiogroup" aria-label="Flights on the map">
-        <button class="obopt${pick === 'c' ? ' on' : ''}" role="radio" aria-checked="${pick === 'c'}" data-k="c"><span class="ph a">${T('onb/jet', '18% 40%')}${T('t/emb120')}</span><span class="tx"><span class="h">Airlines only<span class="rad">${pick === 'c' ? check : ''}</span></span><span class="n">${num(air)}</span><span class="p">Airline and commercial flights. The cases people still talk about.</span></span></button>
-        <button class="obopt${pick === 'all' ? ' on' : ''}" role="radio" aria-checked="${pick === 'all'}" data-k="all"><span class="ph b">${T('t/c172', '50% 55%')}${T('t/ec135')}${T('t/glider', '50% 88%')}${T('t/cub')}${T('t/balloon', '60% 22%')}</span><span class="tx"><span class="h">All flights<span class="rad">${pick === 'all' ? check : ''}</span></span><span class="n">${num(total)}</span><span class="p">Adds light aircraft, helicopters, gliders and balloons.</span></span></button>
+        <button class="obopt${pick === 'c' ? ' on' : ''}" role="radio" aria-checked="${pick === 'c'}" data-k="c"><span class="ph a">${T('onb/jet', '18% 40%')}${T('t/emb120')}</span><span class="tx"><span class="h">Airlines only<span class="rad">${pick === 'c' ? check : ''}</span></span><span class="n">${num(air)}</span><span class="p">Airliners and charter flights. The crashes that made the news.</span></span></button>
+        <button class="obopt${pick === 'all' ? ' on' : ''}" role="radio" aria-checked="${pick === 'all'}" data-k="all"><span class="ph b">${T('t/c172', '50% 55%')}${T('t/ec135')}${T('t/glider', '50% 88%')}${T('t/cub')}${T('t/balloon', '60% 22%')}</span><span class="tx"><span class="h">All flights<span class="rad">${pick === 'all' ? check : ''}</span></span><span class="n">${num(total)}</span><span class="p">Plus small planes, helicopters, gliders and balloons.</span></span></button>
       </div><p class="obcredit">Photos Gyrostat, Eddie Maloney, Md Shaifuzzaman, Matthias Zepper, Luiz82, Felix König, Alexander Novikov. Wikimedia Commons, CC BY and CC BY-SA.</p>`, 'Open the map')
     const gc = document.getElementById('obglobe') as HTMLCanvasElement | null
     if (gc && (window as any).wtGlobe) stopGlobe = (window as any).wtGlobe(gc, { dark, speed: 8, lon: -35 })

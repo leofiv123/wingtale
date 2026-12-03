@@ -24,7 +24,11 @@
 <script>
 /* Rotating globe made of real accident dots. Used by the intro and the onboarding. */
 (function(){
-  var COL=['#8A93A3','#5AA9E6','#B08968','#FF4F00','#9B8CFF','#F2C94C','#FF6B9A','#3CCB8F','#2DD4D4'],data=null,wait=[]
+  var COL=['#8A93A3','#5AA9E6','#B08968','#FF4F00','#9B8CFF','#F2C94C','#FF6B9A','#3CCB8F','#2DD4D4'],data=null,wait=[],land=null
+  fetch('./data/land.json').then(function(r){return r.json()}).then(function(L){
+    land=L.map(function(l){var n=l.length/2,o={n:n,sl:new Float32Array(n),cl:new Float32Array(n),sp:new Float32Array(n),cp:new Float32Array(n)}
+      for(var i=0;i<n;i++){var lo=l[2*i]/10*Math.PI/180,la=l[2*i+1]/10*Math.PI/180;o.sl[i]=Math.sin(lo);o.cl[i]=Math.cos(lo);o.sp[i]=Math.sin(la);o.cp[i]=Math.cos(la)}return o})
+  }).catch(function(){})
   fetch('./data/globe.json').then(function(r){return r.json()}).then(function(j){
     var p=j.p,n=p.length,o={n:n,total:j.n,sl:new Float32Array(n),cl:new Float32Array(n),sp:new Float32Array(n),cp:new Float32Array(n),c:new Uint8Array(n)},D=Math.PI/18000
     for(var i=0;i<n;i++){o.sp[i]=Math.sin(p[i][0]*D);o.cp[i]=Math.cos(p[i][0]*D);o.sl[i]=Math.sin(p[i][1]*D);o.cl[i]=Math.cos(p[i][1]*D);o.c[i]=p[i][2]}
@@ -47,6 +51,11 @@
       for(var m=0;m<12;m++){var lm=m*Math.PI/6,sm=Math.sin(lm),cm=Math.cos(lm),on=false;ctx.beginPath()
         for(var a=-84;a<=84;a+=6){var pa=a*Math.PI/180,sp=Math.sin(pa),cp=Math.cos(pa),cd=cm*c0+sm*s0,zz=st*sp+ct*cp*cd
           if(zz<=0){on=false;continue}var xx=cx+cp*(sm*c0-cm*s0)*R,yy=cy-(ct*sp-st*cp*cd)*R;if(on)ctx.lineTo(xx,yy);else{ctx.moveTo(xx,yy);on=true}}
+        ctx.stroke()}
+      if(land){ctx.lineWidth=Math.max(1,W/520);ctx.strokeStyle=dark?'rgba(255,255,255,.26)':'rgba(17,17,17,.30)';ctx.beginPath()
+        for(var q=0;q<land.length;q++){var o=land[q],pen=false
+          for(var j=0;j<o.n;j++){var cl2=o.cl[j]*c0+o.sl[j]*s0,z2=st*o.sp[j]+ct*o.cp[j]*cl2
+            if(z2<=0){pen=false;continue}var x2=cx+o.cp[j]*(o.sl[j]*c0-o.cl[j]*s0)*R,y2=cy-(ct*o.sp[j]-st*o.cp[j]*cl2)*R;if(pen)ctx.lineTo(x2,y2);else{ctx.moveTo(x2,y2);pen=true}}}
         ctx.stroke()}
       var d=data;if(d){var ds=Math.max(2,W/135),last=-1
         for(var i=0;i<d.n;i++){
