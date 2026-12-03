@@ -954,3 +954,30 @@ nav.tabs a { padding: 0 13px; gap: 6px; white-space: nowrap; flex: none; }
 .obq b, .obq em, .obhead h1, .obbig span, .obfacts span { overflow-wrap: anywhere; }
 .obbig { flex-wrap: wrap; row-gap: 8px; }
 .obglobe { flex: 1 0 110px; }
+
+/* nothing may overlap on a 360 px phone: big numbers scale with the screen and never shrink into their captions */
+.obbig b { flex: none; font-size: min(80px, 19vw); }
+.obbig span { flex: 1 1 90px; }
+.e-hero b { flex: none; font-size: min(76px, 18vw); }
+.e-hero span { flex: 1; max-width: 190px; }
+.e-plus .big b { flex: none; font-size: min(84px, 21vw); }
+.e-irow .nm { overflow: hidden; }
+.e-irow .nm b, .e-irow .nm i { overflow: hidden; text-overflow: ellipsis; }
+.e-irow .fig { width: auto; min-width: 72px; }
+.e-irow .fig b { font-size: min(22px, 5.6vw); }
+.obopt .n { font-size: min(44px, 11.5vw); }
+.e-cells b { font-size: min(22px, 5.8vw); } .e-cells.k3 b { font-size: min(28px, 7vw); }
+.e-otd .d b { font-size: min(58px, 14vw); }
+.e-read > b { font-size: min(34px, 8.4vw); }
+.e-pl b { font-size: min(20px, 5vw); }
+/* the two choices are the same size: picture block and text block share their rows */
+.obpick { grid-template-rows: 1fr auto; row-gap: 0; }
+.obopt { grid-row: span 2; display: grid; grid-template-rows: subgrid; }
+.obopt .ph.a { grid-template-rows: 2fr 1fr 1fr; }
+.obopt .tx { height: 100%; }
+.e-row .bd, .e-row .t, .e-row .m, .e-otd .t { overflow-wrap: anywhere; }
+.e-row .m b { white-space: normal; }
+.obopt .n { font-size: min(44px, 10vw); }
+.e-pl b { font-size: min(20px, 4.5vw); }
+.e-filt b { white-space: normal; }
+.e-cells b.sm { white-space: normal; line-height: 1.25; align-items: flex-start; } .e-cells b.sm em { margin-top: 5px; }
